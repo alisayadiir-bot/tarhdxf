@@ -122,37 +122,37 @@ export default function Header() {
 
       {/* Category Sub-Bar (Desktop) */}
       <div className="hidden md:block border-t border-[#f0f0f1] bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 h-10 text-xs">
-          <nav className="flex items-center gap-5 overflow-x-auto no-scrollbar">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 h-10 text-[11px] lg:text-xs">
+          <nav className="flex min-w-0 flex-1 items-center gap-3.5 xl:gap-5 overflow-x-auto no-scrollbar">
             {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((cat) => (
               <Link
                 key={cat}
                 href={`/?cat=${encodeURIComponent(cat)}#catalog`}
-                className="shrink-0 font-medium text-[#424750] hover:text-[#ef394e] transition py-2"
+                className="shrink-0 whitespace-nowrap font-medium text-[#424750] hover:text-[#ef394e] transition py-2"
               >
                 {cat}
               </Link>
             ))}
           </nav>
 
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex items-center gap-3.5 shrink-0 whitespace-nowrap">
             <Link
               href="/blog"
-              className="font-semibold text-[#424750] hover:text-[#ef394e] transition"
+              className="shrink-0 whitespace-nowrap font-semibold text-[#424750] hover:text-[#ef394e] transition"
             >
               مقالات آموزشی
             </Link>
             <button
               type="button"
               onClick={() => downloadSampleDxf("tarhdxf-test-sample.dxf", "mandala")}
-              className="inline-flex items-center gap-1 font-semibold text-emerald-600 hover:text-emerald-700 cursor-pointer"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 font-semibold text-emerald-600 hover:text-emerald-700 cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               تست رایگان DXF
             </button>
             <Link
               href="/panel?tab=new-request"
-              className="inline-flex items-center gap-1 font-semibold text-[#ef394e] hover:text-[#d91e36]"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 font-semibold text-[#ef394e] hover:text-[#d91e36]"
             >
               <Sparkles className="h-3.5 w-3.5" />
               طراحی اختصاصی

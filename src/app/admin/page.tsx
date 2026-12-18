@@ -258,7 +258,8 @@ export default function AdminPanelPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-7">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 my-6">
+      <div className="rounded-3xl bg-[#090c12] text-gray-100 p-5 sm:p-8 shadow-xl space-y-7">
       {/* Top Bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-6">
         <div className="flex items-center gap-3">
@@ -1557,6 +1558,7 @@ export default function AdminPanelPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -114,7 +114,8 @@ function CustomerPanelInner() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 my-6">
+      <div className="rounded-3xl bg-[#090c12] text-gray-100 p-5 sm:p-8 shadow-xl space-y-8">
       {/* Header + Auth Bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-6">
         <div>
@@ -533,6 +534,7 @@ function CustomerPanelInner() {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }
@@ -541,7 +543,7 @@ export default function CustomerPanelPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl px-4 py-16 text-center text-sm text-gray-400">
+        <div className="mx-auto max-w-6xl px-4 py-16 text-center text-sm text-[#424750]">
           در حال بارگذاری پنل کاربری...
         </div>
       }
