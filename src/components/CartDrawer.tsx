@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore, formatToman } from "@/lib/store";
+import { PaymentMethodType } from "@/types";
 import {
   X,
   Trash2,
@@ -12,6 +13,7 @@ import {
   Tag,
   Copy,
   Check,
+  Wallet,
 } from "lucide-react";
 
 export default function CartDrawer() {
@@ -30,6 +32,7 @@ export default function CartDrawer() {
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("card_to_card");
   const [trackingCode, setTrackingCode] = useState("");
   const [cardLast4, setCardLast4] = useState("");
   const [coupon, setCoupon] = useState("");
@@ -95,7 +98,10 @@ export default function CartDrawer() {
       setFormError("لطفاً نام و شماره موبایل خود را وارد کنید.");
       return;
     }
-    if (trackingCode.trim().length < 4 || cardLast4.trim().length < 4) {
+    if (
+      paymentMethod === "card_to_card" &&
+      (trackingCode.trim().length < 4 || cardLast4.trim().length < 4)
+    ) {
       setFormError("کد پیگیری و ۴ رقم آخر کارت مبدا را دقیق وارد کنید.");
       return;
     }
@@ -103,8 +109,12 @@ export default function CartDrawer() {
     const order = checkoutCardToCard({
       customerName,
       customerPhone,
-      trackingCode,
-      cardLast4,
+      paymentMethod,
+      trackingCode:
+        paymentMethod === "card_to_card"
+          ? trackingCode
+          : `${paymentMethod.toUpperCase()}-${Date.now().toString().slice(-5)}`,
+      cardLast4: paymentMethod === "card_to_card" ? cardLast4 : "BNPL",
       discountPercent: appliedPercent,
     });
     setCompletedOrderId(order.id);
@@ -247,31 +257,101 @@ export default function CartDrawer() {
                 })}
               </div>
 
-              <div className="rounded-2xl border border-[#e0e0e2] bg-white p-4 space-y-2.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#0c0c0c] flex items-center gap-1.5">
-                    <CreditCard className="h-4 w-4 text-[#ef394e]" />
-                    اطلاعات واریز کارت‌به‌کارت
-                  </span>
-                  <span className="text-[#62666d]">{paymentSettings.bankName}</span>
-                </div>
-                <div className="flex items-center justify-between rounded-xl bg-[#f5f5f7] px-3 py-2.5 border border-[#e0e0e2]">
-                  <span dir="ltr" className="font-[family-name:var(--font-mono)] text-sm font-black text-[#0c0c0c] tracking-wider">
-                    {paymentSettings.cardNumber}
-                  </span>
+              {/* Payment Method Switcher */}
+              <div className="rounded-2xl border border-[#e0e0e2] bg-white p-3.5 space-y-2.5 text-xs">
+                <p className="font-bold text-[#0c0c0c] flex items-center gap-1.5">
+                  <Wallet className="h-4 w-4 text-[#ef394e]" />
+                  انتخاب روش پرداخت:
+                </p>
+                <div className="grid grid-cols-3 gap-1.5">
                   <button
                     type="button"
-                    onClick={copyCardNumber}
-                    className="inline-flex items-center gap-1 rounded-lg bg-white border border-[#e0e0e2] px-2.5 py-1 text-[11px] font-bold text-[#ef394e] cursor-pointer"
+                    onClick={() => setPaymentMethod("card_to_card")}
+                    className={`rounded-xl border px-2 py-2 font-bold transition cursor-pointer ${
+                      paymentMethod === "card_to_card"
+                        ? "border-[#ef394e] bg-[#ef394e]/10 text-[#ef394e]"
+                        : "border-[#e0e0e2] text-[#62666d]"
+                    }`}
                   >
-                    {copiedCard ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                    {copiedCard ? "کپی شد" : "کپی"}
+                    کارت‌به‌کارت
                   </button>
+                  {paymentSettings.snappPayEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod("snapp_pay")}
+                      className={`rounded-xl border px-2 py-2 font-bold transition cursor-pointer ${
+                        paymentMethod === "snapp_pay"
+                          ? "border-blue-600 bg-blue-50 text-blue-700"
+                          : "border-[#e0e0e2] text-[#62666d]"
+                      }`}
+                    >
+                      اسنپ‌پی (۴ قسط)
+                    </button>
+                  )}
+                  {paymentSettings.digipayEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod("digipay")}
+                      className={`rounded-xl border px-2 py-2 font-bold transition cursor-pointer ${
+                        paymentMethod === "digipay"
+                          ? "border-indigo-600 bg-indigo-50 text-indigo-700"
+                          : "border-[#e0e0e2] text-[#62666d]"
+                      }`}
+                    >
+                      دیجی‌پی اعتباری
+                    </button>
+                  )}
                 </div>
-                <p className="text-[#424750]">
-                  به نام: <strong className="text-[#0c0c0c]">{paymentSettings.cardHolder}</strong>
-                </p>
               </div>
+
+              {paymentMethod === "card_to_card" ? (
+                <div className="rounded-2xl border border-[#e0e0e2] bg-white p-4 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-[#0c0c0c] flex items-center gap-1.5">
+                      <CreditCard className="h-4 w-4 text-[#ef394e]" />
+                      اطلاعات واریز کارت‌به‌کارت
+                    </span>
+                    <span className="text-[#62666d]">{paymentSettings.bankName}</span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl bg-[#f5f5f7] px-3 py-2.5 border border-[#e0e0e2]">
+                    <span dir="ltr" className="font-[family-name:var(--font-mono)] text-sm font-black text-[#0c0c0c] tracking-wider">
+                      {paymentSettings.cardNumber}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={copyCardNumber}
+                      className="inline-flex items-center gap-1 rounded-lg bg-white border border-[#e0e0e2] px-2.5 py-1 text-[11px] font-bold text-[#ef394e] cursor-pointer"
+                    >
+                      {copiedCard ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedCard ? "کپی شد" : "کپی"}
+                    </button>
+                  </div>
+                  <p className="text-[#424750]">
+                    به نام: <strong className="text-[#0c0c0c]">{paymentSettings.cardHolder}</strong>
+                  </p>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 space-y-2 text-xs text-blue-950">
+                  <p className="font-bold">
+                    {paymentMethod === "snapp_pay"
+                      ? "پرداخت اقساطی اسنپ‌پی (۴ قسط بدون کارمزد)"
+                      : "پرداخت اعتباری و اقساطی دیجی‌پی"}
+                  </p>
+                  <p>
+                    هر قسط حدود:{" "}
+                    <strong className="text-blue-700 tabular-nums">
+                      {formatToman(Math.round(total / 4))}
+                    </strong>
+                  </p>
+                  <p className="text-[11px] text-blue-800/80 leading-5">
+                    {(paymentMethod === "snapp_pay"
+                      ? paymentSettings.snappPayMerchantId
+                      : paymentSettings.digipayMerchantId)
+                      ? "درگاه اعتباری متصل است؛ پس از ثبت سفارش به درگاه هدایت می‌شوید."
+                      : "سفارش اعتباری شما ثبت می‌شود تا پس از اتصال کد پذیرنده (Merchant ID) در پنل مدیریت یا هماهنگی پرداخت شود."}
+                  </p>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -300,25 +380,27 @@ export default function CartDrawer() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="text"
-                required
-                value={trackingCode}
-                onChange={(e) => setTrackingCode(e.target.value)}
-                placeholder="شماره پیگیری / ارجاع *"
-                className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus:outline-none"
-              />
-              <input
-                type="text"
-                required
-                maxLength={4}
-                value={cardLast4}
-                onChange={(e) => setCardLast4(e.target.value)}
-                placeholder="۴ رقم آخر کارت شما *"
-                className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus:outline-none"
-              />
-            </div>
+            {paymentMethod === "card_to_card" && (
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  required
+                  value={trackingCode}
+                  onChange={(e) => setTrackingCode(e.target.value)}
+                  placeholder="شماره پیگیری / ارجاع *"
+                  className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus:outline-none"
+                />
+                <input
+                  type="text"
+                  required
+                  maxLength={4}
+                  value={cardLast4}
+                  onChange={(e) => setCardLast4(e.target.value)}
+                  placeholder="۴ رقم آخر کارت شما *"
+                  className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus:outline-none"
+                />
+              </div>
+            )}
 
             <div className="flex gap-2">
               <div className="relative flex-1">

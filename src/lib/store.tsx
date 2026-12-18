@@ -8,6 +8,7 @@ import {
   CustomOrderStatus,
   DxfProduct,
   OrderStatus,
+  PaymentMethodType,
   PaymentSettings,
   StoreOrder,
   UserAccount,
@@ -23,6 +24,7 @@ import {
 export interface CardCheckoutPayload {
   customerName: string;
   customerPhone: string;
+  paymentMethod?: PaymentMethodType;
   trackingCode: string;
   cardLast4: string;
   receiptNote?: string;
@@ -80,7 +82,7 @@ interface StoreContextValue {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-const STORAGE_KEY = "tarhdxf_state_v4";
+const STORAGE_KEY = "tarhdxf_state_v5";
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<DxfProduct[]>(INITIAL_PRODUCTS);
@@ -244,7 +246,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         pattern: c.product.pattern,
       })),
       total,
-      paymentMethod: "card_to_card",
+      paymentMethod: payload.paymentMethod || "card_to_card",
       trackingCode: payload.trackingCode.trim(),
       cardLast4: payload.cardLast4.trim(),
       receiptNote: payload.receiptNote?.trim() || undefined,

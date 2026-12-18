@@ -85,6 +85,14 @@ export default function AdminPanelPage() {
   const [cardNumber, setCardNumber] = useState(paymentSettings.cardNumber);
   const [cardHolder, setCardHolder] = useState(paymentSettings.cardHolder);
   const [bankName, setBankName] = useState(paymentSettings.bankName);
+  const [snappPayEnabled, setSnappPayEnabled] = useState(paymentSettings.snappPayEnabled);
+  const [snappPayMerchantId, setSnappPayMerchantId] = useState(
+    paymentSettings.snappPayMerchantId || ""
+  );
+  const [digipayEnabled, setDigipayEnabled] = useState(paymentSettings.digipayEnabled);
+  const [digipayMerchantId, setDigipayMerchantId] = useState(
+    paymentSettings.digipayMerchantId || ""
+  );
 
   const notify = (msg: string) => {
     setNotice(msg);
@@ -684,57 +692,129 @@ export default function AdminPanelPage() {
         </div>
       )}
 
-      {/* TAB 5: CARD-TO-CARD SETTINGS */}
+      {/* TAB 5: PAYMENT, BNPL & TOROB SETTINGS */}
       {activeTab === "settings" && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            updatePaymentSettings({ cardNumber, cardHolder, bankName });
-            notify("اطلاعات شماره کارت برای واریز مشتریان ذخیره شد.");
-          }}
-          className="max-w-xl rounded-2xl border border-white/10 bg-[#0b0e15] p-6 space-y-4"
-        >
-          <h2 className="text-base font-bold text-white">
-            تنظیمات شماره کارت جهت واریز کارت‌به‌کارت
-          </h2>
-          <div>
-            <label className="block text-xs text-gray-400 mb-1">شماره کارت ۱۶ رقمی</label>
-            <input
-              type="text"
-              required
-              dir="ltr"
-              value={cardNumber}
-              onChange={(e) => setCardNumber(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white font-[family-name:var(--font-mono)]"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-gray-400 mb-1">نام صاحب کارت</label>
-            <input
-              type="text"
-              required
-              value={cardHolder}
-              onChange={(e) => setCardHolder(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-gray-400 mb-1">نام بانک</label>
-            <input
-              type="text"
-              required
-              value={bankName}
-              onChange={(e) => setBankName(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white"
-            />
-          </div>
-          <button
-            type="submit"
-            className="rounded-xl bg-amber-500 px-6 py-2.5 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              updatePaymentSettings({
+                cardNumber,
+                cardHolder,
+                bankName,
+                snappPayEnabled,
+                snappPayMerchantId,
+                digipayEnabled,
+                digipayMerchantId,
+              });
+              notify("تنظیمات کارت‌به‌کارت، اسنپ‌پی و دیجی‌پی ذخیره شد.");
+            }}
+            className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#0b0e15] p-6 space-y-4"
           >
-            ذخیره تنظیمات پرداخت
-          </button>
-        </form>
+            <h2 className="text-base font-bold text-white">
+              تنظیمات درگاه‌های پرداخت (کارت‌به‌کارت، اسنپ‌پی و دیجی‌پی)
+            </h2>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">شماره کارت / حساب جهت واریز</label>
+              <input
+                type="text"
+                required
+                dir="ltr"
+                value={cardNumber}
+                onChange={(e) => setCardNumber(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white font-[family-name:var(--font-mono)]"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">نام صاحب حساب</label>
+                <input
+                  type="text"
+                  required
+                  value={cardHolder}
+                  onChange={(e) => setCardHolder(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">نام بانک</label>
+                <input
+                  type="text"
+                  required
+                  value={bankName}
+                  onChange={(e) => setBankName(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white"
+                />
+              </div>
+            </div>
+
+            <div className="border-t border-white/10 pt-4 space-y-3">
+              <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
+                <span>فعال‌سازی پرداخت اقساطی اسنپ‌پی (SnappPay)</span>
+                <input
+                  type="checkbox"
+                  checked={snappPayEnabled}
+                  onChange={(e) => setSnappPayEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-amber-500"
+                />
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                value={snappPayMerchantId}
+                onChange={(e) => setSnappPayMerchantId(e.target.value)}
+                placeholder="SnappPay Merchant ID / Client ID (پس از دریافت از پنل پذیرندگان)"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs text-white"
+              />
+            </div>
+
+            <div className="border-t border-white/10 pt-4 space-y-3">
+              <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
+                <span>فعال‌سازی پرداخت اعتباری دیجی‌پی (DigiPay)</span>
+                <input
+                  type="checkbox"
+                  checked={digipayEnabled}
+                  onChange={(e) => setDigipayEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-amber-500"
+                />
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                value={digipayMerchantId}
+                onChange={(e) => setDigipayMerchantId(e.target.value)}
+                placeholder="DigiPay Merchant / API Key (پس از دریافت از دیجی‌پی)"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs text-white"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="rounded-xl bg-amber-500 px-6 py-2.5 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
+            >
+              ذخیره تنظیمات پرداخت
+            </button>
+          </form>
+
+          {/* Torob Integration Box */}
+          <div className="lg:col-span-5 rounded-2xl border border-cyan-500/30 bg-[#0b0e15] p-6 space-y-4 h-fit">
+            <h2 className="text-base font-bold text-cyan-300">
+              اتصال مستقیم به ترب (Torob Product Feed)
+            </h2>
+            <p className="text-xs leading-6 text-gray-300">
+              فید استاندارد محصولات شما به فرمت JSON برای ربات ترب آماده شده است. پس از ثبت فروشگاه در پنل پذیرندگان ترب (`panel.torob.com`)، آدرس زیر را در بخش فید محصولات وارد کنید:
+            </p>
+            <div
+              dir="ltr"
+              className="rounded-xl border border-white/10 bg-black/50 p-3 font-[family-name:var(--font-mono)] text-[11px] text-amber-300 break-all"
+            >
+              https://alisayadiir-bot.github.io/tarhdxf/torob-products.json
+            </div>
+            <p className="text-[11px] text-gray-400 leading-6">
+              شامل تمام {products.length} طرح کاتالوگ با قیمت، تخفیف، وضعیت موجودی (instock) و لینک تصویر پیش‌نمایش JPEG.
+            </p>
+          </div>
+        </div>
       )}
     </div>
   );

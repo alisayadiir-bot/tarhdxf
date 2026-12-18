@@ -70,6 +70,7 @@ export interface CustomDesignRequest {
 }
 
 export type OrderStatus = "pending_verification" | "paid" | "rejected";
+export type PaymentMethodType = "card_to_card" | "snapp_pay" | "digipay";
 
 export interface StoreOrder {
   id: string;
@@ -84,7 +85,7 @@ export interface StoreOrder {
     pattern: ShapePattern;
   }[];
   total: number;
-  paymentMethod: "card_to_card";
+  paymentMethod: PaymentMethodType;
   trackingCode: string;
   cardLast4: string;
   receiptNote?: string;
@@ -111,4 +112,8 @@ export interface PaymentSettings {
   cardNumber: string;
   cardHolder: string;
   bankName: string;
+  snappPayEnabled: boolean;
+  snappPayMerchantId?: string;
+  digipayEnabled: boolean;
+  digipayMerchantId?: string;
 }

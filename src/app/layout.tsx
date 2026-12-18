@@ -65,6 +65,28 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        name: "tarhdxf",
+        url: "https://alisayadiir-bot.github.io/tarhdxf/",
+        logo: "https://alisayadiir-bot.github.io/tarhdxf/logo.svg",
+      },
+      {
+        "@type": "WebSite",
+        name: "tarhdxf | مرجع خرید فایل آماده DXF برش لیزر، پلاسما و CNC",
+        url: "https://alisayadiir-bot.github.io/tarhdxf/",
+        potentialAction: {
+          "@type": "SearchAction",
+          target: "https://alisayadiir-bot.github.io/tarhdxf/?q={search_term_string}",
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
+  };
+
   return (
     <html
       lang="fa"
@@ -72,6 +94,10 @@ export default function RootLayout({
       className={`${vazirmatn.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-[#f5f5f7] text-[#0c0c0c] font-[family-name:var(--font-vazirmatn)] antialiased selection:bg-[#ef394e]/15 selection:text-[#ef394e] flex flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <StoreProvider>
           <Header />
           <main className="flex-1">{children}</main>

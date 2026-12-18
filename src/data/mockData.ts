@@ -716,6 +716,10 @@ export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
   cardNumber: "09395775806",
   cardHolder: "علی صیاد",
   bankName: "بانک پاسارگاد",
+  snappPayEnabled: true,
+  snappPayMerchantId: "",
+  digipayEnabled: true,
+  digipayMerchantId: "",
 };
 
 export const INITIAL_COUPONS: Coupon[] = [
