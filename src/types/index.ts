@@ -69,9 +69,13 @@ export interface CustomDesignRequest {
   createdAt: string;
 }
 
+export type OrderStatus = "pending_verification" | "paid" | "rejected";
+
 export interface StoreOrder {
   id: string;
+  userId?: string;
   customerName: string;
+  customerPhone: string;
   items: {
     productId: string;
     title: string;
@@ -80,6 +84,31 @@ export interface StoreOrder {
     pattern: ShapePattern;
   }[];
   total: number;
+  paymentMethod: "card_to_card";
+  trackingCode: string;
+  cardLast4: string;
+  receiptNote?: string;
+  adminNote?: string;
   createdAt: string;
-  status: "paid";
+  status: OrderStatus;
+}
+
+export interface UserAccount {
+  id: string;
+  name: string;
+  phone: string;
+  password: string;
+  createdAt: string;
+}
+
+export interface Coupon {
+  code: string;
+  percent: number;
+  active: boolean;
+}
+
+export interface PaymentSettings {
+  cardNumber: string;
+  cardHolder: string;
+  bankName: string;
 }

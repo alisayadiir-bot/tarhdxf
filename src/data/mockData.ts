@@ -1,4 +1,10 @@
-import { CustomDesignRequest, DxfProduct, StoreOrder } from "@/types";
+import {
+  Coupon,
+  CustomDesignRequest,
+  DxfProduct,
+  PaymentSettings,
+  StoreOrder,
+} from "@/types";
 
 export const BASE_PATH = "/tarhdxf";
 
@@ -502,10 +508,22 @@ export const INITIAL_CUSTOM_REQUESTS: CustomDesignRequest[] = [
   },
 ];
 
+export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
+  cardNumber: "۶۰۳۷-۹۹۷۹-۵۰۱۲-۸۴۱۰",
+  cardHolder: "علی صیادی (فروشگاه tarhdxf)",
+  bankName: "بانک ملی ایران",
+};
+
+export const INITIAL_COUPONS: Coupon[] = [
+  { code: "TARH10", percent: 10, active: true },
+  { code: "WORKSHOP20", percent: 20, active: true },
+];
+
 export const INITIAL_ORDERS: StoreOrder[] = [
   {
     id: "ORD-8821",
-    customerName: "مشتری مهمان (شما)",
+    customerName: "کارگاه فلزکاری آرمان",
+    customerPhone: "09123456789",
     items: [
       {
         productId: "dxf-m-2418",
@@ -516,6 +534,9 @@ export const INITIAL_ORDERS: StoreOrder[] = [
       },
     ],
     total: 165000,
+    paymentMethod: "card_to_card",
+    trackingCode: "884129",
+    cardLast4: "4421",
     createdAt: "1405/09/27",
     status: "paid",
   },

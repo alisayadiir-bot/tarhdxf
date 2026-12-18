@@ -5,14 +5,12 @@ import Link from "next/link";
 import { CATEGORIES } from "@/data/mockData";
 import { formatToman, useStore } from "@/lib/store";
 import { downloadSampleDxf } from "@/lib/dxfGenerator";
-import { DxfProduct, MachineType, ShapePattern } from "@/types";
-import Dxf3DViewer from "@/components/Dxf3DViewer";
+import { DxfProduct, MachineType } from "@/types";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import ProductPreviewModal from "@/components/ProductPreviewModal";
 import {
   Sparkles,
   Search,
-  Box,
   ShoppingBag,
   Download,
   Star,
@@ -24,19 +22,17 @@ import {
   Zap,
   ShieldCheck,
   Layers,
+  Eye,
 } from "lucide-react";
-
-const HERO_PATTERNS: { key: ShapePattern; label: string }[] = [
-  { key: "islamic", label: "اسلیمی مدرن" },
-  { key: "mandala", label: "ماندالا ۸ لایه" },
-  { key: "gate", label: "درب پارامتریک" },
-  { key: "mountain", label: "تابلو مینیمال" },
-  { key: "clock", label: "ساعت صنعتی" },
-];
 
 export default function HomePage() {
   const { products, addToCart } = useStore();
-  const [heroPattern, setHeroPattern] = useState<ShapePattern>("islamic");
+  const featuredProducts = useMemo(
+    () => products.filter((p) => p.featured && p.previewImage).slice(0, 4),
+    [products]
+  );
+  const [heroIdx, setHeroIdx] = useState(0);
+  const activeHero = featuredProducts[heroIdx] ?? products[0];
   const [selectedCategory, setSelectedCategory] = useState("همه طرح‌ها");
   const [selectedMachine, setSelectedMachine] = useState<MachineType | "همه">("همه");
   const [searchQuery, setSearchQuery] = useState("");
@@ -93,42 +89,43 @@ export default function HomePage() {
               <span className="bg-gradient-to-l from-amber-300 via-amber-400 to-orange-500 bg-clip-text text-transparent">
                 DXF برش لیزر و CNC
               </span>{" "}
-              را قبل از برش{" "}
-              <span className="text-cyan-400">سه‌بعدی</span> ببینید!
+              با پیش‌نمایش واقعی!
             </h1>
 
             <p className="text-base leading-8 text-gray-400 max-w-xl">
-              در <strong className="text-white">tarhdxf</strong> تمام فایل‌ها با خطوط کاملاً بسته (Cut-Ready) و پیش‌نمایش واقعی JPEG بررسی شده‌اند. متریال و ضخامت ورق را در استودیو سه‌بعدی تست کنید یا طرح اختصاصی خودتان را سفارش دهید.
+              در <strong className="text-white">tarhdxf</strong> تمام فایل‌ها با خطوط کاملاً بسته (Cut-Ready) و پیش‌نمایش واقعی JPEG بررسی شده‌اند. طرح مورد نظرتان را انتخاب کنید، کارت‌به‌کارت بپردازید و بلافاصله پس از تایید، فایل را دانلود کنید.
             </p>
 
-            {/* Pattern Switcher for Hero 3D */}
-            <div className="space-y-2">
-              <span className="text-xs text-gray-400">تست سریع الگو در استودیو سه‌بعدی:</span>
-              <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 pb-1">
-                {HERO_PATTERNS.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => setHeroPattern(item.key)}
-                    className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                      heroPattern === item.key
-                        ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-300 shadow-[0_0_15px_rgba(34,211,238,0.2)]"
-                        : "border-white/10 bg-white/5 text-gray-400 hover:text-white"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+            {/* Quick Featured Switcher */}
+            {featuredProducts.length > 0 && (
+              <div className="space-y-2">
+                <span className="text-xs text-gray-400">نمونه طرح‌های پرفروش کاتالوگ:</span>
+                <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 pb-1">
+                  {featuredProducts.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setHeroIdx(idx)}
+                      className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                        heroIdx === idx
+                          ? "border-amber-400/60 bg-amber-500/15 text-amber-300"
+                          : "border-white/10 bg-white/5 text-gray-400 hover:text-white"
+                      }`}
+                    >
+                      {item.catalogName || item.category}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* CTAs */}
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <a
                 href="#catalog"
-                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3.5 text-sm font-bold text-black shadow-[0_0_30px_rgba(245,158,11,0.35)] hover:brightness-110 transition"
+                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3.5 text-sm font-bold text-black shadow-lg shadow-amber-500/25 hover:brightness-110 transition"
               >
-                <Box className="h-4 w-4" />
+                <ShoppingBag className="h-4 w-4" />
                 مشاهده کاتالوگ طرح‌ها
               </a>
               <Link
@@ -151,15 +148,61 @@ export default function HomePage() {
                 <div className="text-xs text-gray-400">تضمین خطوط بسته</div>
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-black text-cyan-400">۲۴ ساعته</div>
-                <div className="text-xs text-gray-400">پشتیبانی طراحی اختصاصی</div>
+                <div className="text-xl sm:text-2xl font-black text-cyan-400">آنی</div>
+                <div className="text-xs text-gray-400">تحویل پس از تایید واریز</div>
               </div>
             </div>
           </div>
 
-          {/* 3D Interactive Studio */}
+          {/* Featured Real JPEG Showcase */}
           <div className="lg:col-span-6">
-            <Dxf3DViewer pattern={heroPattern} initialMaterial="brass" heightClass="h-[400px]" />
+            {activeHero && (
+              <div className="overflow-hidden rounded-3xl border border-white/15 bg-[#0b0e15] shadow-2xl">
+                <div
+                  onClick={() => setPreviewProduct(activeHero)}
+                  className="relative h-[300px] sm:h-[360px] bg-[#07090e] cursor-pointer group overflow-hidden"
+                >
+                  {activeHero.previewImage ? (
+                    <img
+                      src={activeHero.previewImage}
+                      alt={activeHero.title}
+                      className="h-full w-full object-contain p-3 transition-transform duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <DxfSvgThumb pattern={activeHero.pattern} />
+                  )}
+                  <span className="absolute top-3 right-3 rounded-full border border-amber-500/40 bg-black/75 px-3 py-1 text-xs font-semibold text-amber-300 backdrop-blur-md">
+                    {activeHero.catalogName || activeHero.category}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 p-4 sm:p-5">
+                  <div>
+                    <h2 className="text-sm sm:text-base font-bold text-white">
+                      {activeHero.title}
+                    </h2>
+                    <p className="text-xs text-amber-400 font-bold mt-1 tabular-nums">
+                      {formatToman(activeHero.price)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewProduct(activeHero)}
+                      className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
+                    >
+                      مشخصات
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickBuy(activeHero)}
+                      className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
+                    >
+                      خرید طرح
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -349,9 +392,9 @@ export default function HomePage() {
                     ) : (
                       <DxfSvgThumb pattern={product.pattern} />
                     )}
-                    <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-lg border border-cyan-400/30 bg-black/75 px-2 py-1 text-[10px] font-medium text-cyan-300 backdrop-blur-md sm:opacity-90 sm:group-hover:opacity-100">
-                      <Box className="h-3 w-3" />
-                      پیش‌نمایش و ۳D
+                    <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-lg border border-white/20 bg-black/75 px-2 py-1 text-[10px] font-medium text-white backdrop-blur-md">
+                      <Eye className="h-3 w-3 text-amber-400" />
+                      پیش‌نمایش
                     </span>
                     {product.catalogName && (
                       <span className="absolute top-2.5 right-2.5 rounded-lg bg-black/75 border border-white/15 px-2 py-0.5 text-[10px] text-amber-300 backdrop-blur-md">

@@ -3,16 +3,31 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   CartItem,
+  Coupon,
   CustomDesignRequest,
   CustomOrderStatus,
   DxfProduct,
+  OrderStatus,
+  PaymentSettings,
   StoreOrder,
+  UserAccount,
 } from "@/types";
 import {
+  DEFAULT_PAYMENT_SETTINGS,
+  INITIAL_COUPONS,
   INITIAL_CUSTOM_REQUESTS,
   INITIAL_ORDERS,
   INITIAL_PRODUCTS,
 } from "@/data/mockData";
+
+export interface CardCheckoutPayload {
+  customerName: string;
+  customerPhone: string;
+  trackingCode: string;
+  cardLast4: string;
+  receiptNote?: string;
+  discountPercent?: number;
+}
 
 interface StoreContextValue {
   products: DxfProduct[];
@@ -21,25 +36,51 @@ interface StoreContextValue {
   setIsCartOpen: (open: boolean) => void;
   orders: StoreOrder[];
   customRequests: CustomDesignRequest[];
+  coupons: Coupon[];
+  paymentSettings: PaymentSettings;
+  users: UserAccount[];
+  currentUser: UserAccount | null;
+  isAdminAuthenticated: boolean;
+  registerUser: (name: string, phone: string, password: string) => { ok: boolean; error?: string };
+  loginUser: (phone: string, password: string) => { ok: boolean; error?: string };
+  logoutUser: () => void;
+  loginAdmin: (password: string) => boolean;
+  logoutAdmin: () => void;
   addToCart: (product: DxfProduct, license?: "personal" | "commercial") => void;
   removeFromCart: (productId: string) => void;
   updateLicense: (productId: string, license: "personal" | "commercial") => void;
-  checkout: (customerName: string, discountApplied: boolean) => StoreOrder;
-  addProduct: (product: Omit<DxfProduct, "id" | "downloads" | "rating" | "createdAt">) => void;
+  checkoutCardToCard: (payload: CardCheckoutPayload) => StoreOrder;
+  updateOrderStatus: (orderId: string, status: OrderStatus, adminNote?: string) => void;
+  addProduct: (
+    product: Omit<DxfProduct, "id" | "downloads" | "rating" | "createdAt">
+  ) => void;
+  updateProduct: (
+    productId: string,
+    patch: Partial<Pick<DxfProduct, "title" | "price" | "category" | "dimensions" | "recommendedThickness">>
+  ) => void;
   deleteProduct: (productId: string) => void;
   updateProductPrice: (productId: string, price: number) => void;
+  addCoupon: (code: string, percent: number) => void;
+  toggleCoupon: (code: string) => void;
+  deleteCoupon: (code: string) => void;
+  updatePaymentSettings: (settings: PaymentSettings) => void;
   submitCustomRequest: (
     req: Omit<CustomDesignRequest, "id" | "status" | "createdAt">
   ) => CustomDesignRequest;
   updateCustomRequest: (
     id: string,
-    patch: Partial<Pick<CustomDesignRequest, "status" | "quotedPrice" | "designerNote" | "readyFileName">>
+    patch: Partial<
+      Pick<
+        CustomDesignRequest,
+        "status" | "quotedPrice" | "designerNote" | "readyFileName"
+      >
+    >
   ) => void;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-const STORAGE_KEY = "tarhdxf_state_v2";
+const STORAGE_KEY = "tarhdxf_state_v3";
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<DxfProduct[]>(INITIAL_PRODUCTS);
@@ -49,6 +90,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [customRequests, setCustomRequests] = useState<CustomDesignRequest[]>(
     INITIAL_CUSTOM_REQUESTS
   );
+  const [coupons, setCoupons] = useState<Coupon[]>(INITIAL_COUPONS);
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(
+    DEFAULT_PAYMENT_SETTINGS
+  );
+  const [users, setUsers] = useState<UserAccount[]>([]);
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -61,12 +109,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (Array.isArray(parsed.orders)) setOrders(parsed.orders);
         if (Array.isArray(parsed.customRequests))
           setCustomRequests(parsed.customRequests);
+        if (Array.isArray(parsed.coupons)) setCoupons(parsed.coupons);
+        if (parsed.paymentSettings) setPaymentSettings(parsed.paymentSettings);
+        if (Array.isArray(parsed.users)) setUsers(parsed.users);
+        if (parsed.currentUser) setCurrentUser(parsed.currentUser);
+        if (typeof parsed.isAdminAuthenticated === "boolean")
+          setIsAdminAuthenticated(parsed.isAdminAuthenticated);
       }
     } catch {
-      // ignore storage read errors
-    } finally {
-      setHydrated(true);
+      // ignore storage errors
     }
+    setHydrated(true);
   }, []);
 
   useEffect(() => {
@@ -74,27 +127,89 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ products, cart, orders, customRequests })
+        JSON.stringify({
+          products,
+          cart,
+          orders,
+          customRequests,
+          coupons,
+          paymentSettings,
+          users,
+          currentUser,
+          isAdminAuthenticated,
+        })
       );
     } catch {
-      // ignore storage write errors
+      // ignore storage errors
     }
-  }, [products, cart, orders, customRequests, hydrated]);
+  }, [
+    hydrated,
+    products,
+    cart,
+    orders,
+    customRequests,
+    coupons,
+    paymentSettings,
+    users,
+    currentUser,
+    isAdminAuthenticated,
+  ]);
+
+  const registerUser = (name: string, phone: string, password: string) => {
+    const cleanPhone = phone.trim();
+    if (!cleanPhone || !name.trim() || password.length < 4) {
+      return { ok: false, error: "لطفاً نام، شماره موبایل و رمز عبور (حداقل ۴ کاراکتر) را کامل وارد کنید." };
+    }
+    if (users.some((u) => u.phone === cleanPhone)) {
+      return { ok: false, error: "این شماره موبایل قبلاً ثبت‌نام شده است. از بخش ورود استفاده کنید." };
+    }
+    const newUser: UserAccount = {
+      id: `USR-${Math.floor(1000 + Math.random() * 9000)}`,
+      name: name.trim(),
+      phone: cleanPhone,
+      password,
+      createdAt: "۱۴۰۵/۰۹/۲۸",
+    };
+    setUsers((prev) => [...prev, newUser]);
+    setCurrentUser(newUser);
+    return { ok: true };
+  };
+
+  const loginUser = (phone: string, password: string) => {
+    const cleanPhone = phone.trim();
+    const found = users.find((u) => u.phone === cleanPhone && u.password === password);
+    if (!found) {
+      return { ok: false, error: "شماره موبایل یا رمز عبور اشتباه است." };
+    }
+    setCurrentUser(found);
+    return { ok: true };
+  };
+
+  const logoutUser = () => setCurrentUser(null);
+
+  const loginAdmin = (password: string) => {
+    if (password === "tarh1405") {
+      setIsAdminAuthenticated(true);
+      return true;
+    }
+    return false;
+  };
+
+  const logoutAdmin = () => setIsAdminAuthenticated(false);
 
   const addToCart = (
     product: DxfProduct,
     license: "personal" | "commercial" = "personal"
   ) => {
     setCart((prev) => {
-      const exists = prev.find((item) => item.product.id === product.id);
+      const exists = prev.find((i) => i.product.id === product.id);
       if (exists) return prev;
       return [...prev, { product, license }];
     });
-    setIsCartOpen(true);
   };
 
   const removeFromCart = (productId: string) => {
-    setCart((prev) => prev.filter((item) => item.product.id !== productId));
+    setCart((prev) => prev.filter((i) => i.product.id !== productId));
   };
 
   const updateLicense = (
@@ -102,22 +217,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     license: "personal" | "commercial"
   ) => {
     setCart((prev) =>
-      prev.map((item) =>
-        item.product.id === productId ? { ...item, license } : item
-      )
+      prev.map((i) => (i.product.id === productId ? { ...i, license } : i))
     );
   };
 
-  const checkout = (customerName: string, discountApplied: boolean): StoreOrder => {
+  const checkoutCardToCard = (payload: CardCheckoutPayload): StoreOrder => {
     const subtotal = cart.reduce((sum, item) => {
       const mult = item.license === "commercial" ? 1.8 : 1;
       return sum + Math.round(item.product.price * mult);
     }, 0);
-    const total = discountApplied ? Math.round(subtotal * 0.9) : subtotal;
+    const pct = payload.discountPercent || 0;
+    const total = pct > 0 ? Math.round(subtotal * (1 - pct / 100)) : subtotal;
 
     const newOrder: StoreOrder = {
       id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
-      customerName: customerName.trim() || "مشتری tarhdxf",
+      userId: currentUser?.id,
+      customerName: payload.customerName.trim() || currentUser?.name || "مشتری کارگاهی",
+      customerPhone: payload.customerPhone.trim() || currentUser?.phone || "ثبت نشده",
       items: cart.map((c) => ({
         productId: c.product.id,
         title: c.product.title,
@@ -128,32 +244,65 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         pattern: c.product.pattern,
       })),
       total,
+      paymentMethod: "card_to_card",
+      trackingCode: payload.trackingCode.trim(),
+      cardLast4: payload.cardLast4.trim(),
+      receiptNote: payload.receiptNote?.trim() || undefined,
       createdAt: "امروز",
-      status: "paid",
+      status: "pending_verification",
     };
 
     setOrders((prev) => [newOrder, ...prev]);
-    setProducts((prev) =>
-      prev.map((p) => {
-        const bought = cart.some((c) => c.product.id === p.id);
-        return bought ? { ...p, downloads: p.downloads + 1 } : p;
-      })
-    );
     setCart([]);
     return newOrder;
+  };
+
+  const updateOrderStatus = (
+    orderId: string,
+    status: OrderStatus,
+    adminNote?: string
+  ) => {
+    setOrders((prev) =>
+      prev.map((o) => {
+        if (o.id !== orderId) return o;
+        if (status === "paid" && o.status !== "paid") {
+          setProducts((pPrev) =>
+            pPrev.map((p) => {
+              const hit = o.items.some((i) => i.productId === p.id);
+              return hit ? { ...p, downloads: p.downloads + 1 } : p;
+            })
+          );
+        }
+        return { ...o, status, adminNote: adminNote ?? o.adminNote };
+      })
+    );
   };
 
   const addProduct = (
     product: Omit<DxfProduct, "id" | "downloads" | "rating" | "createdAt">
   ) => {
-    const newProduct: DxfProduct = {
+    const newProd: DxfProduct = {
       ...product,
-      id: `dxf-${Math.floor(200 + Math.random() * 800)}`,
+      id: `dxf-${Date.now().toString().slice(-4)}`,
       downloads: 0,
       rating: 5.0,
       createdAt: "امروز",
     };
-    setProducts((prev) => [newProduct, ...prev]);
+    setProducts((prev) => [newProd, ...prev]);
+  };
+
+  const updateProduct = (
+    productId: string,
+    patch: Partial<
+      Pick<
+        DxfProduct,
+        "title" | "price" | "category" | "dimensions" | "recommendedThickness"
+      >
+    >
+  ) => {
+    setProducts((prev) =>
+      prev.map((p) => (p.id === productId ? { ...p, ...patch } : p))
+    );
   };
 
   const deleteProduct = (productId: string) => {
@@ -166,12 +315,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const addCoupon = (code: string, percent: number) => {
+    const clean = code.trim().toUpperCase();
+    if (!clean || percent <= 0 || percent > 90) return;
+    setCoupons((prev) => [
+      ...prev.filter((c) => c.code !== clean),
+      { code: clean, percent, active: true },
+    ]);
+  };
+
+  const toggleCoupon = (code: string) => {
+    setCoupons((prev) =>
+      prev.map((c) => (c.code === code ? { ...c, active: !c.active } : c))
+    );
+  };
+
+  const deleteCoupon = (code: string) => {
+    setCoupons((prev) => prev.filter((c) => c.code !== code));
+  };
+
+  const updatePaymentSettings = (settings: PaymentSettings) => {
+    setPaymentSettings(settings);
+  };
+
   const submitCustomRequest = (
     req: Omit<CustomDesignRequest, "id" | "status" | "createdAt">
   ): CustomDesignRequest => {
     const created: CustomDesignRequest = {
       ...req,
-      id: `REQ-${Math.floor(5000 + Math.random() * 4999)}`,
+      id: `REQ-${Math.floor(4100 + Math.random() * 899)}`,
       status: "pending",
       createdAt: "امروز",
     };
@@ -202,13 +374,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setIsCartOpen,
         orders,
         customRequests,
+        coupons,
+        paymentSettings,
+        users,
+        currentUser,
+        isAdminAuthenticated,
+        registerUser,
+        loginUser,
+        logoutUser,
+        loginAdmin,
+        logoutAdmin,
         addToCart,
         removeFromCart,
         updateLicense,
-        checkout,
+        checkoutCardToCard,
+        updateOrderStatus,
         addProduct,
+        updateProduct,
         deleteProduct,
         updateProductPrice,
+        addCoupon,
+        toggleCoupon,
+        deleteCoupon,
+        updatePaymentSettings,
         submitCustomRequest,
         updateCustomRequest,
       }}
@@ -224,25 +412,46 @@ export function useStore() {
   return ctx;
 }
 
-export function formatToman(amount: number): string {
-  return new Intl.NumberFormat("fa-IR").format(amount) + " تومان";
+export function formatToman(value: number) {
+  return `${value.toLocaleString("fa-IR")} تومان`;
 }
 
-export const STATUS_LABELS: Record<CustomOrderStatus, { label: string; color: string }> = {
+export const STATUS_LABELS: Record<
+  CustomOrderStatus,
+  { label: string; badge: string }
+> = {
   pending: {
-    label: "در انتظار بررسی",
-    color: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+    label: "در انتظار بررسی مهندس",
+    badge: "border-amber-500/40 bg-amber-500/15 text-amber-300",
   },
   designing: {
-    label: "در حال طراحی",
-    color: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
+    label: "در حال طراحی DXF",
+    badge: "border-cyan-500/40 bg-cyan-500/15 text-cyan-300",
   },
   review: {
     label: "آماده تایید مشتری",
-    color: "bg-purple-500/15 text-purple-300 border-purple-500/30",
+    badge: "border-purple-500/40 bg-purple-500/15 text-purple-300",
   },
   completed: {
-    label: "تحویل نهایی شده",
-    color: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+    label: "تکمیل‌شده • آماده دانلود",
+    badge: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
+  },
+};
+
+export const ORDER_STATUS_LABELS: Record<
+  OrderStatus,
+  { label: string; badge: string }
+> = {
+  pending_verification: {
+    label: "در انتظار تایید پرداخت مدیر",
+    badge: "border-amber-500/40 bg-amber-500/15 text-amber-300",
+  },
+  paid: {
+    label: "تایید شده • آماده دانلود",
+    badge: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
+  },
+  rejected: {
+    label: "رد شده • نیاز به بررسی",
+    badge: "border-rose-500/40 bg-rose-500/15 text-rose-300",
   },
 };

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { DxfProduct } from "@/types";
 import { formatToman, useStore } from "@/lib/store";
-import Dxf3DViewer from "./Dxf3DViewer";
+import DxfSvgThumb from "./DxfSvgThumb";
 import {
   X,
   ShoppingBag,
@@ -12,8 +12,6 @@ import {
   Layers,
   Cpu,
   Download,
-  Image as ImageIcon,
-  Box,
 } from "lucide-react";
 
 interface Props {
@@ -23,12 +21,10 @@ interface Props {
 
 export default function ProductPreviewModal({ product, onClose }: Props) {
   const { addToCart } = useStore();
-  const [viewMode, setViewMode] = useState<"image" | "3d">("image");
   const [license, setLicense] = useState<"personal" | "commercial">("personal");
 
   useEffect(() => {
     if (!product) return;
-    setViewMode(product.previewImage ? "image" : "3d");
     setLicense("personal");
 
     const prevOverflow = document.body.style.overflow;
@@ -58,40 +54,17 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
         className="relative w-full max-w-4xl rounded-3xl border border-white/15 bg-[#0b0e15] p-4 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Modal Bar */}
         <div className="mb-4 flex items-center justify-between gap-3">
-          {product.previewImage ? (
-            <div className="inline-flex rounded-xl border border-white/10 bg-white/[0.04] p-1 text-xs">
-              <button
-                type="button"
-                onClick={() => setViewMode("image")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition cursor-pointer ${
-                  viewMode === "image"
-                    ? "bg-amber-500 text-black"
-                    : "text-gray-300 hover:text-white"
-                }`}
-              >
-                <ImageIcon className="h-3.5 w-3.5" />
-                پیش‌نمایش واقعی
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("3d")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition cursor-pointer ${
-                  viewMode === "3d"
-                    ? "bg-cyan-400 text-black"
-                    : "text-gray-300 hover:text-white"
-                }`}
-              >
-                <Box className="h-3.5 w-3.5" />
-                نمای سه‌بعدی (۳D)
-              </button>
-            </div>
-          ) : (
-            <span className="text-xs text-cyan-300 font-semibold">
-              پیش‌نمایش سه‌بعدی تعاملی
+          <div className="flex items-center gap-2">
+            {product.catalogName && (
+              <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
+                کاتالوگ: {product.catalogName}
+              </span>
+            )}
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-gray-300">
+              {product.category}
             </span>
-          )}
+          </div>
 
           <button
             type="button"
@@ -104,42 +77,30 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-start">
-          {/* Preview Column (Real JPEG or 3D Interactive Viewer) */}
-          {viewMode === "image" && product.previewImage ? (
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#07090e] h-[300px] sm:h-[360px] flex items-center justify-center">
+          {/* Real JPEG Preview */}
+          <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#07090e] h-[280px] sm:h-[360px] flex items-center justify-center">
+            {product.previewImage ? (
               <img
                 src={product.previewImage}
                 alt={`پیش‌نمایش طرح ${product.title}`}
                 className="h-full w-full object-contain p-2"
               />
-              {product.catalogName && (
-                <span className="absolute bottom-3 right-3 rounded-full border border-white/15 bg-black/70 px-3 py-1 text-[11px] text-amber-300 backdrop-blur-md">
-                  کاتالوگ: {product.catalogName}
-                </span>
-              )}
-            </div>
-          ) : (
-            <Dxf3DViewer
-              pattern={product.pattern}
-              initialMaterial={product.defaultMaterial}
-              heightClass="h-[300px] sm:h-[360px]"
-            />
-          )}
+            ) : (
+              <div className="w-full p-6">
+                <DxfSvgThumb pattern={product.pattern} />
+              </div>
+            )}
+          </div>
 
           {/* Specs & Purchase */}
           <div className="space-y-4">
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-0.5 text-xs text-amber-300">
-                  {product.category}
+              {product.cutReady && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  خطوط بسته و آماده برش (Cut-Ready)
                 </span>
-                {product.cutReady && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs text-emerald-300">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    خطوط بسته (Cut-Ready)
-                  </span>
-                )}
-              </div>
+              )}
               <h2 className="text-xl sm:text-2xl font-extrabold text-white">
                 {product.title}
               </h2>
