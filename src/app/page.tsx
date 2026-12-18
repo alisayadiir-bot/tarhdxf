@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { CATEGORIES } from "@/data/mockData";
 import { formatToman, useStore } from "@/lib/store";
+import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import { DxfProduct, MachineType, ShapePattern } from "@/types";
 import Dxf3DViewer from "@/components/Dxf3DViewer";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
@@ -16,6 +17,7 @@ import {
   Download,
   Star,
   CheckCircle2,
+  Check,
   ArrowLeft,
   SlidersHorizontal,
   PenTool,
@@ -39,6 +41,15 @@ export default function HomePage() {
   const [selectedMachine, setSelectedMachine] = useState<MachineType | "همه">("همه");
   const [searchQuery, setSearchQuery] = useState("");
   const [previewProduct, setPreviewProduct] = useState<DxfProduct | null>(null);
+  const [addedId, setAddedId] = useState<string | null>(null);
+
+  const handleQuickBuy = (product: DxfProduct) => {
+    addToCart(product, "personal");
+    setAddedId(product.id);
+    setTimeout(() => {
+      setAddedId((prev) => (prev === product.id ? null : prev));
+    }, 1400);
+  };
 
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
@@ -51,7 +62,9 @@ export default function HomePage() {
         !q ||
         p.title.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q);
+        p.description.toLowerCase().includes(q) ||
+        (p.catalogName && p.catalogName.toLowerCase().includes(q)) ||
+        (p.tags && p.tags.some((t) => t.toLowerCase().includes(q)));
       return matchCat && matchMachine && matchSearch;
     });
   }, [products, selectedCategory, selectedMachine, searchQuery]);
@@ -78,26 +91,26 @@ export default function HomePage() {
             <h1 className="text-3xl sm:text-5xl font-black leading-[1.25] tracking-tight text-white">
               طرح‌های آماده{" "}
               <span className="bg-gradient-to-l from-amber-300 via-amber-400 to-orange-500 bg-clip-text text-transparent">
-                DXF
+                DXF برش لیزر و CNC
               </span>{" "}
-              را قبل از برش،{" "}
-              <span className="text-cyan-400">سه‌بعدی</span> لمس کنید!
+              را قبل از برش{" "}
+              <span className="text-cyan-400">سه‌بعدی</span> ببینید!
             </h1>
 
             <p className="text-base leading-8 text-gray-400 max-w-xl">
-              در <strong className="text-white">tarhdxf</strong> تمام فایل‌ها با خطوط کاملاً بسته (Cut-Ready) بررسی شده‌اند. قبل از خرید، متریال و ضخامت ورق را در استودیو سه‌بعدی تست کنید یا طرح اختصاصی خودتان را سفارش دهید.
+              در <strong className="text-white">tarhdxf</strong> تمام فایل‌ها با خطوط کاملاً بسته (Cut-Ready) و پیش‌نمایش واقعی JPEG بررسی شده‌اند. متریال و ضخامت ورق را در استودیو سه‌بعدی تست کنید یا طرح اختصاصی خودتان را سفارش دهید.
             </p>
 
             {/* Pattern Switcher for Hero 3D */}
             <div className="space-y-2">
               <span className="text-xs text-gray-400">تست سریع الگو در استودیو سه‌بعدی:</span>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 pb-1">
                 {HERO_PATTERNS.map((item) => (
                   <button
                     key={item.key}
                     type="button"
                     onClick={() => setHeroPattern(item.key)}
-                    className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                    className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                       heroPattern === item.key
                         ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-300 shadow-[0_0_15px_rgba(34,211,238,0.2)]"
                         : "border-white/10 bg-white/5 text-gray-400 hover:text-white"
@@ -188,7 +201,7 @@ export default function HomePage() {
                 <f.icon className={`h-5 w-5 ${f.color}`} />
               </div>
               <div className="space-y-1">
-                <h3 className="text-sm font-bold text-white">{f.title}</h3>
+                <p className="text-sm font-bold text-white">{f.title}</p>
                 <p className="text-xs leading-6 text-gray-400">{f.desc}</p>
               </div>
             </div>
@@ -226,15 +239,15 @@ export default function HomePage() {
 
         {/* Filters */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 pb-1">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                   selectedCategory === cat
-                    ? "bg-amber-500 text-black shadow-[0_0_20px_rgba(245,158,11,0.3)]"
+                    ? "bg-amber-500 text-black shadow-lg shadow-amber-500/20"
                     : "border border-white/10 bg-white/5 text-gray-300 hover:bg-white/10"
                 }`}
               >
@@ -243,16 +256,16 @@ export default function HomePage() {
             ))}
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
-            <SlidersHorizontal className="h-4 w-4 text-cyan-400" />
-            <span className="text-gray-400">دستگاه:</span>
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar items-center gap-2 text-xs pb-1">
+            <SlidersHorizontal className="h-4 w-4 shrink-0 text-cyan-400" />
+            <span className="text-gray-400 shrink-0">دستگاه:</span>
             {(["همه", "لیزر فایبر", "لیزر CO2", "CNC روتر", "پلاسما"] as const).map(
               (m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => setSelectedMachine(m)}
-                  className={`rounded-lg px-2.5 py-1.5 transition cursor-pointer ${
+                  className={`shrink-0 rounded-lg px-2.5 py-1.5 transition cursor-pointer ${
                     selectedMachine === m
                       ? "border border-cyan-400/50 bg-cyan-500/15 text-cyan-300"
                       : "text-gray-400 hover:text-white"
@@ -265,23 +278,53 @@ export default function HomePage() {
           </div>
         </div>
 
+        {/* Free DXF Sample Trust Bar */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] px-5 py-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-300">
+              <CheckCircle2 className="h-4 w-4" />
+              تست رایگان کیفیت فایل‌ها قبل از خرید
+            </div>
+            <p className="text-xs text-gray-300">
+              یک فایل نمونه استاندارد DXF با خطوط بسته را رایگان دانلود کنید و در AutoCAD، LightBurn یا CorelDraw امتحان نمایید.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => downloadSampleDxf("tarhdxf-test-sample.dxf", "mandala")}
+            className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-black hover:bg-emerald-400 transition cursor-pointer"
+          >
+            <Download className="h-4 w-4" />
+            دانلود فایل تست رایگان (DXF)
+          </button>
+        </div>
+
         {/* Product Grid */}
         {filteredProducts.length === 0 ? (
-          <div className="rounded-3xl border border-white/10 bg-white/[0.02] py-16 text-center space-y-3">
+          <div className="rounded-3xl border border-white/10 bg-white/[0.02] py-16 text-center space-y-4">
             <p className="text-base font-semibold text-gray-300">
               طرحی با این فیلتر پیدا نشد.
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCategory("همه طرح‌ها");
-                setSelectedMachine("همه");
-                setSearchQuery("");
-              }}
-              className="rounded-xl bg-white/10 px-4 py-2 text-xs text-white hover:bg-white/20"
-            >
-              نمایش همه طرح‌ها
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory("همه طرح‌ها");
+                  setSelectedMachine("همه");
+                  setSearchQuery("");
+                }}
+                className="rounded-xl bg-white/10 px-4 py-2.5 text-xs text-white hover:bg-white/20 cursor-pointer"
+              >
+                نمایش همه طرح‌ها
+              </button>
+              <Link
+                href="/panel?tab=new-request"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-4 py-2.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25"
+              >
+                <PenTool className="h-3.5 w-3.5" />
+                سفارش طراحی اختصاصی همین عنوان
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -291,20 +334,28 @@ export default function HomePage() {
                 className="group card-3d flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0b0e15] p-4 hover:border-amber-500/40"
               >
                 <div className="space-y-3.5">
-                  {/* Interactive Thumb */}
+                  {/* Interactive Thumb (Real JPEG Preview or SVG Fallback) */}
                   <div
                     onClick={() => setPreviewProduct(product)}
-                    className="relative cursor-pointer"
+                    className="relative cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-[#07090e] aspect-[4/3]"
                   >
-                    <DxfSvgThumb pattern={product.pattern} />
-                    <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-lg border border-cyan-400/30 bg-black/70 px-2 py-1 text-[10px] font-medium text-cyan-300 backdrop-blur-md">
+                    {product.previewImage ? (
+                      <img
+                        src={product.previewImage}
+                        alt={`پیش‌نمایش طرح ${product.title}`}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <DxfSvgThumb pattern={product.pattern} />
+                    )}
+                    <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-lg border border-cyan-400/30 bg-black/75 px-2 py-1 text-[10px] font-medium text-cyan-300 backdrop-blur-md sm:opacity-90 sm:group-hover:opacity-100">
                       <Box className="h-3 w-3" />
-                      نمای سه‌بعدی
+                      پیش‌نمایش و ۳D
                     </span>
-                    {product.cutReady && (
-                      <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] text-emerald-300">
-                        <CheckCircle2 className="h-3 w-3" />
-                        Cut-Ready
+                    {product.catalogName && (
+                      <span className="absolute top-2.5 right-2.5 rounded-lg bg-black/75 border border-white/15 px-2 py-0.5 text-[10px] text-amber-300 backdrop-blur-md">
+                        {product.catalogName}
                       </span>
                     )}
                   </div>
@@ -359,11 +410,24 @@ export default function HomePage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => addToCart(product, "personal")}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-500 hover:text-black transition cursor-pointer"
+                    onClick={() => handleQuickBuy(product)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                      addedId === product.id
+                        ? "bg-emerald-500 text-black"
+                        : "bg-white/10 text-white hover:bg-amber-500 hover:text-black"
+                    }`}
                   >
-                    <ShoppingBag className="h-3.5 w-3.5" />
-                    خرید
+                    {addedId === product.id ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        اضافه شد
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingBag className="h-3.5 w-3.5" />
+                        خرید
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
@@ -399,17 +463,17 @@ export default function HomePage() {
             <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">
               <Link
                 href="/panel?tab=new-request"
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 px-6 py-4 text-sm font-bold text-black shadow-[0_0_25px_rgba(34,211,238,0.3)] hover:brightness-110 transition"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 px-6 py-4 text-sm font-bold text-black shadow-lg shadow-cyan-500/20 hover:brightness-110 transition"
               >
                 ثبت سفارش طراحی اختصاصی
                 <ArrowLeft className="h-4 w-4" />
               </Link>
-              <Link
-                href="/admin"
+              <a
+                href="#catalog"
                 className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-6 py-3.5 text-xs font-semibold text-gray-200 hover:bg-white/10 transition"
               >
-                مشاهده پنل مدیریت (برای شما)
-              </Link>
+                بازگشت به کاتالوگ طرح‌ها
+              </a>
             </div>
           </div>
         </div>

@@ -35,11 +35,22 @@ body {
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.35s ease;
 }
 
-.card-3d:hover {
-  transform: translateY(-6px) rotateX(2deg);
-  box-shadow:
-    0 24px 50px -16px rgba(0, 0, 0, 0.75),
-    0 0 32px -10px rgba(245, 158, 11, 0.22);
+@media (hover: hover) {
+  .card-3d:hover {
+    transform: translateY(-6px) rotateX(2deg);
+    box-shadow:
+      0 24px 50px -16px rgba(0, 0, 0, 0.75),
+      0 0 28px -10px rgba(245, 158, 11, 0.18);
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Laser beam shimmer */

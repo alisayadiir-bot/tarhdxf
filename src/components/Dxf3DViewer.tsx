@@ -2,8 +2,9 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { MaterialPreset, ShapePattern } from "@/types";
-import { RotateCw, Layers, Sparkles } from "lucide-react";
+import { RotateCw, RotateCcw, Layers, Sparkles } from "lucide-react";
 
 interface Dxf3DViewerProps {
   pattern: ShapePattern;
@@ -231,6 +232,13 @@ export default function Dxf3DViewer({
     setMaterial(initialMaterial);
   }, [initialMaterial]);
 
+  const sceneRefs = useRef<{
+    mesh?: THREE.Mesh;
+    edgeLines?: THREE.LineSegments;
+    meshMat?: THREE.MeshStandardMaterial;
+    edgesMat?: THREE.LineBasicMaterial;
+  }>({});
+
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -252,37 +260,28 @@ export default function Dxf3DViewer({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
 
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTexture;
+    scene.environmentIntensity = 0.85;
+
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    // Studio & Laser Rim Lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+    const ambient = new THREE.AmbientLight(0xffffff, 0.45);
     scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.4);
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.9);
     keyLight.position.set(5, 6, 7);
     scene.add(keyLight);
 
-    const cyanRim = new THREE.PointLight(0x22d3ee, 4.5, 18);
+    const cyanRim = new THREE.PointLight(0x22d3ee, 4.0, 18);
     cyanRim.position.set(-5, 3, 4);
     scene.add(cyanRim);
 
-    const amberRim = new THREE.PointLight(0xf59e0b, 4.0, 18);
+    const amberRim = new THREE.PointLight(0xf59e0b, 3.6, 18);
     amberRim.position.set(5, -4, 3);
     scene.add(amberRim);
-
-    // Extruded DXF Mesh
-    const shape = createPatternShape(pattern);
-    const depth = Math.max(0.08, thicknessMm * 0.055);
-    const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
-      depth,
-      bevelEnabled: true,
-      bevelThickness: 0.025,
-      bevelSize: 0.02,
-      bevelSegments: 2,
-      curveSegments: 24,
-    });
-    extrudeGeo.center();
 
     const matCfg = MATERIAL_CONFIG[material];
     const meshMat = new THREE.MeshStandardMaterial({
@@ -293,21 +292,21 @@ export default function Dxf3DViewer({
       emissiveIntensity: matCfg.emissiveIntensity ?? 0,
     });
 
-    const plateMesh = new THREE.Mesh(extrudeGeo, meshMat);
-
-    // Laser-cut edge highlight wireframe
-    const edgesGeo = new THREE.EdgesGeometry(extrudeGeo, 25);
     const edgesMat = new THREE.LineBasicMaterial({
       color: matCfg.edgeColor,
       transparent: true,
       opacity: 0.35,
     });
-    const edgeLines = new THREE.LineSegments(edgesGeo, edgesMat);
+
+    const plateMesh = new THREE.Mesh(new THREE.BufferGeometry(), meshMat);
+    const edgeLines = new THREE.LineSegments(new THREE.BufferGeometry(), edgesMat);
 
     const group = new THREE.Group();
     group.add(plateMesh);
     group.add(edgeLines);
     scene.add(group);
+
+    sceneRefs.current = { mesh: plateMesh, edgeLines, meshMat, edgesMat };
 
     let animId = 0;
     const animate = () => {
@@ -321,26 +320,71 @@ export default function Dxf3DViewer({
     };
     animate();
 
-    const handleResize = () => {
+    const updateSize = () => {
       if (!container) return;
       const w = container.clientWidth;
       const h = container.clientHeight;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
     };
-    window.addEventListener("resize", handleResize);
+
+    const resizeObserver = new ResizeObserver(updateSize);
+    resizeObserver.observe(container);
 
     return () => {
       cancelAnimationFrame(animId);
-      window.removeEventListener("resize", handleResize);
-      extrudeGeo.dispose();
-      edgesGeo.dispose();
+      resizeObserver.disconnect();
+      plateMesh.geometry.dispose();
+      edgeLines.geometry.dispose();
       meshMat.dispose();
       edgesMat.dispose();
+      envTexture.dispose();
+      pmremGenerator.dispose();
       renderer.dispose();
     };
-  }, [pattern, material, thicknessMm]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const { mesh, edgeLines } = sceneRefs.current;
+    if (!mesh || !edgeLines) return;
+
+    const shape = createPatternShape(pattern);
+    const depth = Math.max(0.08, thicknessMm * 0.055);
+    const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+      depth,
+      bevelEnabled: true,
+      bevelThickness: 0.025,
+      bevelSize: 0.02,
+      bevelSegments: 2,
+      curveSegments: 24,
+    });
+    extrudeGeo.center();
+    const edgesGeo = new THREE.EdgesGeometry(extrudeGeo, 25);
+
+    const oldMeshGeo = mesh.geometry;
+    const oldEdgesGeo = edgeLines.geometry;
+    mesh.geometry = extrudeGeo;
+    edgeLines.geometry = edgesGeo;
+    oldMeshGeo.dispose();
+    oldEdgesGeo.dispose();
+  }, [pattern, thicknessMm]);
+
+  useEffect(() => {
+    const { meshMat, edgesMat } = sceneRefs.current;
+    if (!meshMat || !edgesMat) return;
+    const matCfg = MATERIAL_CONFIG[material];
+    meshMat.color.setHex(matCfg.color);
+    meshMat.metalness = matCfg.metalness;
+    meshMat.roughness = matCfg.roughness;
+    meshMat.emissive.setHex(matCfg.emissive ?? 0x000000);
+    meshMat.emissiveIntensity = matCfg.emissiveIntensity ?? 0;
+    meshMat.needsUpdate = true;
+    edgesMat.color.setHex(matCfg.edgeColor);
+  }, [material]);
 
   const onPointerDown = (e: React.PointerEvent) => {
     stateRef.current.isDragging = true;
@@ -371,14 +415,29 @@ export default function Dxf3DViewer({
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent" />
 
       {/* Top HUD badge */}
-      <div className="pointer-events-none absolute top-3 right-3 left-3 z-10 flex items-center justify-between text-xs">
+      <div className="pointer-events-none absolute top-3 right-3 left-3 z-10 flex items-center justify-between gap-2 text-xs">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-cyan-300 backdrop-blur-md">
-          <Sparkles className="h-3.5 w-3.5" />
-          پیش‌نمایش سه‌بعدی زنده (بکشید و بچرخانید)
+          <Sparkles className="h-3.5 w-3.5 shrink-0" />
+          <span>نمای سه‌بعدی زنده</span>
+          <span className="hidden sm:inline text-cyan-200/80">(بکشید و بچرخانید)</span>
         </span>
-        <span className="font-[family-name:var(--font-mono)] rounded-full border border-white/10 bg-black/40 px-2.5 py-1 text-[11px] text-gray-300 backdrop-blur-md">
-          {thicknessMm}mm • {MATERIAL_CONFIG[material].label}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="font-[family-name:var(--font-mono)] rounded-full border border-white/10 bg-black/50 px-2.5 py-1 text-[11px] text-gray-200 backdrop-blur-md tabular-nums">
+            {thicknessMm}mm • {MATERIAL_CONFIG[material].label}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              stateRef.current.rotX = 0.25;
+              stateRef.current.rotY = -0.35;
+            }}
+            aria-label="بازنشانی زاویه"
+            title="بازنشانی زاویه"
+            className="pointer-events-auto flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-black/50 text-gray-300 backdrop-blur-md transition hover:border-cyan-400/50 hover:text-white"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Three.js Canvas */}
@@ -404,7 +463,8 @@ export default function Dxf3DViewer({
                     type="button"
                     onClick={() => setMaterial(key)}
                     title={MATERIAL_CONFIG[key].label}
-                    className={`h-6 w-6 rounded-full bg-gradient-to-br ${MATERIAL_CONFIG[key].swatch} transition-transform ${
+                    aria-label={`متریال ${MATERIAL_CONFIG[key].label}`}
+                    className={`h-7 w-7 rounded-full bg-gradient-to-br ${MATERIAL_CONFIG[key].swatch} transition-transform ${
                       material === key
                         ? "ring-2 ring-amber-400 ring-offset-2 ring-offset-[#090c12] scale-110"
                         : "opacity-70 hover:opacity-100"

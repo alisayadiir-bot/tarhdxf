@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore, formatToman } from "@/lib/store";
 import {
@@ -25,7 +25,20 @@ export default function CartDrawer() {
   const [customerName, setCustomerName] = useState("");
   const [coupon, setCoupon] = useState("");
   const [discountApplied, setDiscountApplied] = useState(false);
+  const [couponError, setCouponError] = useState("");
   const [completedOrderId, setCompletedOrderId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setCompletedOrderId(null);
+        setIsCartOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isCartOpen, setIsCartOpen]);
 
   if (!isCartOpen) return null;
 
@@ -39,6 +52,10 @@ export default function CartDrawer() {
   const applyCoupon = () => {
     if (coupon.trim().toUpperCase() === "TARH10") {
       setDiscountApplied(true);
+      setCouponError("");
+    } else {
+      setDiscountApplied(false);
+      setCouponError("کد تخفیف معتبر نیست (کد نمونه: TARH10)");
     }
   };
 
@@ -51,8 +68,17 @@ export default function CartDrawer() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
-      <div className="relative flex h-full w-full max-w-md flex-col border-r border-white/10 bg-[#090c12] shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+      onClick={() => {
+        setCompletedOrderId(null);
+        setIsCartOpen(false);
+      }}
+    >
+      <div
+        className="relative flex h-full w-full max-w-md flex-col border-r border-white/10 bg-[#090c12] shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <div className="flex items-center gap-2">
@@ -213,6 +239,9 @@ export default function CartDrawer() {
               <p className="text-xs text-emerald-400">
                 تخفیف ۱۰٪ ویژه کد TARH10 اعمال شد!
               </p>
+            )}
+            {couponError && !discountApplied && (
+              <p className="text-xs text-rose-400">{couponError}</p>
             )}
 
             <div className="flex items-center justify-between pt-2 text-base font-bold">

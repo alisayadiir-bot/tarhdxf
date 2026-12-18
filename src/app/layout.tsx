@@ -21,9 +21,43 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "tarhdxf | مرجع تخصصی فروش طرح‌های آماده DXF و طراحی اختصاصی CNC و لیزر",
+  metadataBase: new URL("https://alisayadiir-bot.github.io/tarhdxf/"),
+  title: {
+    default: "tarhdxf | مرجع خرید فایل آماده DXF برش لیزر، پلاسما و CNC",
+    template: "%s | tarhdxf",
+  },
   description:
-    "خرید و دانلود آنی فایل‌های آماده برش لیزر، CNC و پلاسما با پیش‌نمایش سه‌بعدی تعاملی و متریال واقعی، به همراه ثبت سفارش طراحی اختصاصی و پنل مدیریت.",
+    "خرید و دانلود آنی فایل‌های آماده برش لیزر، CNC و پلاسما (خطوط بسته Cut-Ready) با پیش‌نمایش واقعی JPEG و نمای سه‌بعدی تعاملی. کاتالوگ درب، نرده، پارتیشن، ماندالا و تابلو دکوراتیو.",
+  alternates: {
+    canonical: "./",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+  openGraph: {
+    type: "website",
+    locale: "fa_IR",
+    siteName: "tarhdxf",
+    title: "tarhdxf | فروشگاه تخصصی فایل‌های آماده DXF برش لیزر و CNC",
+    description:
+      "مشاهده پیش‌نمایش واقعی و سه‌بعدی طرح‌های برش لیزر، پلاسما و CNC و دانلود آنی فایل DXF با خطوط کاملاً بسته.",
+    images: [
+      {
+        url: "/tarhdxf/previews/new-001.jpg",
+        width: 1200,
+        height: 630,
+        alt: "فروشگاه تخصصی فایل‌های آماده DXF برش لیزر و CNC tarhdxf",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "tarhdxf | فایل‌های آماده برش لیزر، پلاسما و CNC",
+    description:
+      "پیش‌نمایش واقعی JPEG + تست سه‌بعدی متریال و دانلود آنی فایل DXF خطوط بسته.",
+    images: ["/tarhdxf/previews/new-001.jpg"],
+  },
 };
 
 export default function RootLayout({

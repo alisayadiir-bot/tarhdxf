@@ -90,7 +90,7 @@ export default function Footer() {
 
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-gray-500">
           <p>© ۱۴۰۵ فروشگاه تخصصی tarhdxf — تمامی حقوق محفوظ است.</p>
-          <p>آماده استقرار روی Vercel، لیارا و هاست اختصاصی</p>
+          <p>مهندسی‌شده برای دستگاه‌های لیزر فایبر، CO2، پلاسما و CNC کارگاهی</p>
         </div>
       </div>
     </footer>

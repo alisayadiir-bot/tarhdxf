@@ -32,6 +32,9 @@ export interface DxfProduct {
   rating: number;
   featured?: boolean;
   cutReady: boolean;
+  previewImage?: string;
+  catalogName?: string;
+  tags?: string[];
   description: string;
   createdAt: string;
 }
