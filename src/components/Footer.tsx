@@ -1,7 +1,6 @@
 import React from "react";
 import Link from "next/link";
 import {
-  Cpu,
   Mail,
   Phone,
   ShieldCheck,
@@ -52,10 +51,12 @@ export default function Footer() {
         {/* Columns */}
         <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-4">
           <div className="md:col-span-2 space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ef394e] text-white">
-                <Cpu className="h-4 w-4" />
-              </div>
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/tarhdxf/logo.svg"
+                alt="لوگوی tarhdxf"
+                className="h-9 w-9 rounded-xl shadow-sm"
+              />
               <span className="font-[family-name:var(--font-mono)] text-lg font-black text-[#ef394e]">
                 tarhdxf
               </span>

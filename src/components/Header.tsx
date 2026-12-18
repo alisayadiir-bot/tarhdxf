@@ -15,7 +15,6 @@ import {
   Sparkles,
   Download,
   Tag,
-  Cpu,
 } from "lucide-react";
 
 export default function Header() {
@@ -48,10 +47,12 @@ export default function Header() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Right: Logo + Search Bar */}
         <div className="flex flex-1 items-center gap-4">
-          <Link href="/" className="flex items-center gap-2 shrink-0">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ef394e] text-white shadow-sm">
-              <Cpu className="h-5 w-5" />
-            </div>
+          <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
+            <img
+              src="/tarhdxf/logo.svg"
+              alt="لوگوی tarhdxf"
+              className="h-10 w-10 rounded-xl shadow-sm transition-transform group-hover:scale-105"
+            />
             <div className="leading-tight">
               <span className="font-[family-name:var(--font-mono)] text-xl font-black tracking-tight text-[#ef394e]">
                 tarhdxf
