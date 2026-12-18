@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #050609;
+  --bg-surface: #0b0e14;
+  --bg-card: #10141d;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --laser-amber: #f59e0b;
+  --laser-cyan: #22d3ee;
+}
+
+html {
+  scroll-behavior: smooth;
+  direction: rtl;
+}
+
+body {
+  background-color: var(--bg-obsidian);
+  color: #f3f4f6;
+  overflow-x: hidden;
+  font-feature-settings: "ss01", "cv01";
+}
+
+/* Subtle engineering laser grid background */
+.laser-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(34, 211, 238, 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* 3D card perspective hover */
+.card-3d {
+  transform-style: preserve-3d;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.35s ease;
+}
+
+.card-3d:hover {
+  transform: translateY(-6px) rotateX(2deg);
+  box-shadow:
+    0 24px 50px -16px rgba(0, 0, 0, 0.75),
+    0 0 32px -10px rgba(245, 158, 11, 0.22);
+}
+
+/* Laser beam shimmer */
+@keyframes laserScan {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.6;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(500%);
+    opacity: 0;
+  }
+}
+
+.laser-scanline {
+  animation: laserScan 5s ease-in-out infinite;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #07090e;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1f2937;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #374151;
+}
