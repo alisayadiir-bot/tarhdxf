@@ -35,6 +35,9 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  verification: {
+    google: "XJ4HXS2Nao4aidWk6F9pcrOKjxWxavxh0JyghwY3MlM",
+  },
   openGraph: {
     type: "website",
     locale: "fa_IR",
