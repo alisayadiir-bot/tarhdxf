@@ -136,6 +136,12 @@ export default function Header() {
           </nav>
 
           <div className="flex items-center gap-4 shrink-0">
+            <Link
+              href="/blog"
+              className="font-semibold text-[#424750] hover:text-[#ef394e] transition"
+            >
+              مقالات آموزشی
+            </Link>
             <button
               type="button"
               onClick={() => downloadSampleDxf("tarhdxf-test-sample.dxf", "mandala")}

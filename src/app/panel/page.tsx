@@ -22,6 +22,7 @@ import {
   UserPlus,
   User,
   XCircle,
+  RefreshCw,
 } from "lucide-react";
 
 type PanelTab = "downloads" | "new-request" | "requests";
@@ -36,6 +37,8 @@ function CustomerPanelInner() {
     registerUser,
     loginUser,
     logoutUser,
+    isSupabaseConnected,
+    refreshOrdersFromSupabase,
   } = useStore();
 
   const [activeTab, setActiveTab] = useState<PanelTab>("downloads");
@@ -270,6 +273,18 @@ function CustomerPanelInner() {
       {/* TAB 1: ORDERS & DOWNLOADS */}
       {activeTab === "downloads" && (
         <div className="space-y-4">
+          {isSupabaseConnected && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => void refreshOrdersFromSupabase()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-300 hover:bg-cyan-500/20 cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                بروزرسانی وضعیت پرداخت از سرور
+              </button>
+            </div>
+          )}
           {orders.length === 0 ? (
             <div className="rounded-3xl border border-white/10 bg-[#0b0e15] p-12 text-center text-sm text-gray-400">
               هنوز سفارشی ثبت نکرده‌اید.

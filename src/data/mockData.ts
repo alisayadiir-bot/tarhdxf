@@ -1,4 +1,6 @@
 import {
+  AccountingEntry,
+  AdBanner,
   Coupon,
   CustomDesignRequest,
   DxfProduct,
@@ -720,6 +722,9 @@ export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
   snappPayMerchantId: "",
   digipayEnabled: true,
   digipayMerchantId: "",
+  supabaseUrl: "",
+  supabaseAnonKey: "",
+  smsWebhookSecret: "tarh-sms-2026-secret",
 };
 
 export const INITIAL_COUPONS: Coupon[] = [
@@ -747,5 +752,95 @@ export const INITIAL_ORDERS: StoreOrder[] = [
     cardLast4: "4421",
     createdAt: "1405/09/27",
     status: "paid",
+  },
+  {
+    id: "ORD-8894",
+    customerName: "صنایع فلزی پارسه",
+    customerPhone: "09128887766",
+    items: [
+      {
+        productId: "dxf-m-2430",
+        title: "ماندالای لوکس پرجزئیات کد ۲۴۳۰",
+        price: 210000,
+        license: "personal",
+        pattern: "mandala",
+      },
+    ],
+    total: 210000,
+    paymentMethod: "card_to_card",
+    trackingCode: "592041",
+    cardLast4: "6319",
+    createdAt: "1405/09/28",
+    status: "pending_verification",
+  },
+];
+
+export const INITIAL_ADS: AdBanner[] = [
+  {
+    id: "ad-hero-1",
+    position: "hero",
+    enabled: true,
+    sponsorName: "فروشگاه تجهیزات لیزر پرشیا",
+    badge: "تبلیغ اسپانسر",
+    title: "فروش ویژه سورس فایبر و نازل برش لیزر Raytools",
+    subtitle: "ارسال فوری به سراسر کشور + گارانتی ۱۲ ماهه تعویض قطعات مصرفی کارگاه‌ها",
+    ctaText: "مشاهده پیشنهاد",
+    linkUrl: "/tarhdxf/panel?tab=new-request",
+    imageUrl: "",
+    gradient: "from-[#0f172a] via-[#1e293b] to-[#334155]",
+    clicks: 42,
+    createdAt: "1405/09/25",
+  },
+  {
+    id: "ad-mid-1",
+    position: "mid-catalog",
+    enabled: true,
+    sponsorName: "مرکز خدمات برش لیزر فلزات و MDF",
+    badge: "آگهی ویژه همکاران",
+    title: "جایگاه تبلیغاتی بنر میانی کاتالوگ (کسب درآمد از تبلیغات)",
+    subtitle: "معرفی دستگاه‌های CNC، فروش ورق استیل و آهن، و خدمات برش لیزر کارگاهی در معرض دید هزاران خریدار",
+    ctaText: "رزرو این جایگاه",
+    linkUrl: "tel:09395775806",
+    imageUrl: "",
+    gradient: "from-[#7c2d12] via-[#c2410c] to-[#ea580c]",
+    clicks: 19,
+    createdAt: "1405/09/26",
+  },
+  {
+    id: "ad-footer-1",
+    position: "footer",
+    enabled: true,
+    sponsorName: "پخش عمده رنگ کوره‌ای الکترواستاتیک",
+    badge: "اسپانسر بخش فوتر",
+    title: "رنگ الکترواستاتیک سوپرمات و چکشی مخصوص درب و نرده CNC",
+    subtitle: "مقاومت بالا در برابر آفتاب و رطوبت — تحویل مستقیم از کارخانه برای همکاران",
+    ctaText: "تماس و مشاوره",
+    linkUrl: "tel:09395775806",
+    imageUrl: "",
+    gradient: "from-[#064e3b] via-[#047857] to-[#059669]",
+    clicks: 11,
+    createdAt: "1405/09/27",
+  },
+];
+
+export const INITIAL_ACCOUNTING_ENTRIES: AccountingEntry[] = [
+  {
+    id: "ACC-101",
+    type: "income",
+    category: "تبلیغات و اسپانسرینگ",
+    title: "درآمد رپورتاژ و بنر تبلیغاتی کارگاه لیزر پرشیا",
+    amount: 1500000,
+    date: "1405/09/25",
+    paymentMethod: "bank_transfer",
+    note: "قرارداد ماهانه بنر بالای صفحه",
+  },
+  {
+    id: "ACC-102",
+    type: "expense",
+    category: "طراحی و تولید محتوا",
+    title: "هزینه طراحی و بستن خطوط ۱۰ طرح جدید درب و نرده",
+    amount: 450000,
+    date: "1405/09/26",
+    paymentMethod: "bank_transfer",
   },
 ];

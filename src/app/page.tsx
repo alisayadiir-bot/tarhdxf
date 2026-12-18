@@ -9,6 +9,7 @@ import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import { DxfProduct, MachineType } from "@/types";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import ProductPreviewModal from "@/components/ProductPreviewModal";
+import AdBannerSlot from "@/components/AdBannerSlot";
 import {
   Sparkles,
   Search,
@@ -233,6 +234,9 @@ function HomePageInner() {
         </div>
       </section>
 
+      {/* HERO SPONSOR AD SLOT */}
+      <AdBannerSlot position="hero" />
+
       {/* 2. QUICK CATEGORY CIRCLES (DIGIKALA ICON BAR) */}
       <section className="rounded-2xl border border-[#e0e0e2] bg-white p-4 sm:p-5 shadow-sm">
         <div className="flex items-center justify-between gap-4 overflow-x-auto no-scrollbar pb-1">
@@ -356,6 +360,9 @@ function HomePageInner() {
           </div>
         </section>
       )}
+
+      {/* MID-CATALOG AD SLOT */}
+      <AdBannerSlot position="mid-catalog" />
 
       {/* 4. WOOCOMMERCE / DIGIKALA SHOP ARCHIVE (SIDEBAR + GRID) */}
       <section id="catalog" className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
@@ -572,11 +579,10 @@ function HomePageInner() {
                           </span>
                         </div>
 
-                        <h3
-                          onClick={() => setPreviewProduct(product)}
-                          className="cursor-pointer text-sm font-extrabold text-[#0c0c0c] group-hover:text-[#ef394e] transition line-clamp-2 leading-6"
-                        >
-                          {product.title}
+                        <h3 className="text-sm font-extrabold text-[#0c0c0c] group-hover:text-[#ef394e] transition line-clamp-2 leading-6">
+                          <Link href={`/product/${product.slug}`}>
+                            {product.title}
+                          </Link>
                         </h3>
 
                         <div className="flex flex-wrap gap-1">
@@ -640,6 +646,9 @@ function HomePageInner() {
           )}
         </div>
       </section>
+
+      {/* FOOTER SPONSOR AD SLOT */}
+      <AdBannerSlot position="footer" />
 
       <ProductPreviewModal
         product={previewProduct}

@@ -2,6 +2,8 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
+  AccountingEntry,
+  AdBanner,
   CartItem,
   Coupon,
   CustomDesignRequest,
@@ -10,16 +12,26 @@ import {
   OrderStatus,
   PaymentMethodType,
   PaymentSettings,
+  SmsLogEntry,
   StoreOrder,
   UserAccount,
 } from "@/types";
 import {
   DEFAULT_PAYMENT_SETTINGS,
+  INITIAL_ACCOUNTING_ENTRIES,
+  INITIAL_ADS,
   INITIAL_COUPONS,
   INITIAL_CUSTOM_REQUESTS,
   INITIAL_ORDERS,
   INITIAL_PRODUCTS,
 } from "@/data/mockData";
+import { matchSmsToOrder, SmsMatchResult } from "@/lib/smsParser";
+import {
+  getSupabaseConfig,
+  pullOrdersFromSupabase,
+  pushStateToSupabase,
+  upsertOrderToSupabase,
+} from "@/lib/db";
 
 export interface CardCheckoutPayload {
   customerName: string;
@@ -43,6 +55,19 @@ interface StoreContextValue {
   users: UserAccount[];
   currentUser: UserAccount | null;
   isAdminAuthenticated: boolean;
+  ads: AdBanner[];
+  accountingEntries: AccountingEntry[];
+  smsLogs: SmsLogEntry[];
+  isSupabaseConnected: boolean;
+  addAd: (ad: Omit<AdBanner, "id" | "clicks" | "createdAt">) => void;
+  toggleAd: (adId: string) => void;
+  deleteAd: (adId: string) => void;
+  recordAdClick: (adId: string) => void;
+  addAccountingEntry: (entry: Omit<AccountingEntry, "id">) => void;
+  deleteAccountingEntry: (entryId: string) => void;
+  processIncomingBankSms: (smsText: string) => SmsMatchResult;
+  syncWithSupabase: () => Promise<{ ok: boolean; message: string }>;
+  refreshOrdersFromSupabase: () => Promise<void>;
   registerUser: (name: string, phone: string, password: string) => { ok: boolean; error?: string };
   loginUser: (phone: string, password: string) => { ok: boolean; error?: string };
   logoutUser: () => void;
@@ -99,7 +124,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [users, setUsers] = useState<UserAccount[]>([]);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+  const [ads, setAds] = useState<AdBanner[]>(INITIAL_ADS);
+  const [accountingEntries, setAccountingEntries] = useState<AccountingEntry[]>(
+    INITIAL_ACCOUNTING_ENTRIES
+  );
+  const [smsLogs, setSmsLogs] = useState<SmsLogEntry[]>([]);
   const [hydrated, setHydrated] = useState(false);
+
+  const isSupabaseConnected = Boolean(getSupabaseConfig(paymentSettings));
 
   useEffect(() => {
     try {
@@ -112,11 +144,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (Array.isArray(parsed.customRequests))
           setCustomRequests(parsed.customRequests);
         if (Array.isArray(parsed.coupons)) setCoupons(parsed.coupons);
-        if (parsed.paymentSettings) setPaymentSettings(parsed.paymentSettings);
+        if (parsed.paymentSettings)
+          setPaymentSettings({ ...DEFAULT_PAYMENT_SETTINGS, ...parsed.paymentSettings });
         if (Array.isArray(parsed.users)) setUsers(parsed.users);
         if (parsed.currentUser) setCurrentUser(parsed.currentUser);
         if (typeof parsed.isAdminAuthenticated === "boolean")
           setIsAdminAuthenticated(parsed.isAdminAuthenticated);
+        if (Array.isArray(parsed.ads)) setAds(parsed.ads);
+        if (Array.isArray(parsed.accountingEntries))
+          setAccountingEntries(parsed.accountingEntries);
+        if (Array.isArray(parsed.smsLogs)) setSmsLogs(parsed.smsLogs);
       }
     } catch {
       // ignore storage errors
@@ -139,6 +176,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           users,
           currentUser,
           isAdminAuthenticated,
+          ads,
+          accountingEntries,
+          smsLogs,
         })
       );
     } catch {
@@ -155,6 +195,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     users,
     currentUser,
     isAdminAuthenticated,
+    ads,
+    accountingEntries,
+    smsLogs,
   ]);
 
   const registerUser = (name: string, phone: string, password: string) => {
@@ -256,6 +299,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     setOrders((prev) => [newOrder, ...prev]);
     setCart([]);
+
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (cfg) {
+      void upsertOrderToSupabase(cfg, newOrder);
+    }
+
     return newOrder;
   };
 
@@ -264,20 +313,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     status: OrderStatus,
     adminNote?: string
   ) => {
+    const target = orders.find((o) => o.id === orderId);
+    const shouldIncrementDownloads =
+      Boolean(target) && status === "paid" && target?.status !== "paid";
+
     setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId) return o;
-        if (status === "paid" && o.status !== "paid") {
-          setProducts((pPrev) =>
-            pPrev.map((p) => {
-              const hit = o.items.some((i) => i.productId === p.id);
-              return hit ? { ...p, downloads: p.downloads + 1 } : p;
-            })
-          );
-        }
-        return { ...o, status, adminNote: adminNote ?? o.adminNote };
-      })
+      prev.map((o) =>
+        o.id === orderId
+          ? { ...o, status, adminNote: adminNote ?? o.adminNote }
+          : o
+      )
     );
+
+    if (shouldIncrementDownloads && target) {
+      setProducts((pPrev) =>
+        pPrev.map((p) => {
+          const hit = target.items.some((i) => i.productId === p.id);
+          return hit ? { ...p, downloads: p.downloads + 1 } : p;
+        })
+      );
+    }
+
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (cfg && target) {
+      void upsertOrderToSupabase(cfg, {
+        ...target,
+        status,
+        adminNote: adminNote ?? target.adminNote,
+      });
+    }
   };
 
   const addProduct = (
@@ -367,6 +431,158 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const addAd = (ad: Omit<AdBanner, "id" | "clicks" | "createdAt">) => {
+    const newAd: AdBanner = {
+      ...ad,
+      id: `ad-${Date.now().toString().slice(-5)}`,
+      clicks: 0,
+      createdAt: "امروز",
+    };
+    setAds((prev) => [newAd, ...prev]);
+  };
+
+  const toggleAd = (adId: string) => {
+    setAds((prev) =>
+      prev.map((a) => (a.id === adId ? { ...a, enabled: !a.enabled } : a))
+    );
+  };
+
+  const deleteAd = (adId: string) => {
+    setAds((prev) => prev.filter((a) => a.id !== adId));
+  };
+
+  const recordAdClick = (adId: string) => {
+    setAds((prev) =>
+      prev.map((a) => (a.id === adId ? { ...a, clicks: a.clicks + 1 } : a))
+    );
+  };
+
+  const addAccountingEntry = (entry: Omit<AccountingEntry, "id">) => {
+    const created: AccountingEntry = {
+      ...entry,
+      id: `ACC-${Math.floor(100 + Math.random() * 900)}`,
+    };
+    setAccountingEntries((prev) => [created, ...prev]);
+  };
+
+  const deleteAccountingEntry = (entryId: string) => {
+    setAccountingEntries((prev) => prev.filter((e) => e.id !== entryId));
+  };
+
+  const processIncomingBankSms = (smsText: string): SmsMatchResult => {
+    const result = matchSmsToOrder(smsText, orders);
+    const nowLabel = new Date().toLocaleTimeString("fa-IR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    if (result.matched && result.order) {
+      updateOrderStatus(
+        result.order.id,
+        "paid",
+        `آزادسازی خودکار با پیامک ${result.parsed.bankName} (${result.parsed.amountToman?.toLocaleString("fa-IR") ?? result.order.total.toLocaleString("fa-IR")} تومان)`
+      );
+    }
+
+    const logEntry: SmsLogEntry = {
+      id: `SMS-${Date.now().toString().slice(-5)}`,
+      rawText: smsText,
+      bankName: result.parsed.bankName,
+      amountToman: result.parsed.amountToman,
+      trackingCode: result.parsed.trackingCode,
+      cardLast4: result.parsed.cardLast4,
+      isDeposit: result.parsed.isDeposit,
+      matchedOrderId: result.order?.id ?? null,
+      status: result.matched
+        ? "matched_unlocked"
+        : !result.parsed.isDeposit
+          ? "ignored_withdrawal"
+          : result.parsed.amountToman || result.parsed.trackingCode
+            ? "unmatched"
+            : "invalid",
+      message: result.reason,
+      receivedAt: `امروز ${nowLabel}`,
+    };
+
+    setSmsLogs((prev) => [logEntry, ...prev].slice(0, 50));
+    return result;
+  };
+
+  const mergeOrdersWithRemote = (
+    localOrders: StoreOrder[],
+    remoteOrders: StoreOrder[]
+  ): StoreOrder[] => {
+    const merged = new Map<string, StoreOrder>();
+    localOrders.forEach((o) => merged.set(o.id, o));
+    remoteOrders.forEach((remote) => {
+      const local = merged.get(remote.id);
+      if (!local) {
+        merged.set(remote.id, remote);
+      } else {
+        // Remote 'paid' status (e.g. unlocked via SMS webhook) always wins over pending_verification
+        const status =
+          remote.status === "paid" || local.status === "pending_verification"
+            ? remote.status
+            : local.status;
+        merged.set(remote.id, {
+          ...local,
+          ...remote,
+          status,
+          adminNote: remote.adminNote ?? local.adminNote,
+        });
+      }
+    });
+    return Array.from(merged.values());
+  };
+
+  const refreshOrdersFromSupabase = async () => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg) return;
+    const remoteOrders = await pullOrdersFromSupabase(cfg);
+    if (remoteOrders && remoteOrders.length > 0) {
+      setOrders((prev) => mergeOrdersWithRemote(prev, remoteOrders));
+    }
+  };
+
+  useEffect(() => {
+    if (!hydrated || !isSupabaseConnected) return;
+    void refreshOrdersFromSupabase();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, isSupabaseConnected]);
+
+  const syncWithSupabase = async (): Promise<{ ok: boolean; message: string }> => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg) {
+      return {
+        ok: false,
+        message: "ابتدا آدرس پروژه (Supabase URL) و Anon Key را در تنظیمات وارد و ذخیره کنید.",
+      };
+    }
+
+    // Pull remote orders first so webhook-unlocked 'paid' orders are never clobbered
+    const remoteOrders = await pullOrdersFromSupabase(cfg);
+    const mergedOrders =
+      remoteOrders && remoteOrders.length > 0
+        ? mergeOrdersWithRemote(orders, remoteOrders)
+        : orders;
+
+    if (remoteOrders && remoteOrders.length > 0) {
+      setOrders(mergedOrders);
+    }
+
+    return pushStateToSupabase(cfg, {
+      products,
+      orders: mergedOrders,
+      customRequests,
+      coupons,
+      ads,
+      accountingEntries,
+      smsLogs,
+      users,
+      paymentSettings,
+    });
+  };
+
   return (
     <StoreContext.Provider
       value={{
@@ -381,6 +597,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         users,
         currentUser,
         isAdminAuthenticated,
+        ads,
+        accountingEntries,
+        smsLogs,
+        isSupabaseConnected,
         registerUser,
         loginUser,
         logoutUser,
@@ -401,6 +621,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         updatePaymentSettings,
         submitCustomRequest,
         updateCustomRequest,
+        addAd,
+        toggleAd,
+        deleteAd,
+        recordAdClick,
+        addAccountingEntry,
+        deleteAccountingEntry,
+        processIncomingBankSms,
+        syncWithSupabase,
+        refreshOrdersFromSupabase,
       }}
     >
       {children}

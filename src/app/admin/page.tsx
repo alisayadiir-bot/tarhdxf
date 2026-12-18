@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CATEGORIES } from "@/data/mockData";
+import { normalizeDigits } from "@/lib/smsParser";
 import {
   formatToman,
   ORDER_STATUS_LABELS,
@@ -9,11 +10,14 @@ import {
   useStore,
 } from "@/lib/store";
 import {
+  AccountingEntryType,
+  AdSlotPosition,
   CustomOrderStatus,
   MachineType,
   OrderStatus,
   ShapePattern,
 } from "@/types";
+import { testSupabaseConnection } from "@/lib/db";
 import {
   ShieldCheck,
   TrendingUp,
@@ -29,10 +33,19 @@ import {
   Lock,
   LogOut,
   Users,
+  Calculator,
+  Megaphone,
+  MessageSquareCode,
+  Download,
+  Database,
+  RefreshCw,
 } from "lucide-react";
 
 type AdminTab =
   | "orders"
+  | "accounting"
+  | "ads"
+  | "sms"
   | "products"
   | "coupons"
   | "custom-orders"
@@ -46,6 +59,10 @@ export default function AdminPanelPage() {
     coupons,
     paymentSettings,
     users,
+    ads,
+    accountingEntries,
+    smsLogs,
+    isSupabaseConnected,
     isAdminAuthenticated,
     loginAdmin,
     logoutAdmin,
@@ -58,6 +75,13 @@ export default function AdminPanelPage() {
     deleteCoupon,
     updatePaymentSettings,
     updateCustomRequest,
+    addAd,
+    toggleAd,
+    deleteAd,
+    addAccountingEntry,
+    deleteAccountingEntry,
+    processIncomingBankSms,
+    syncWithSupabase,
   } = useStore();
 
   const [adminPass, setAdminPass] = useState("");
@@ -93,6 +117,53 @@ export default function AdminPanelPage() {
   const [digipayMerchantId, setDigipayMerchantId] = useState(
     paymentSettings.digipayMerchantId || ""
   );
+  const [supabaseUrl, setSupabaseUrl] = useState(paymentSettings.supabaseUrl || "");
+  const [supabaseAnonKey, setSupabaseAnonKey] = useState(
+    paymentSettings.supabaseAnonKey || ""
+  );
+  const [smsWebhookSecret, setSmsWebhookSecret] = useState(
+    paymentSettings.smsWebhookSecret || "tarh-sms-2026-secret"
+  );
+  const [dbTestMsg, setDbTestMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCardNumber(paymentSettings.cardNumber);
+    setCardHolder(paymentSettings.cardHolder);
+    setBankName(paymentSettings.bankName);
+    setSnappPayEnabled(paymentSettings.snappPayEnabled);
+    setSnappPayMerchantId(paymentSettings.snappPayMerchantId || "");
+    setDigipayEnabled(paymentSettings.digipayEnabled);
+    setDigipayMerchantId(paymentSettings.digipayMerchantId || "");
+    setSupabaseUrl(paymentSettings.supabaseUrl || "");
+    setSupabaseAnonKey(paymentSettings.supabaseAnonKey || "");
+    setSmsWebhookSecret(paymentSettings.smsWebhookSecret || "tarh-sms-2026-secret");
+  }, [paymentSettings]);
+
+  // Accounting Form State
+  const [accType, setAccType] = useState<AccountingEntryType>("expense");
+  const [accCategory, setAccCategory] = useState("هزینه طراحی و تولید");
+  const [accTitle, setAccTitle] = useState("");
+  const [accAmount, setAccAmount] = useState("");
+  const [accNote, setAccNote] = useState("");
+
+  // Ad Manager Form State
+  const [adPosition, setAdPosition] = useState<AdSlotPosition>("hero");
+  const [adSponsor, setAdSponsor] = useState("");
+  const [adBadge, setAdBadge] = useState("تبلیغ اسپانسر");
+  const [adTitle, setAdTitle] = useState("");
+  const [adSubtitle, setAdSubtitle] = useState("");
+  const [adCta, setAdCta] = useState("مشاهده و سفارش");
+  const [adLink, setAdLink] = useState("https://");
+  const [adImage, setAdImage] = useState("");
+  const [adGradient, setAdGradient] = useState(
+    "from-[#0f172a] via-[#1e293b] to-[#334155]"
+  );
+
+  // SMS Tester State
+  const [smsTestText, setSmsTestText] = useState(
+    "بانک پاسارگاد\nواریز به حساب 5022****5012\nمبلغ: 2,100,000 ریال\nشماره پیگیری: 592041"
+  );
+  const [smsTestResult, setSmsTestResult] = useState<string | null>(null);
 
   const notify = (msg: string) => {
     setNotice(msg);
@@ -262,13 +333,16 @@ export default function AdminPanelPage() {
         {[
           {
             id: "orders",
-            label: `سفارش‌ها و تایید پرداخت (${pendingOrdersCount})`,
+            label: `سفارش‌ها (${pendingOrdersCount})`,
             icon: ShoppingBag,
           },
-          { id: "products", label: "محصولات و قیمت‌ها", icon: Package },
-          { id: "coupons", label: "کدهای تخفیف", icon: Tag },
+          { id: "accounting", label: "حسابداری و سود", icon: Calculator },
+          { id: "sms", label: "پیامک بانکی (آزادسازی خودکار)", icon: MessageSquareCode },
+          { id: "ads", label: `تبلیغات (${ads.filter((a) => a.enabled).length})`, icon: Megaphone },
+          { id: "products", label: "محصولات", icon: Package },
+          { id: "coupons", label: "کد تخفیف", icon: Tag },
           { id: "custom-orders", label: "طراحی اختصاصی", icon: PenTool },
-          { id: "settings", label: "تنظیمات کارت‌به‌کارت", icon: CreditCard },
+          { id: "settings", label: "تنظیمات و دیتابیس", icon: CreditCard },
         ].map((t) => (
           <button
             key={t.id}
@@ -692,7 +766,594 @@ export default function AdminPanelPage() {
         </div>
       )}
 
-      {/* TAB 5: PAYMENT, BNPL & TOROB SETTINGS */}
+      {/* TAB: ACCOUNTING (حسابداری و سود خالص) */}
+      {activeTab === "accounting" && (() => {
+        const orderIncomeEntries = orders
+          .filter((o) => o.status === "paid")
+          .map((o) => ({
+            id: `ORD-${o.id}`,
+            type: "income" as const,
+            category: "فروش فایل DXF",
+            title: `سفارش ${o.id} — ${o.customerName}`,
+            amount: o.total,
+            date: o.createdAt,
+            paymentMethod: o.paymentMethod,
+            orderId: o.id,
+            isAuto: true,
+          }));
+
+        const manualRows = accountingEntries.map((e) => ({ ...e, isAuto: false }));
+        const allRows = [...orderIncomeEntries, ...manualRows];
+
+        const totalIncome = allRows
+          .filter((r) => r.type === "income")
+          .reduce((s, r) => s + r.amount, 0);
+        const totalExpense = allRows
+          .filter((r) => r.type === "expense")
+          .reduce((s, r) => s + r.amount, 0);
+        const netProfit = totalIncome - totalExpense;
+        const pendingReceivables = orders
+          .filter((o) => o.status === "pending_verification")
+          .reduce((s, o) => s + o.total, 0);
+
+        const methodTotals = orders
+          .filter((o) => o.status === "paid")
+          .reduce<Record<string, number>>((acc, o) => {
+            acc[o.paymentMethod] = (acc[o.paymentMethod] || 0) + o.total;
+            return acc;
+          }, {});
+
+        const csvCell = (val: string) => `"${val.replace(/"/g, '""')}"`;
+
+        const exportCsv = () => {
+          const header = ["شناسه", "نوع", "دسته‌بندی", "شرح", "مبلغ (تومان)", "تاریخ", "روش پرداخت"];
+          const rows = allRows.map((r) => [
+            csvCell(r.id),
+            csvCell(r.type === "income" ? "درآمد" : "هزینه"),
+            csvCell(r.category),
+            csvCell(r.title),
+            csvCell(String(r.amount)),
+            csvCell(r.date),
+            csvCell(r.paymentMethod || "-"),
+          ]);
+          const csvContent =
+            "\uFEFF" +
+            [header.map(csvCell).join(","), ...rows.map((row) => row.join(","))].join("\n");
+          const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `tarhdxf-accounting-${new Date().toISOString().slice(0, 10)}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+          notify("فایل اکسل حسابداری (CSV UTF-8) دانلود شد.");
+        };
+
+        return (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
+                <p className="text-xs text-emerald-200">کل درآمدها (فروش + تبلیغات)</p>
+                <p className="mt-2 text-xl font-black text-emerald-400 tabular-nums">
+                  {formatToman(totalIncome)}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-5">
+                <p className="text-xs text-rose-200">کل هزینه‌های ثبت‌شده</p>
+                <p className="mt-2 text-xl font-black text-rose-400 tabular-nums">
+                  {formatToman(totalExpense)}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-5">
+                <p className="text-xs text-cyan-200">سود خالص کارگاه</p>
+                <p className="mt-2 text-xl font-black text-cyan-300 tabular-nums">
+                  {formatToman(netProfit)}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5">
+                <p className="text-xs text-amber-200">مطالبات در انتظار تایید</p>
+                <p className="mt-2 text-xl font-black text-amber-300 tabular-nums">
+                  {formatToman(pendingReceivables)}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const amt = Number(normalizeDigits(accAmount).replace(/[^\d]/g, ""));
+                  if (!accTitle.trim() || !amt || amt <= 0) return;
+                  addAccountingEntry({
+                    type: accType,
+                    category: accCategory,
+                    title: accTitle.trim(),
+                    amount: amt,
+                    date: "امروز",
+                    paymentMethod: "bank_transfer",
+                    note: accNote.trim() || undefined,
+                  });
+                  setAccTitle("");
+                  setAccAmount("");
+                  setAccNote("");
+                  notify("سند حسابداری جدید ثبت شد.");
+                }}
+                className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#0b0e15] p-5 space-y-3 h-fit"
+              >
+                <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Plus className="h-4 w-4 text-amber-400" />
+                  ثبت سند درآمد یا هزینه دستی
+                </h2>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAccType("income")}
+                    className={`rounded-xl py-2 text-xs font-bold cursor-pointer ${
+                      accType === "income"
+                        ? "bg-emerald-500 text-black"
+                        : "bg-white/5 text-gray-300"
+                    }`}
+                  >
+                    درآمد (+)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAccType("expense")}
+                    className={`rounded-xl py-2 text-xs font-bold cursor-pointer ${
+                      accType === "expense"
+                        ? "bg-rose-500 text-white"
+                        : "bg-white/5 text-gray-300"
+                    }`}
+                  >
+                    هزینه (-)
+                  </button>
+                </div>
+
+                <select
+                  value={accCategory}
+                  onChange={(e) => setAccCategory(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
+                >
+                  <option value="تبلیغات و اسپانسرینگ">تبلیغات و اسپانسرینگ</option>
+                  <option value="طراحی اختصاصی">طراحی اختصاصی</option>
+                  <option value="هزینه طراحی و تولید">هزینه طراحی و تولید</option>
+                  <option value="سرور و زیرساخت">سرور و زیرساخت</option>
+                  <option value="بازاریابی و سئو">بازاریابی و سئو</option>
+                </select>
+
+                <input
+                  type="text"
+                  required
+                  value={accTitle}
+                  onChange={(e) => setAccTitle(e.target.value)}
+                  placeholder="شرح سند (مثلاً: درآمد بنر تبلیغاتی)"
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  value={accAmount}
+                  onChange={(e) => setAccAmount(e.target.value)}
+                  placeholder="مبلغ به تومان"
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+
+                <input
+                  type="text"
+                  value={accNote}
+                  onChange={(e) => setAccNote(e.target.value)}
+                  placeholder="توضیحات اختیاری"
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+
+                <button
+                  type="submit"
+                  className="w-full rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
+                >
+                  ثبت در دفتر کل حسابداری
+                </button>
+
+                <div className="border-t border-white/10 pt-3 space-y-1.5 text-[11px] text-gray-400">
+                  <p className="font-bold text-gray-300">تفکیک درگاه‌های فروش:</p>
+                  <div className="flex justify-between">
+                    <span>کارت‌به‌کارت:</span>
+                    <span className="text-white tabular-nums">{formatToman(methodTotals.card_to_card || 0)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>اسنپ‌پی:</span>
+                    <span className="text-white tabular-nums">{formatToman(methodTotals.snapp_pay || 0)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>دیجی‌پی:</span>
+                    <span className="text-white tabular-nums">{formatToman(methodTotals.digipay || 0)}</span>
+                  </div>
+                </div>
+              </form>
+
+              <div className="lg:col-span-8 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-white">دفتر کل تراکنش‌ها ({allRows.length})</h2>
+                  <button
+                    type="button"
+                    onClick={exportCsv}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black hover:bg-emerald-400 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    خروجی اکسل (CSV)
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {allRows.map((row) => (
+                    <div
+                      key={row.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0b0e15] p-3.5"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                              row.type === "income"
+                                ? "bg-emerald-500/20 text-emerald-300"
+                                : "bg-rose-500/20 text-rose-300"
+                            }`}
+                          >
+                            {row.type === "income" ? "درآمد" : "هزینه"}
+                          </span>
+                          <span className="text-[11px] text-cyan-300">{row.category}</span>
+                          <span className="text-[10px] text-gray-500">{row.date}</span>
+                        </div>
+                        <p className="text-xs font-bold text-white">{row.title}</p>
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span
+                          className={`text-sm font-black tabular-nums ${
+                            row.type === "income" ? "text-emerald-400" : "text-rose-400"
+                          }`}
+                        >
+                          {row.type === "income" ? "+" : "-"}
+                          {formatToman(row.amount)}
+                        </span>
+                        {!row.isAuto && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              deleteAccountingEntry(row.id);
+                              notify("سند دستی حذف شد.");
+                            }}
+                            className="rounded-lg p-1.5 text-gray-400 hover:text-rose-400 cursor-pointer"
+                            title="حذف سند"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* TAB: AD MANAGER (مدیریت تبلیغات و اسپانسرها) */}
+      {activeTab === "ads" && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!adTitle.trim() || !adSponsor.trim()) return;
+              addAd({
+                position: adPosition,
+                enabled: true,
+                sponsorName: adSponsor.trim(),
+                badge: adBadge.trim() || "آگهی",
+                title: adTitle.trim(),
+                subtitle: adSubtitle.trim(),
+                ctaText: adCta.trim() || "مشاهده",
+                linkUrl: adLink.trim() || "#",
+                imageUrl: adImage.trim() || undefined,
+                gradient: adGradient,
+              });
+              setAdSponsor("");
+              setAdTitle("");
+              setAdSubtitle("");
+              notify("بنر تبلیغاتی جدید اضافه شد و در سایت فعال گردید.");
+            }}
+            className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#0b0e15] p-5 space-y-3 h-fit"
+          >
+            <h2 className="text-sm font-bold text-white flex items-center gap-2">
+              <Megaphone className="h-4 w-4 text-amber-400" />
+              افزودن بنر تبلیغاتی جدید (کسب درآمد)
+            </h2>
+
+            <select
+              value={adPosition}
+              onChange={(e) => setAdPosition(e.target.value as AdSlotPosition)}
+              className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
+            >
+              <option value="hero">جایگاه ۱: زیر اسلایدر اصلی (Hero)</option>
+              <option value="mid-catalog">جایگاه ۲: بالای کاتالوگ محصولات (Mid-Catalog)</option>
+              <option value="footer">جایگاه ۳: پایین کاتالوگ قبل از فوتر (Footer)</option>
+            </select>
+
+            <input
+              type="text"
+              required
+              value={adSponsor}
+              onChange={(e) => setAdSponsor(e.target.value)}
+              placeholder="نام اسپانسر / کارگاه تبلیغ‌دهنده"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+            />
+            <input
+              type="text"
+              value={adBadge}
+              onChange={(e) => setAdBadge(e.target.value)}
+              placeholder="برچسب (مثلاً: تبلیغ اسپانسر)"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+            />
+            <input
+              type="text"
+              required
+              value={adTitle}
+              onChange={(e) => setAdTitle(e.target.value)}
+              placeholder="تیتر اصلی بنر تبلیغاتی"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+            />
+            <textarea
+              rows={2}
+              value={adSubtitle}
+              onChange={(e) => setAdSubtitle(e.target.value)}
+              placeholder="توضیحات کوتاه زیر تیتر"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={adCta}
+                onChange={(e) => setAdCta(e.target.value)}
+                placeholder="متن دکمه"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+              />
+              <input
+                type="text"
+                dir="ltr"
+                value={adLink}
+                onChange={(e) => setAdLink(e.target.value)}
+                placeholder="لینک مقصد (https:// یا tel:)"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <input
+              type="text"
+              dir="ltr"
+              value={adImage}
+              onChange={(e) => setAdImage(e.target.value)}
+              placeholder="آدرس تصویر بنر (اختیاری)"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+            />
+            <select
+              value={adGradient}
+              onChange={(e) => setAdGradient(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
+            >
+              <option value="from-[#0f172a] via-[#1e293b] to-[#334155]">سرمه‌ای تیره</option>
+              <option value="from-[#7c2d12] via-[#c2410c] to-[#ea580c]">نارنجی صنعتی</option>
+              <option value="from-[#064e3b] via-[#047857] to-[#059669]">سبز زمردی</option>
+              <option value="from-[#881337] via-[#be123c] to-[#e11d48]">قرمز زرشکی</option>
+            </select>
+
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
+            >
+              انتشار بنر تبلیغاتی
+            </button>
+          </form>
+
+          <div className="lg:col-span-7 space-y-3">
+            {ads.map((ad) => (
+              <div
+                key={ad.id}
+                className="rounded-2xl border border-white/10 bg-[#0b0e15] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="rounded-md bg-cyan-500/20 px-2 py-0.5 font-bold text-cyan-300">
+                      {ad.position}
+                    </span>
+                    <span className="text-gray-400">{ad.sponsorName}</span>
+                    <span className="rounded-md bg-white/10 px-2 py-0.5 text-amber-300 tabular-nums">
+                      {ad.clicks.toLocaleString("fa-IR")} کلیک
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-white">{ad.title}</h3>
+                  <p className="text-xs text-gray-400 line-clamp-1">{ad.subtitle}</p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleAd(ad.id);
+                      notify("وضعیت نمایش تبلیغ تغییر کرد.");
+                    }}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                      ad.enabled
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "bg-white/5 text-gray-400"
+                    }`}
+                  >
+                    {ad.enabled ? "فعال" : "غیرفعال"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      deleteAd(ad.id);
+                      notify("بنر تبلیغاتی حذف شد.");
+                    }}
+                    className="rounded-lg p-1.5 text-gray-400 hover:text-rose-400 cursor-pointer"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB: BANK SMS AUTO-UNLOCK ENGINE */}
+      {activeTab === "sms" && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-6 rounded-2xl border border-white/10 bg-[#0b0e15] p-6 space-y-4">
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <MessageSquareCode className="h-5 w-5 text-emerald-400" />
+              تست زنده موتور آزادسازی خودکار با پیامک بانکی
+            </h2>
+            <p className="text-xs text-gray-400 leading-6">
+              متن پیامک واریز بانک (پاسارگاد، ملت، ملی، صادرات و...) را وارد کنید تا سیستم به صورت خودکار مبلغ و کد پیگیری را استخراج کرده و سفارش در انتظار تایید منطبق را به وضعیت <strong className="text-emerald-300">تایید شده (آزادسازی دانلود)</strong> تغییر دهد.
+            </p>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setSmsTestText(
+                    "بانک پاسارگاد\nواریز به حساب 5022****5012\nمبلغ: 2,100,000 ریال\nشماره پیگیری: 592041"
+                  )
+                }
+                className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-amber-300 cursor-pointer"
+              >
+                نمونه پیامک پاسارگاد (سفارش ORD-8894)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setSmsTestText(
+                    "بانک ملت\nواریز مبلغ 210,000 تومان از کارت ****6319\nمانده: 14,500,000 تومان"
+                  )
+                }
+                className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-cyan-300 cursor-pointer"
+              >
+                نمونه پیامک ملت (تومان + ۴ رقم کارت)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setSmsTestText("بانک ملی\nبرداشت: 500,000 ریال\nبابت خرید")
+                }
+                className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-rose-300 cursor-pointer"
+              >
+                نمونه برداشت (باید نادیده گرفته شود)
+              </button>
+            </div>
+
+            <textarea
+              rows={4}
+              value={smsTestText}
+              onChange={(e) => setSmsTestText(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-black/40 p-3 text-xs text-white leading-6"
+              placeholder="متن پیامک بانکی را اینجا وارد کنید..."
+            />
+
+            <button
+              type="button"
+              onClick={() => {
+                const res = processIncomingBankSms(smsTestText);
+                setSmsTestResult(res.reason);
+                notify(
+                  res.matched
+                    ? `فایل سفارش ${res.order?.id} برای مشتری آزاد شد!`
+                    : res.reason
+                );
+              }}
+              className="w-full rounded-xl bg-emerald-500 py-3 text-xs font-extrabold text-black hover:bg-emerald-400 cursor-pointer"
+            >
+              پردازش پیامک و آزادسازی خودکار فایل مشتری
+            </button>
+
+            {smsTestResult && (
+              <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3 text-xs text-cyan-200">
+                {smsTestResult}
+              </div>
+            )}
+          </div>
+
+          {/* Android SMS Forwarder Setup Guide */}
+          <div className="lg:col-span-6 rounded-2xl border border-white/10 bg-[#0b0e15] p-6 space-y-4">
+            <h2 className="text-base font-bold text-amber-300">
+              اتصال گوشی اندروید به وب‌هوک Supabase (۲۴ ساعته خودکار)
+            </h2>
+            <ol className="list-decimal list-inside space-y-2 text-xs text-gray-300 leading-6">
+              <li>
+                فایل <code className="text-cyan-300">supabase/schema.sql</code> و Edge Function{" "}
+                <code className="text-cyan-300">supabase/functions/bank-sms-webhook/index.ts</code> را در پروژه Supabase خود دیپلوی کنید.
+              </li>
+              <li>
+                اپلیکیشن رایگان <strong>SMS Forwarder</strong> (یا MacroDroid) را روی گوشی اندروید خود نصب کنید و فیلتر فرستنده را روی سرشماره بانک (مثلاً <span dir="ltr">Pasargad</span>) بگذارید.
+              </li>
+              <li>
+                یک Webhook با متد <strong>POST</strong> به آدرس زیر بسازید:
+              </li>
+            </ol>
+
+            <div
+              dir="ltr"
+              className="rounded-xl border border-white/10 bg-black/50 p-3 font-[family-name:var(--font-mono)] text-[11px] text-emerald-300 break-all"
+            >
+              {supabaseUrl
+                ? `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/bank-sms-webhook`
+                : "https://<YOUR-PROJECT-REF>.supabase.co/functions/v1/bank-sms-webhook"}
+            </div>
+
+            <div
+              dir="ltr"
+              className="rounded-xl border border-white/10 bg-black/50 p-3 font-[family-name:var(--font-mono)] text-[11px] text-amber-200 whitespace-pre-wrap"
+            >{`{
+  "text": "%msg%",
+  "secret": "${smsWebhookSecret}"
+}`}</div>
+
+            {smsLogs.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-white/10">
+                <p className="text-xs font-bold text-white">آخرین پیامک‌های پردازش‌شده ({smsLogs.length})</p>
+                <div className="max-h-48 overflow-y-auto space-y-2">
+                  {smsLogs.map((log) => (
+                    <div
+                      key={log.id}
+                      className="rounded-xl border border-white/10 bg-black/30 p-2.5 text-[11px] space-y-1"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-cyan-300">{log.bankName}</span>
+                        <span
+                          className={
+                            log.status === "matched_unlocked"
+                              ? "text-emerald-400 font-bold"
+                              : "text-amber-300"
+                          }
+                        >
+                          {log.status === "matched_unlocked"
+                            ? `آزادشد: ${log.matchedOrderId}`
+                            : log.status}
+                        </span>
+                      </div>
+                      <p className="text-gray-400">{log.message}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: PAYMENT, BNPL, SUPABASE & TOROB SETTINGS */}
       {activeTab === "settings" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <form
@@ -706,8 +1367,11 @@ export default function AdminPanelPage() {
                 snappPayMerchantId,
                 digipayEnabled,
                 digipayMerchantId,
+                supabaseUrl,
+                supabaseAnonKey,
+                smsWebhookSecret,
               });
-              notify("تنظیمات کارت‌به‌کارت، اسنپ‌پی و دیجی‌پی ذخیره شد.");
+              notify("تنظیمات پرداخت، دیتابیس ابری و وب‌هوک پیامک ذخیره شد.");
             }}
             className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#0b0e15] p-6 space-y-4"
           >
@@ -788,11 +1452,88 @@ export default function AdminPanelPage() {
               />
             </div>
 
+            <div className="border-t border-white/10 pt-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
+                  <Database className="h-4 w-4" />
+                  اتصال به دیتابیس ابری Supabase (PostgreSQL)
+                </span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                    isSupabaseConnected
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : "bg-white/10 text-gray-400"
+                  }`}
+                >
+                  {isSupabaseConnected ? "متصل به کلود" : "حالت آفلاین (LocalStorage)"}
+                </span>
+              </div>
+              <input
+                type="url"
+                dir="ltr"
+                value={supabaseUrl}
+                onChange={(e) => setSupabaseUrl(e.target.value)}
+                placeholder="Supabase Project URL (مثلاً https://xyz.supabase.co)"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
+              />
+              <input
+                type="password"
+                dir="ltr"
+                value={supabaseAnonKey}
+                onChange={(e) => setSupabaseAnonKey(e.target.value)}
+                placeholder="Supabase Anon Public Key"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
+              />
+              <input
+                type="text"
+                dir="ltr"
+                value={smsWebhookSecret}
+                onChange={(e) => setSmsWebhookSecret(e.target.value)}
+                placeholder="SMS Webhook Secret (رمز امنیتی پیامک بانکی)"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
+              />
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!supabaseUrl.trim() || !supabaseAnonKey.trim()) {
+                      setDbTestMsg("لطفاً ابتدا URL و Anon Key را وارد کنید.");
+                      return;
+                    }
+                    const res = await testSupabaseConnection({
+                      url: supabaseUrl.trim(),
+                      anonKey: supabaseAnonKey.trim(),
+                    });
+                    setDbTestMsg(res.message);
+                  }}
+                  className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-300 hover:bg-cyan-500/20 cursor-pointer"
+                >
+                  تست اتصال دیتابیس
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await syncWithSupabase();
+                    setDbTestMsg(res.message);
+                    notify(res.message);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20 cursor-pointer"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  همگام‌سازی کامل با دیتابیس
+                </button>
+              </div>
+              {dbTestMsg && (
+                <p className="text-[11px] text-amber-300 leading-6">{dbTestMsg}</p>
+              )}
+            </div>
+
             <button
               type="submit"
               className="rounded-xl bg-amber-500 px-6 py-2.5 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
             >
-              ذخیره تنظیمات پرداخت
+              ذخیره همه تنظیمات
             </button>
           </form>
 

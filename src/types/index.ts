@@ -116,4 +116,73 @@ export interface PaymentSettings {
   snappPayMerchantId?: string;
   digipayEnabled: boolean;
   digipayMerchantId?: string;
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
+  smsWebhookSecret?: string;
+}
+
+export type AdSlotPosition = "hero" | "mid-catalog" | "footer";
+
+export interface AdBanner {
+  id: string;
+  position: AdSlotPosition;
+  enabled: boolean;
+  sponsorName: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  linkUrl: string;
+  imageUrl?: string;
+  gradient: string;
+  clicks: number;
+  createdAt: string;
+}
+
+export type AccountingEntryType = "income" | "expense";
+
+export interface AccountingEntry {
+  id: string;
+  type: AccountingEntryType;
+  category: string;
+  title: string;
+  amount: number;
+  date: string;
+  paymentMethod?: PaymentMethodType | "cash" | "bank_transfer";
+  orderId?: string;
+  note?: string;
+}
+
+export interface SmsLogEntry {
+  id: string;
+  rawText: string;
+  bankName: string;
+  amountToman: number | null;
+  trackingCode: string | null;
+  cardLast4: string | null;
+  isDeposit: boolean;
+  matchedOrderId: string | null;
+  status: "matched_unlocked" | "unmatched" | "ignored_withdrawal" | "invalid";
+  message: string;
+  receivedAt: string;
+}
+
+export interface BlogPost {
+  slug: string;
+  title: string;
+  seoTitle: string;
+  description: string;
+  keywords: string[];
+  category: string;
+  readingTime: string;
+  publishedAt: string;
+  updatedAt: string;
+  coverImage: string;
+  excerpt: string;
+  sections: {
+    heading: string;
+    paragraphs: string[];
+    bullets?: string[];
+  }[];
+  relatedProductSlugs: string[];
 }

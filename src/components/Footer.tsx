@@ -87,6 +87,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/blog" className="hover:text-[#ef394e] transition">
+                  مقالات آموزشی و سئو برش لیزر
+                </Link>
+              </li>
+              <li>
                 <Link href="/panel" className="hover:text-[#ef394e] transition">
                   ورود / پنل کاربری و دانلودها
                 </Link>

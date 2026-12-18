@@ -1,0 +1,249 @@
+import {
+  AccountingEntry,
+  AdBanner,
+  Coupon,
+  CustomDesignRequest,
+  DxfProduct,
+  PaymentSettings,
+  SmsLogEntry,
+  StoreOrder,
+  UserAccount,
+} from "@/types";
+
+export interface SupabaseConfig {
+  url: string;
+  anonKey: string;
+}
+
+export function getSupabaseConfig(settings?: PaymentSettings): SupabaseConfig | null {
+  const url =
+    settings?.supabaseUrl?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
+    "";
+  const anonKey =
+    settings?.supabaseAnonKey?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    "";
+
+  if (!url || !anonKey) return null;
+  return { url: url.replace(/\/+$/, ""), anonKey };
+}
+
+async function supabaseFetch<T>(
+  cfg: SupabaseConfig,
+  path: string,
+  options: RequestInit = {}
+): Promise<{ ok: boolean; data?: T; error?: string }> {
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/${path}`, {
+      ...options,
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${cfg.anonKey}`,
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates,return=representation",
+        ...(options.headers || {}),
+      },
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      return { ok: false, error: `HTTP ${res.status}: ${txt.slice(0, 180)}` };
+    }
+    const text = await res.text();
+    const data = text ? (JSON.parse(text) as T) : undefined;
+    return { ok: true, data };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "خطا در ارتباط با Supabase",
+    };
+  }
+}
+
+export async function testSupabaseConnection(
+  cfg: SupabaseConfig
+): Promise<{ ok: boolean; message: string }> {
+  const res = await supabaseFetch<unknown[]>(cfg, "settings?select=id&limit=1", {
+    method: "GET",
+  });
+  if (res.ok) {
+    return {
+      ok: true,
+      message: "اتصال به دیتابیس Supabase برقرار است و جدول‌ها آماده هستند.",
+    };
+  }
+  return {
+    ok: false,
+    message: `اتصال برقرار نشد (${res.error}). مطمئن شوید فایل supabase/schema.sql را در SQL Editor اجرا کرده‌اید.`,
+  };
+}
+
+export interface CloudSyncPayload {
+  products: DxfProduct[];
+  orders: StoreOrder[];
+  customRequests: CustomDesignRequest[];
+  coupons: Coupon[];
+  ads: AdBanner[];
+  accountingEntries: AccountingEntry[];
+  smsLogs: SmsLogEntry[];
+  users: UserAccount[];
+  paymentSettings: PaymentSettings;
+}
+
+export async function pushStateToSupabase(
+  cfg: SupabaseConfig,
+  state: CloudSyncPayload
+): Promise<{ ok: boolean; message: string }> {
+  const tasks = [
+    state.products.length > 0
+      ? supabaseFetch(cfg, "products", {
+          method: "POST",
+          body: JSON.stringify(
+            state.products.map((p) => ({ id: p.id, data: p }))
+          ),
+        })
+      : Promise.resolve({ ok: true }),
+    state.orders.length > 0
+      ? supabaseFetch(cfg, "orders", {
+          method: "POST",
+          body: JSON.stringify(
+            state.orders.map((o) => ({
+              id: o.id,
+              status: o.status,
+              total: o.total,
+              tracking_code: o.trackingCode,
+              card_last4: o.cardLast4,
+              customer_phone: o.customerPhone,
+              data: o,
+            }))
+          ),
+        })
+      : Promise.resolve({ ok: true }),
+    state.ads.length > 0
+      ? supabaseFetch(cfg, "ads", {
+          method: "POST",
+          body: JSON.stringify(
+            state.ads.map((a) => ({ id: a.id, position: a.position, enabled: a.enabled, clicks: a.clicks, data: a }))
+          ),
+        })
+      : Promise.resolve({ ok: true }),
+    state.accountingEntries.length > 0
+      ? supabaseFetch(cfg, "accounting_entries", {
+          method: "POST",
+          body: JSON.stringify(
+            state.accountingEntries.map((e) => ({
+              id: e.id,
+              type: e.type,
+              amount: e.amount,
+              data: e,
+            }))
+          ),
+        })
+      : Promise.resolve({ ok: true }),
+    state.users.length > 0
+      ? supabaseFetch(cfg, "users", {
+          method: "POST",
+          body: JSON.stringify(
+            state.users.map((u) => ({
+              id: u.id,
+              phone: u.phone,
+              data: u,
+            }))
+          ),
+        })
+      : Promise.resolve({ ok: true }),
+    state.coupons.length > 0
+      ? supabaseFetch(cfg, "coupons", {
+          method: "POST",
+          body: JSON.stringify(
+            state.coupons.map((c) => ({
+              code: c.code,
+              percent: c.percent,
+              active: c.active,
+            }))
+          ),
+        })
+      : Promise.resolve({ ok: true }),
+    state.customRequests.length > 0
+      ? supabaseFetch(cfg, "custom_requests", {
+          method: "POST",
+          body: JSON.stringify(
+            state.customRequests.map((r) => ({
+              id: r.id,
+              status: r.status,
+              data: r,
+            }))
+          ),
+        })
+      : Promise.resolve({ ok: true }),
+    state.smsLogs.length > 0
+      ? supabaseFetch(cfg, "sms_logs", {
+          method: "POST",
+          body: JSON.stringify(
+            state.smsLogs.map((s) => ({
+              id: s.id,
+              raw_text: s.rawText,
+              bank_name: s.bankName,
+              amount_toman: s.amountToman,
+              tracking_code: s.trackingCode,
+              card_last4: s.cardLast4,
+              is_deposit: s.isDeposit,
+              matched_order_id: s.matchedOrderId,
+              status: s.status,
+              message: s.message,
+            }))
+          ),
+        })
+      : Promise.resolve({ ok: true }),
+    supabaseFetch(cfg, "settings", {
+      method: "POST",
+      body: JSON.stringify([{ id: "global", data: state.paymentSettings }]),
+    }),
+  ];
+
+  const results = await Promise.all(tasks);
+  const failed = results.find((r) => !r.ok);
+  if (failed && "error" in failed && typeof failed.error === "string") {
+    return { ok: false, message: failed.error };
+  }
+  if (failed) {
+    return { ok: false, message: "خطا در همگام‌سازی" };
+  }
+  return { ok: true, message: "همگام‌سازی کامل با دیتابیس ابری Supabase انجام شد." };
+}
+
+export async function upsertOrderToSupabase(
+  cfg: SupabaseConfig,
+  order: StoreOrder
+): Promise<boolean> {
+  const res = await supabaseFetch(cfg, "orders", {
+    method: "POST",
+    body: JSON.stringify([
+      {
+        id: order.id,
+        status: order.status,
+        total: order.total,
+        tracking_code: order.trackingCode,
+        card_last4: order.cardLast4,
+        customer_phone: order.customerPhone,
+        data: order,
+      },
+    ]),
+  });
+  return res.ok;
+}
+
+export async function pullOrdersFromSupabase(
+  cfg: SupabaseConfig
+): Promise<StoreOrder[] | null> {
+  const res = await supabaseFetch<{ id: string; status: string; data: StoreOrder }[]>(
+    cfg,
+    "orders?select=id,status,data&order=created_at.desc",
+    { method: "GET" }
+  );
+  if (!res.ok || !res.data) return null;
+  return res.data.map((row) => ({
+    ...row.data,
+    status: (row.status as StoreOrder["status"]) || row.data.status,
+  }));
+}
