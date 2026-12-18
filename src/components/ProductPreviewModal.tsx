@@ -6,7 +6,7 @@ import { formatToman, useStore } from "@/lib/store";
 import DxfSvgThumb from "./DxfSvgThumb";
 import {
   X,
-  ShoppingBag,
+  ShoppingCart,
   CheckCircle2,
   Ruler,
   Layers,
@@ -47,21 +47,21 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-4xl rounded-3xl border border-white/15 bg-[#0b0e15] p-4 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto"
+        className="relative w-full max-w-4xl rounded-3xl border border-[#e0e0e2] bg-white p-4 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto text-[#0c0c0c]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#f0f0f1] pb-3">
           <div className="flex items-center gap-2">
             {product.catalogName && (
-              <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
+              <span className="rounded-full bg-[#ef394e]/10 px-3 py-1 text-xs font-bold text-[#ef394e]">
                 کاتالوگ: {product.catalogName}
               </span>
             )}
-            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-gray-300">
+            <span className="rounded-full bg-[#f5f5f7] px-3 py-1 text-xs font-medium text-[#62666d]">
               {product.category}
             </span>
           </div>
@@ -70,7 +70,7 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
             type="button"
             onClick={onClose}
             aria-label="بستن پیش‌نمایش"
-            className="rounded-xl border border-white/10 bg-white/5 p-2 text-gray-400 hover:bg-white/10 hover:text-white transition cursor-pointer"
+            className="rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] p-2 text-[#424750] hover:bg-[#e0e0e2] transition cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -78,7 +78,7 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-start">
           {/* Real JPEG Preview */}
-          <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#07090e] h-[280px] sm:h-[360px] flex items-center justify-center">
+          <div className="relative overflow-hidden rounded-2xl border border-[#e0e0e2] bg-[#f9f9fa] h-[280px] sm:h-[360px] flex items-center justify-center">
             {product.previewImage ? (
               <img
                 src={product.previewImage}
@@ -96,57 +96,57 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
           <div className="space-y-4">
             <div className="space-y-2">
               {product.cutReady && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs text-emerald-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   خطوط بسته و آماده برش (Cut-Ready)
                 </span>
               )}
-              <h2 className="text-xl sm:text-2xl font-extrabold text-white">
+              <h2 className="text-xl sm:text-2xl font-black text-[#0c0c0c]">
                 {product.title}
               </h2>
-              <p className="text-sm leading-7 text-gray-400">
+              <p className="text-sm leading-7 text-[#62666d]">
                 {product.description}
               </p>
             </div>
 
             {/* Technical Grid */}
             <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-1">
-                <span className="flex items-center gap-1.5 text-gray-400">
-                  <Ruler className="h-3.5 w-3.5 text-cyan-400" />
+              <div className="rounded-xl border border-[#e0e0e2] bg-[#f9f9fa] p-3 space-y-1">
+                <span className="flex items-center gap-1.5 text-[#62666d]">
+                  <Ruler className="h-3.5 w-3.5 text-[#ef394e]" />
                   ابعاد استاندارد
                 </span>
                 <p
                   dir="ltr"
-                  className="font-[family-name:var(--font-mono)] font-semibold text-white text-right tabular-nums"
+                  className="font-[family-name:var(--font-mono)] font-bold text-[#0c0c0c] text-right tabular-nums"
                 >
                   {product.dimensions}
                 </p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-1">
-                <span className="flex items-center gap-1.5 text-gray-400">
-                  <Layers className="h-3.5 w-3.5 text-amber-400" />
+              <div className="rounded-xl border border-[#e0e0e2] bg-[#f9f9fa] p-3 space-y-1">
+                <span className="flex items-center gap-1.5 text-[#62666d]">
+                  <Layers className="h-3.5 w-3.5 text-[#ef394e]" />
                   ضخامت پیشنهادی
                 </span>
-                <p className="font-semibold text-white">
+                <p className="font-bold text-[#0c0c0c]">
                   {product.recommendedThickness}
                 </p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-1">
-                <span className="flex items-center gap-1.5 text-gray-400">
-                  <Cpu className="h-3.5 w-3.5 text-cyan-400" />
+              <div className="rounded-xl border border-[#e0e0e2] bg-[#f9f9fa] p-3 space-y-1">
+                <span className="flex items-center gap-1.5 text-[#62666d]">
+                  <Cpu className="h-3.5 w-3.5 text-[#ef394e]" />
                   دستگاه‌های سازگار
                 </span>
-                <p className="font-semibold text-white">
+                <p className="font-bold text-[#0c0c0c]">
                   {product.machines.join("، ")}
                 </p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-1">
-                <span className="flex items-center gap-1.5 text-gray-400">
-                  <Download className="h-3.5 w-3.5 text-emerald-400" />
+              <div className="rounded-xl border border-[#e0e0e2] bg-[#f9f9fa] p-3 space-y-1">
+                <span className="flex items-center gap-1.5 text-[#62666d]">
+                  <Download className="h-3.5 w-3.5 text-emerald-600" />
                   فرمت‌های پکیج
                 </span>
-                <p className="font-[family-name:var(--font-mono)] font-semibold text-cyan-300">
+                <p className="font-[family-name:var(--font-mono)] font-bold text-[#0c0c0c]">
                   {product.formats.join(" • ")}
                 </p>
               </div>
@@ -159,36 +159,36 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
                 onClick={() => setLicense("personal")}
                 className={`rounded-xl border p-2.5 text-right transition cursor-pointer ${
                   license === "personal"
-                    ? "border-amber-500/60 bg-amber-500/10 text-white"
-                    : "border-white/10 bg-white/[0.02] text-gray-400 hover:text-white"
+                    ? "border-[#ef394e] bg-[#ef394e]/5 text-[#0c0c0c]"
+                    : "border-[#e0e0e2] bg-white text-[#62666d]"
                 }`}
               >
                 <div className="font-bold">لایسنس شخصی</div>
-                <div className="text-[11px] text-gray-400">استفاده تک‌پروژه</div>
+                <div className="text-[11px] text-[#81858b]">استفاده تک‌پروژه</div>
               </button>
               <button
                 type="button"
                 onClick={() => setLicense("commercial")}
                 className={`rounded-xl border p-2.5 text-right transition cursor-pointer ${
                   license === "commercial"
-                    ? "border-amber-500/60 bg-amber-500/10 text-white"
-                    : "border-white/10 bg-white/[0.02] text-gray-400 hover:text-white"
+                    ? "border-[#ef394e] bg-[#ef394e]/5 text-[#0c0c0c]"
+                    : "border-[#e0e0e2] bg-white text-[#62666d]"
                 }`}
               >
                 <div className="font-bold">تجاری کارگاهی (۱.۸x)</div>
-                <div className="text-[11px] text-gray-400">تولید انبوه + اصلاح سایز</div>
+                <div className="text-[11px] text-[#81858b]">تولید انبوه + اصلاح سایز</div>
               </button>
             </div>
 
             {/* Price & CTA */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#f0f0f1] pt-4">
               <div>
                 {product.originalPrice && license === "personal" && (
-                  <span className="block text-xs text-gray-500 line-through tabular-nums">
+                  <span className="block text-xs text-[#a1a3a8] line-through tabular-nums">
                     {formatToman(product.originalPrice)}
                   </span>
                 )}
-                <span className="text-2xl font-black text-amber-400 tabular-nums">
+                <span className="text-2xl font-black text-[#0c0c0c] tabular-nums">
                   {formatToman(finalPrice)}
                 </span>
               </div>
@@ -199,9 +199,9 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
                   addToCart(product, license);
                   onClose();
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 text-sm font-bold text-black shadow-lg shadow-amber-500/25 hover:brightness-110 transition cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#ef394e] px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-[#d91e36] transition cursor-pointer"
               >
-                <ShoppingBag className="h-4 w-4" />
+                <ShoppingCart className="h-4 w-4" />
                 افزودن به سبد خرید
               </button>
             </div>

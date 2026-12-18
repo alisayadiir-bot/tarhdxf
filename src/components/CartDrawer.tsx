@@ -6,7 +6,7 @@ import { useStore, formatToman } from "@/lib/store";
 import {
   X,
   Trash2,
-  ShoppingBag,
+  ShoppingCart,
   CreditCard,
   Clock,
   Tag,
@@ -32,7 +32,6 @@ export default function CartDrawer() {
   const [customerPhone, setCustomerPhone] = useState("");
   const [trackingCode, setTrackingCode] = useState("");
   const [cardLast4, setCardLast4] = useState("");
-  const [receiptNote, setReceiptNote] = useState("");
   const [coupon, setCoupon] = useState("");
   const [appliedPercent, setAppliedPercent] = useState(0);
   const [couponError, setCouponError] = useState("");
@@ -106,7 +105,6 @@ export default function CartDrawer() {
       customerPhone,
       trackingCode,
       cardLast4,
-      receiptNote,
       discountPercent: appliedPercent,
     });
     setCompletedOrderId(order.id);
@@ -114,26 +112,24 @@ export default function CartDrawer() {
     setCoupon("");
     setTrackingCode("");
     setCardLast4("");
-    setReceiptNote("");
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs"
       onClick={() => {
         setCompletedOrderId(null);
         setIsCartOpen(false);
       }}
     >
       <div
-        className="relative flex h-full w-full max-w-md flex-col border-r border-white/10 bg-[#090c12] shadow-2xl"
+        className="relative flex h-full w-full max-w-md flex-col bg-white text-[#0c0c0c] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#e0e0e2] px-5 py-4">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="h-5 w-5 text-amber-400" />
-            <h2 className="text-base font-bold text-white">سبد خرید و پرداخت کارت‌به‌کارت</h2>
+            <ShoppingCart className="h-5 w-5 text-[#ef394e]" />
+            <h2 className="text-base font-extrabold">سبد خرید و پرداخت کارت‌به‌کارت</h2>
           </div>
           <button
             type="button"
@@ -141,30 +137,29 @@ export default function CartDrawer() {
               setCompletedOrderId(null);
               setIsCartOpen(false);
             }}
-            className="rounded-lg p-1.5 text-gray-400 hover:bg-white/10 hover:text-white transition"
+            className="rounded-lg p-1.5 text-[#62666d] hover:bg-[#f5f5f7]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#f5f5f7]">
           {completedOrderId ? (
-            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-center space-y-4">
-              <Clock className="mx-auto h-12 w-12 text-amber-400" />
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-6 text-center space-y-4">
+              <Clock className="mx-auto h-12 w-12 text-amber-600" />
               <div className="space-y-1">
-                <h3 className="text-lg font-bold text-white">
+                <h3 className="text-lg font-extrabold text-[#0c0c0c]">
                   فیش کارت‌به‌کارت ثبت شد!
                 </h3>
-                <p className="text-xs text-gray-300">
+                <p className="text-xs text-[#62666d]">
                   کد سفارش:{" "}
-                  <span className="font-[family-name:var(--font-mono)] text-amber-300">
+                  <span className="font-[family-name:var(--font-mono)] font-bold text-[#ef394e]">
                     {completedOrderId}
                   </span>
                 </p>
               </div>
-              <p className="text-sm text-gray-300 leading-7">
-                سفارش شما در وضعیت <strong className="text-amber-300">در انتظار تایید مدیر</strong> است. بلافاصله پس از تایید واریز توسط مدیر، دکمه دانلود فایل‌های DXF در پنل مشتری برایتان باز می‌شود.
+              <p className="text-sm text-[#424750] leading-7">
+                سفارش شما در وضعیت <strong>در انتظار تایید مدیر</strong> است. بلافاصله پس از تایید واریز، دکمه دانلود فایل‌ها در پنل کاربری باز می‌شود.
               </p>
               <button
                 type="button"
@@ -173,17 +168,17 @@ export default function CartDrawer() {
                   setIsCartOpen(false);
                   router.push("/panel");
                 }}
-                className="w-full rounded-xl bg-amber-500 px-4 py-3 text-sm font-bold text-black hover:bg-amber-400 transition cursor-pointer"
+                className="w-full rounded-xl bg-[#ef394e] px-4 py-3 text-sm font-bold text-white hover:bg-[#d91e36] transition cursor-pointer"
               >
                 پیگیری وضعیت و دانلود در پنل مشتری
               </button>
             </div>
           ) : cart.length === 0 ? (
             <div className="py-16 text-center space-y-3">
-              <ShoppingBag className="mx-auto h-12 w-12 text-gray-600" />
-              <p className="text-sm text-gray-400">سبد خرید شما فعلاً خالی است.</p>
-              <p className="text-xs text-gray-500">
-                از کاتالوگ طرح‌ها، فایل مورد نظر خود را انتخاب کنید.
+              <ShoppingCart className="mx-auto h-12 w-12 text-[#c0c2c5]" />
+              <p className="text-sm font-bold text-[#424750]">سبد خرید شما خالی است.</p>
+              <p className="text-xs text-[#81858b]">
+                از کاتالوگ طرح‌ها، فایل مورد نظر خود را اضافه کنید.
               </p>
             </div>
           ) : (
@@ -196,21 +191,21 @@ export default function CartDrawer() {
                   return (
                     <div
                       key={item.product.id}
-                      className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 space-y-2.5"
+                      className="rounded-2xl border border-[#e0e0e2] bg-white p-3.5 space-y-2.5 shadow-xs"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <h4 className="text-sm font-bold text-white">
+                          <h4 className="text-sm font-bold text-[#0c0c0c]">
                             {item.product.title}
                           </h4>
-                          <p className="text-xs text-gray-400 mt-0.5">
+                          <p className="text-xs text-[#81858b] mt-0.5">
                             {item.product.formats.join(" • ")}
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => removeFromCart(item.product.id)}
-                          className="rounded-lg p-1.5 text-gray-400 hover:bg-rose-500/15 hover:text-rose-400 transition"
+                          className="rounded-lg p-1.5 text-[#81858b] hover:bg-rose-50 hover:text-[#ef394e] transition"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -220,10 +215,10 @@ export default function CartDrawer() {
                         <button
                           type="button"
                           onClick={() => updateLicense(item.product.id, "personal")}
-                          className={`rounded-lg border px-2.5 py-1.5 transition cursor-pointer ${
+                          className={`rounded-lg border px-2.5 py-1.5 font-semibold transition cursor-pointer ${
                             item.license === "personal"
-                              ? "border-amber-500/50 bg-amber-500/15 text-amber-300"
-                              : "border-white/10 text-gray-400 hover:text-white"
+                              ? "border-[#ef394e] bg-[#ef394e]/5 text-[#ef394e]"
+                              : "border-[#e0e0e2] text-[#62666d]"
                           }`}
                         >
                           لایسنس شخصی
@@ -231,10 +226,10 @@ export default function CartDrawer() {
                         <button
                           type="button"
                           onClick={() => updateLicense(item.product.id, "commercial")}
-                          className={`rounded-lg border px-2.5 py-1.5 transition cursor-pointer ${
+                          className={`rounded-lg border px-2.5 py-1.5 font-semibold transition cursor-pointer ${
                             item.license === "commercial"
-                              ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-300"
-                              : "border-white/10 text-gray-400 hover:text-white"
+                              ? "border-[#ef394e] bg-[#ef394e]/5 text-[#ef394e]"
+                              : "border-[#e0e0e2] text-[#62666d]"
                           }`}
                         >
                           تجاری کارگاهی (۱.۸x)
@@ -242,8 +237,8 @@ export default function CartDrawer() {
                       </div>
 
                       <div className="flex items-center justify-between pt-1 text-sm">
-                        <span className="text-gray-400">مبلغ:</span>
-                        <span className="font-bold text-amber-300 tabular-nums">
+                        <span className="text-[#62666d]">مبلغ:</span>
+                        <span className="font-black text-[#0c0c0c] tabular-nums">
                           {formatToman(itemPrice)}
                         </span>
                       </div>
@@ -252,41 +247,39 @@ export default function CartDrawer() {
                 })}
               </div>
 
-              {/* Card-to-Card Destination Box */}
-              <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/[0.07] p-4 space-y-2.5 text-xs">
+              <div className="rounded-2xl border border-[#e0e0e2] bg-white p-4 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-cyan-300 flex items-center gap-1.5">
-                    <CreditCard className="h-4 w-4" />
+                  <span className="font-bold text-[#0c0c0c] flex items-center gap-1.5">
+                    <CreditCard className="h-4 w-4 text-[#ef394e]" />
                     اطلاعات واریز کارت‌به‌کارت
                   </span>
-                  <span className="text-gray-400">{paymentSettings.bankName}</span>
+                  <span className="text-[#62666d]">{paymentSettings.bankName}</span>
                 </div>
-                <div className="flex items-center justify-between rounded-xl bg-black/40 px-3 py-2.5 border border-white/10">
-                  <span dir="ltr" className="font-[family-name:var(--font-mono)] text-sm font-bold text-white tracking-wider">
+                <div className="flex items-center justify-between rounded-xl bg-[#f5f5f7] px-3 py-2.5 border border-[#e0e0e2]">
+                  <span dir="ltr" className="font-[family-name:var(--font-mono)] text-sm font-black text-[#0c0c0c] tracking-wider">
                     {paymentSettings.cardNumber}
                   </span>
                   <button
                     type="button"
                     onClick={copyCardNumber}
-                    className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] text-cyan-300 hover:bg-white/20 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-lg bg-white border border-[#e0e0e2] px-2.5 py-1 text-[11px] font-bold text-[#ef394e] cursor-pointer"
                   >
                     {copiedCard ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                     {copiedCard ? "کپی شد" : "کپی"}
                   </button>
                 </div>
-                <p className="text-gray-300">
-                  به نام: <strong className="text-white">{paymentSettings.cardHolder}</strong>
+                <p className="text-[#424750]">
+                  به نام: <strong className="text-[#0c0c0c]">{paymentSettings.cardHolder}</strong>
                 </p>
               </div>
             </>
           )}
         </div>
 
-        {/* Footer Checkout Form */}
         {cart.length > 0 && !completedOrderId && (
           <form
             onSubmit={handleCheckout}
-            className="border-t border-white/10 bg-[#07090e] p-5 space-y-2.5"
+            className="border-t border-[#e0e0e2] bg-white p-5 space-y-2.5"
           >
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -295,7 +288,7 @@ export default function CartDrawer() {
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="نام / نام کارگاه *"
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-amber-500/50 focus:outline-none"
+                className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus:outline-none"
               />
               <input
                 type="tel"
@@ -303,7 +296,7 @@ export default function CartDrawer() {
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder="شماره موبایل *"
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-amber-500/50 focus:outline-none"
+                className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus:outline-none"
               />
             </div>
 
@@ -314,7 +307,7 @@ export default function CartDrawer() {
                 value={trackingCode}
                 onChange={(e) => setTrackingCode(e.target.value)}
                 placeholder="شماره پیگیری / ارجاع *"
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-cyan-500/50 focus:outline-none"
+                className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus:outline-none"
               />
               <input
                 type="text"
@@ -323,50 +316,46 @@ export default function CartDrawer() {
                 value={cardLast4}
                 onChange={(e) => setCardLast4(e.target.value)}
                 placeholder="۴ رقم آخر کارت شما *"
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-cyan-500/50 focus:outline-none"
+                className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus:outline-none"
               />
             </div>
 
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <Tag className="absolute right-3 top-2.5 h-3.5 w-3.5 text-gray-500" />
+                <Tag className="absolute right-3 top-2.5 h-3.5 w-3.5 text-[#81858b]" />
                 <input
                   type="text"
                   value={coupon}
                   onChange={(e) => setCoupon(e.target.value)}
                   placeholder="کد تخفیف (مثلاً TARH10)"
-                  className="w-full rounded-xl border border-white/10 bg-white/5 pr-8 pl-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-cyan-500/50 focus:outline-none"
+                  className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] pr-8 pl-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:outline-none"
                 />
               </div>
               <button
                 type="button"
                 onClick={applyCoupon}
-                className="rounded-xl border border-white/10 bg-white/10 px-3.5 text-xs font-semibold text-white hover:bg-white/20 transition cursor-pointer"
+                className="rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3.5 text-xs font-bold text-[#0c0c0c] hover:bg-[#e0e0e2] transition cursor-pointer"
               >
                 اعمال
               </button>
             </div>
 
             {appliedPercent > 0 && (
-              <p className="text-xs text-emerald-400">
+              <p className="text-xs font-semibold text-emerald-600">
                 تخفیف {appliedPercent.toLocaleString("fa-IR")}٪ با موفقیت اعمال شد!
               </p>
             )}
-            {couponError && (
-              <p className="text-xs text-rose-400">{couponError}</p>
-            )}
-            {formError && (
-              <p className="text-xs text-rose-400">{formError}</p>
-            )}
+            {couponError && <p className="text-xs text-[#ef394e]">{couponError}</p>}
+            {formError && <p className="text-xs text-[#ef394e]">{formError}</p>}
 
-            <div className="flex items-center justify-between pt-1 text-base font-bold">
-              <span className="text-gray-300">مبلغ قابل واریز:</span>
-              <span className="text-amber-400 tabular-nums">{formatToman(total)}</span>
+            <div className="flex items-center justify-between pt-1 text-base font-black">
+              <span className="text-[#424750]">مبلغ قابل واریز:</span>
+              <span className="text-[#ef394e] tabular-nums">{formatToman(total)}</span>
             </div>
 
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-3 text-sm font-bold text-black shadow-lg shadow-amber-500/20 hover:brightness-110 transition cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ef394e] py-3 text-sm font-bold text-white hover:bg-[#d91e36] transition cursor-pointer"
             >
               <CreditCard className="h-4 w-4" />
               ثبت فیش و ارسال برای تایید مدیر

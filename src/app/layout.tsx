@@ -69,9 +69,9 @@ export default function RootLayout({
     <html
       lang="fa"
       dir="rtl"
-      className={`${vazirmatn.variable} ${jetbrainsMono.variable} dark`}
+      className={`${vazirmatn.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#050609] text-gray-100 font-[family-name:var(--font-vazirmatn)] antialiased selection:bg-amber-500/30 selection:text-amber-200 flex flex-col">
+      <body className="min-h-screen bg-[#f5f5f7] text-[#0c0c0c] font-[family-name:var(--font-vazirmatn)] antialiased selection:bg-[#ef394e]/15 selection:text-[#ef394e] flex flex-col">
         <StoreProvider>
           <Header />
           <main className="flex-1">{children}</main>

@@ -1,86 +1,116 @@
 import React from "react";
 import Link from "next/link";
-import { Cpu, Mail, Phone, ShieldCheck, Zap } from "lucide-react";
+import {
+  Cpu,
+  Mail,
+  Phone,
+  ShieldCheck,
+  Zap,
+  CheckCircle2,
+  CreditCard,
+} from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="border-t border-white/10 bg-[#040508] text-gray-400">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
-          {/* Brand */}
-          <div className="md:col-span-2 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-500/40 bg-amber-500/10">
-                <Cpu className="h-5 w-5 text-amber-400" />
+    <footer className="border-t border-[#e0e0e2] bg-white text-[#424750]">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        {/* Digikala-style 4 Trust Badges */}
+        <div className="grid grid-cols-2 gap-4 border-b border-[#f0f0f1] pb-8 sm:grid-cols-4">
+          {[
+            {
+              icon: Zap,
+              title: "تحویل آنی فایل‌ها",
+              sub: "بلافاصله پس از تایید پرداخت",
+            },
+            {
+              icon: CheckCircle2,
+              title: "تضمین خطوط بسته",
+              sub: "تست‌شده در AutoCAD و LightBurn",
+            },
+            {
+              icon: CreditCard,
+              title: "پرداخت کارت‌به‌کارت",
+              sub: "تایید سریع توسط مدیریت",
+            },
+            {
+              icon: ShieldCheck,
+              title: "پشتیبانی کارگاهی",
+              sub: "اصلاح رایگان در صورت خطای برش",
+            },
+          ].map((item) => (
+            <div
+              key={item.title}
+              className="flex flex-col items-center text-center gap-2 p-3 rounded-2xl bg-[#f9f9fa]"
+            >
+              <item.icon className="h-7 w-7 text-[#ef394e]" />
+              <p className="text-xs font-bold text-[#0c0c0c]">{item.title}</p>
+              <p className="text-[11px] text-[#81858b]">{item.sub}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Columns */}
+        <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-4">
+          <div className="md:col-span-2 space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ef394e] text-white">
+                <Cpu className="h-4 w-4" />
               </div>
-              <span className="font-[family-name:var(--font-mono)] text-xl font-bold text-white">
-                tarh<span className="text-amber-400">dxf</span>
+              <span className="font-[family-name:var(--font-mono)] text-lg font-black text-[#ef394e]">
+                tarhdxf
               </span>
             </div>
-            <p className="max-w-md text-sm leading-7 text-gray-400">
-              پلتفرم تخصصی فروش طرح‌های آماده برش لیزر، CNC و پلاسما با خطوط کاملاً بسته و بهینه‌شده، به همراه پیش‌نمایش سه‌بعدی متریال و سرویس طراحی اختصاصی برای کارگاه‌ها و طراحان.
+            <p className="text-xs leading-7 text-[#62666d] max-w-md">
+              فروشگاه تخصصی فایل‌های آماده برش لیزر، CNC و پلاسما. تمامی نقشه‌ها
+              شامل درب تک‌لت و ماشین‌رو، نرده رمپ و پیچ، پارتیشن، آتشکده، تابلو و ماندالا
+              با استاندارد کارگاهی آماده دانلود هستند.
             </p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              {["DXF", "DWG", "SVG", "CDR", "LightBurn Ready"].map((fmt) => (
+            <div className="flex flex-wrap gap-1.5">
+              {["DXF", "DWG", "CDR", "SVG"].map((f) => (
                 <span
-                  key={fmt}
-                  className="font-[family-name:var(--font-mono)] rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-gray-300"
+                  key={f}
+                  className="font-[family-name:var(--font-mono)] rounded-md border border-[#e0e0e2] bg-[#f5f5f7] px-2.5 py-1 text-[10px] font-bold text-[#424750]"
                 >
-                  {fmt}
+                  {f}
                 </span>
               ))}
             </div>
           </div>
 
-          {/* Quick Links */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-white">دسترسی سریع</h3>
-            <ul className="space-y-2 text-sm">
+            <h3 className="text-sm font-bold text-[#0c0c0c]">دسترسی سریع</h3>
+            <ul className="space-y-2 text-xs text-[#62666d]">
               <li>
-                <Link href="/" className="hover:text-amber-400 transition">
-                  فروشگاه طرح‌های DXF
+                <Link href="/" className="hover:text-[#ef394e] transition">
+                  صفحه اصلی فروشگاه
                 </Link>
               </li>
               <li>
-                <Link href="/panel" className="hover:text-amber-400 transition">
-                  پنل مشتری و دانلودها
+                <Link href="/panel" className="hover:text-[#ef394e] transition">
+                  ورود / پنل کاربری و دانلودها
                 </Link>
               </li>
               <li>
                 <Link
                   href="/panel?tab=new-request"
-                  className="hover:text-amber-400 transition"
+                  className="hover:text-[#ef394e] transition"
                 >
                   ثبت سفارش طراحی اختصاصی
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin" className="hover:text-amber-400 transition">
-                  پنل مدیریت فروشگاه
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Support */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-white">پشتیبانی و کیفیت</h3>
-            <ul className="space-y-2.5 text-sm">
+            <h3 className="text-sm font-bold text-[#0c0c0c]">پشتیبانی فروش</h3>
+            <ul className="space-y-2.5 text-xs text-[#62666d]">
               <li className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                <span>تضمین خطوط بسته (Cut-Ready)</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-amber-400" />
-                <span>تحویل آنی پس از پرداخت</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-cyan-400" />
+                <Phone className="h-4 w-4 text-[#ef394e]" />
                 <span dir="ltr">021 - 8800 4510</span>
               </li>
               <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-gray-400" />
-                <span className="font-[family-name:var(--font-mono)] text-xs">
+                <Mail className="h-4 w-4 text-[#62666d]" />
+                <span className="font-[family-name:var(--font-mono)]">
                   support@tarhdxf.ir
                 </span>
               </li>
@@ -88,7 +118,7 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-gray-500">
+        <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#f0f0f1] pt-5 text-[11px] text-[#81858b]">
           <p>© ۱۴۰۵ فروشگاه تخصصی tarhdxf — تمامی حقوق محفوظ است.</p>
           <p>مهندسی‌شده برای دستگاه‌های لیزر فایبر، CO2، پلاسما و CNC کارگاهی</p>
         </div>
