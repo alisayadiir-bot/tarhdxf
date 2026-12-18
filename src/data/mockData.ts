@@ -713,7 +713,7 @@ export const INITIAL_CUSTOM_REQUESTS: CustomDesignRequest[] = [
 ];
 
 export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
-  cardNumber: "09395775806",
+  cardNumber: "5022-2915-0487-5012",
   cardHolder: "علی صیاد",
   bankName: "بانک پاسارگاد",
   snappPayEnabled: true,
