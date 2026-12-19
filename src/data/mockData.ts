@@ -1648,7 +1648,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     "فروشگاه تخصصی فایل‌های آماده برش لیزر، CNC و پلاسما. تمامی نقشه‌ها شامل درب تک‌لت و ماشین‌رو، نرده رمپ و پیچ، پارتیشن، آتشکده، تابلو و ماندالا با استاندارد کارگاهی آماده دانلود هستند.",
   supportPhone: "0939 577 5806",
   supportEmail: "support@tarhdxf.ir",
-  copyrightText: "© ۱۴۰۵ فروشگاه تخصصی tarhdxf — تمامی حقوق محفوظ است.",
+  copyrightText: "طراحی شده توسط علی صیاد",
   footerTagline: "مهندسی‌شده برای دستگاه‌های لیزر فایبر، CO2، پلاسما و CNC کارگاهی",
 };
 
@@ -1725,7 +1725,7 @@ export const INITIAL_ADS: AdBanner[] = [
     title: "جایگاه تبلیغاتی بنر میانی کاتالوگ (کسب درآمد از تبلیغات)",
     subtitle: "معرفی دستگاه‌های CNC، فروش ورق استیل و آهن، و خدمات برش لیزر کارگاهی در معرض دید هزاران خریدار",
     ctaText: "رزرو این جایگاه",
-    linkUrl: "tel:09395775806",
+    linkUrl: "/contact",
     imageUrl: "",
     gradient: "from-[#7c2d12] via-[#c2410c] to-[#ea580c]",
     clicks: 19,
@@ -1740,7 +1740,7 @@ export const INITIAL_ADS: AdBanner[] = [
     title: "رنگ الکترواستاتیک سوپرمات و چکشی مخصوص درب و نرده CNC",
     subtitle: "مقاومت بالا در برابر آفتاب و رطوبت — تحویل مستقیم از کارخانه برای همکاران",
     ctaText: "تماس و مشاوره",
-    linkUrl: "tel:09395775806",
+    linkUrl: "/contact",
     imageUrl: "",
     gradient: "from-[#064e3b] via-[#047857] to-[#059669]",
     clicks: 11,

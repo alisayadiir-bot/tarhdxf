@@ -1,7 +1,48 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { Calculator, RotateCcw, Scale, Scissors, Coins, Info } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  Calculator,
+  RotateCcw,
+  Scale,
+  Scissors,
+  Coins,
+  Info,
+  RefreshCw,
+  ExternalLink,
+} from "lucide-react";
+
+interface MarketPriceItem {
+  pricePerKg: number;
+  range?: string;
+  note?: string;
+}
+
+interface MarketPricesPayload {
+  updatedAt: string;
+  updatedLabel: string;
+  source: string;
+  sourceUrl?: string;
+  isLiveApi?: boolean;
+  materials: Record<string, MarketPriceItem>;
+}
+
+const FALLBACK_MARKET_PRICES: MarketPricesPayload = {
+  updatedAt: "2026-12-20T00:52:00+03:30",
+  updatedLabel: "۲۹ آذر ۱۴۰۵",
+  source: "میانگین بازار آهن ایران (آهن‌آنلاین / امروزآهن) — نرخ مرجع",
+  sourceUrl:
+    "https://ahanonline.com/product-category/%D9%88%D8%B1%D9%82/%D9%88%D8%B1%D9%82-%D8%B3%DB%8C%D8%A7%D9%87/",
+  isLiveApi: false,
+  materials: {
+    st37: { pricePerKg: 179000, range: "۱۶۵,۰۰۰ تا ۱۹۳,۰۰۰" },
+    steel304: { pricePerKg: 1250000, range: "۱,۱۵۰,۰۰۰ تا ۱,۳۵۰,۰۰۰" },
+    aluminum: { pricePerKg: 620000, range: "تقریبی بازار" },
+    brass: { pricePerKg: 1450000, range: "تقریبی بازار" },
+    mdf: { pricePerKg: 85000, range: "تقریبی بازار" },
+    plexi: { pricePerKg: 420000, range: "تقریبی بازار" },
+  },
+};
 
 interface MaterialOption {
   id: string;
@@ -41,7 +82,51 @@ export default function LaserCalculatorClient() {
   const [wastePercent, setWastePercent] = useState("10");
   const [cutLengthMeters, setCutLengthMeters] = useState("12");
   const [ratePerMeter, setRatePerMeter] = useState("18000");
-  const [materialPricePerKg, setMaterialPricePerKg] = useState("0");
+  const [marketPrices, setMarketPrices] = useState<MarketPricesPayload>(FALLBACK_MARKET_PRICES);
+  const [loadingPrices, setLoadingPrices] = useState(false);
+  const [materialPricePerKg, setMaterialPricePerKg] = useState(
+    String(FALLBACK_MARKET_PRICES.materials.st37.pricePerKg)
+  );
+  const [userEditedPrice, setUserEditedPrice] = useState(false);
+
+  const loadMarketPrices = async () => {
+    setLoadingPrices(true);
+    try {
+      const res = await fetch(`/market-prices.json?t=${Date.now()}`, {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = (await res.json()) as MarketPricesPayload;
+        if (data?.materials) {
+          setMarketPrices(data);
+          const rate = data.materials[materialId]?.pricePerKg;
+          if (!userEditedPrice && rate) {
+            setMaterialPricePerKg(String(rate));
+          }
+        }
+      }
+    } catch {
+      // keep fallback prices
+    } finally {
+      setLoadingPrices(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadMarketPrices();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleSelectMaterial = (id: string) => {
+    setMaterialId(id);
+    setUserEditedPrice(false);
+    const rate = marketPrices.materials[id]?.pricePerKg;
+    if (rate) {
+      setMaterialPricePerKg(String(rate));
+    }
+  };
+
+  const activeMarketItem = marketPrices.materials[materialId];
 
   const material = useMemo(
     () => MATERIALS.find((m) => m.id === materialId) ?? MATERIALS[0],
@@ -102,7 +187,8 @@ export default function LaserCalculatorClient() {
     setWastePercent("10");
     setCutLengthMeters("12");
     setRatePerMeter("18000");
-    setMaterialPricePerKg("0");
+    setUserEditedPrice(false);
+    setMaterialPricePerKg(String(marketPrices.materials.st37?.pricePerKg || 179000));
   };
 
   return (
@@ -138,7 +224,7 @@ export default function LaserCalculatorClient() {
                 <button
                   key={mat.id}
                   type="button"
-                  onClick={() => setMaterialId(mat.id)}
+                  onClick={() => handleSelectMaterial(mat.id)}
                   className={`rounded-xl border p-3 text-right transition cursor-pointer ${
                     active
                       ? "border-[#ef394e] bg-[#ef394e]/5 text-[#0c0c0c] ring-2 ring-[#ef394e]/20"
@@ -261,7 +347,7 @@ export default function LaserCalculatorClient() {
             </label>
             <label className="space-y-1.5">
               <span className="block text-xs font-bold text-[#424750]">
-                قیمت هر کیلو ورق (تومان) — اختیاری
+                قیمت هر کیلو ورق (تومان) — نرخ مرجع بازار
               </span>
               <input
                 type="number"
@@ -269,10 +355,18 @@ export default function LaserCalculatorClient() {
                 step="1000"
                 dir="ltr"
                 value={materialPricePerKg}
-                onChange={(e) => setMaterialPricePerKg(e.target.value)}
-                placeholder="مثلاً 45000"
+                onChange={(e) => {
+                  setUserEditedPrice(true);
+                  setMaterialPricePerKg(e.target.value);
+                }}
+                placeholder="مثلاً 179000"
                 className="w-full rounded-xl border border-[#e0e0e2] bg-[#f9f9fa] px-3 py-2.5 text-sm font-[family-name:var(--font-mono)] text-[#0c0c0c] placeholder:text-[#9ca3af] focus:border-[#ef394e] focus:bg-white focus:outline-none"
               />
+              {activeMarketItem?.range && (
+                <span className="block text-[10px] text-[#62666d]">
+                  بازه مرجع بازار: {activeMarketItem.range} تومان/کیلو
+                </span>
+              )}
             </label>
           </div>
         </div>
@@ -363,6 +457,45 @@ export default function LaserCalculatorClient() {
             <p className="mt-1 text-2xl font-black">
               {formatFaToman(results.totalEstimatedCost)}
             </p>
+          </div>
+
+          {/* Daily Market Rate Status Strip */}
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-[11px] space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-emerald-900">
+                نرخ روز مرجع: {formatFaToman(Number(materialPricePerKg) || 0)} / کیلو
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setUserEditedPrice(false);
+                  void loadMarketPrices();
+                }}
+                disabled={loadingPrices}
+                className="inline-flex items-center gap-1 rounded-md bg-white border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`h-3 w-3 ${loadingPrices ? "animate-spin" : ""}`} />
+                به‌روزرسانی
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-emerald-800/90">
+              <span>
+                آخرین به‌روزرسانی: <strong>{marketPrices.updatedLabel}</strong>
+                {userEditedPrice ? " (ویرایش دستی)" : ""}
+              </span>
+              {marketPrices.sourceUrl && (
+                <a
+                  href={marketPrices.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-0.5 font-bold text-emerald-700 hover:underline"
+                >
+                  استعلام لحظه‌ای بازار آهن
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+            </div>
+            <p className="text-[10px] text-emerald-800/75">{marketPrices.source}</p>
           </div>
 
           <div className="flex items-start gap-2 rounded-xl border border-[#e0e0e2] bg-[#f9f9fa] p-3 text-[11px] leading-5 text-[#62666d]">

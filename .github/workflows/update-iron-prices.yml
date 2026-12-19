@@ -1,0 +1,90 @@
+name: Update daily iron market prices
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # Daily at 09:30 Iran time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Try fetching public market reference rates
+        run: |
+          node -e '
+          const fs = require("fs");
+          const path = "public/market-prices.json";
+          const current = JSON.parse(fs.readFileSync(path, "utf8"));
+
+          function toEn(s) {
+            return String(s).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+          }
+
+          async function extractMedianPrice(url, min, max) {
+            try {
+              const res = await fetch(url, {
+                headers: { "User-Agent": "Mozilla/5.0 (compatible; tarhdxf-price-bot/1.0)" },
+                signal: AbortSignal.timeout(15000)
+              });
+              if (!res.ok) return null;
+              const html = toEn(await res.text());
+              const nums = [...html.matchAll(/\b(\d{2,3}[,،]\d{3}|\d{1}[,،]\d{3}[,،]\d{3})\b/g)]
+                .map(m => Number(m[1].replace(/[,،]/g, "")))
+                .filter(n => Number.isFinite(n) && n >= min && n <= max);
+              if (nums.length < 3) return null;
+              nums.sort((a, b) => a - b);
+              return nums[Math.floor(nums.length / 2)];
+            } catch {
+              return null;
+            }
+          }
+
+          (async () => {
+            let changed = false;
+            const st37 = await extractMedianPrice("https://ahanonline.com/product-category/%D9%88%D8%B1%D9%82/%D9%88%D8%B1%D9%82-%D8%B3%DB%8C%D8%A7%D9%87/", 80000, 450000);
+            if (st37 && st37 !== current.materials.st37.pricePerKg) {
+              current.materials.st37.pricePerKg = st37;
+              current.isLiveApi = true;
+              changed = true;
+            }
+            const steel304 = await extractMedianPrice("https://ahanonline.com/product-category/%D9%88%D8%B1%D9%82/%D9%88%D8%B1%D9%82-%D8%A7%D8%B3%D8%AA%DB%8C%D9%84/", 600000, 3000000);
+            if (steel304 && steel304 !== current.materials.steel304.pricePerKg) {
+              current.materials.steel304.pricePerKg = steel304;
+              current.isLiveApi = true;
+              changed = true;
+            }
+            if (changed) {
+              const now = new Date();
+              current.updatedAt = now.toISOString();
+              current.updatedLabel = now.toLocaleDateString("fa-IR");
+              current.source = "به‌روزرسانی خودکار روزانه از آهن‌آنلاین";
+              fs.writeFileSync(path, JSON.stringify(current, null, 2) + "\n", "utf8");
+              console.log("Updated market-prices.json", { st37, steel304 });
+            } else {
+              console.log("No valid price updates extracted; keeping existing reference rates.");
+            }
+          })();
+          '
+
+      - name: Commit updated prices if changed
+        run: |
+          if [ -n "$(git status --porcelain public/market-prices.json)" ]; then
+            git config user.name "tarhdxf-price-bot"
+            git config user.email "actions@github.com"
+            git add public/market-prices.json
+            git commit -m "Auto-update daily iron market reference prices"
+            git push
+          else
+            echo "Prices unchanged."
+          fi
