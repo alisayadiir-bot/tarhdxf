@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import Link from "next/link";
 import {
   Mail,
@@ -53,7 +53,7 @@ export default function Footer() {
           <div className="md:col-span-2 space-y-3">
             <div className="flex items-center gap-2.5">
               <img
-                src="/tarhdxf/logo.svg"
+                src="/logo.svg"
                 alt="لوگوی tarhdxf"
                 className="h-9 w-9 rounded-xl shadow-sm"
               />

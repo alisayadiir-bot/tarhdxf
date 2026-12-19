@@ -1,11 +1,11 @@
-import type { MetadataRoute } from "next";
+﻿import type { MetadataRoute } from "next";
 import { INITIAL_PRODUCTS } from "@/data/mockData";
 import { BLOG_POSTS } from "@/data/blogPosts";
 
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://alisayadiir-bot.github.io/tarhdxf";
+  const base = "https://tarhdxf.ir";
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [

@@ -1,4 +1,4 @@
-import type { MetadataRoute } from "next";
+﻿import type { MetadataRoute } from "next";
 
 export const dynamic = "force-static";
 
@@ -11,6 +11,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/admin/"],
       },
     ],
-    sitemap: "https://alisayadiir-bot.github.io/tarhdxf/sitemap.xml",
+    sitemap: "https://tarhdxf.ir/sitemap.xml",
   };
 }

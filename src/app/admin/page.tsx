@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -98,7 +98,7 @@ export default function AdminPanelPage() {
   const [newDimensions, setNewDimensions] = useState("1000 × 1000 mm");
   const [newThickness, setNewThickness] = useState("3 میلی‌متر");
   const [newCatalogName, setNewCatalogName] = useState("دکوراتیو");
-  const [newPreviewImage, setNewPreviewImage] = useState("/tarhdxf/previews/new-001.jpg");
+  const [newPreviewImage, setNewPreviewImage] = useState("/previews/new-001.jpg");
   const [newPattern, setNewPattern] = useState<ShapePattern>("islamic");
   const [newMachine, setNewMachine] = useState<MachineType>("لیزر فایبر");
 
@@ -1559,7 +1559,7 @@ export default function AdminPanelPage() {
               dir="ltr"
               className="rounded-xl border border-white/10 bg-black/50 p-3 font-[family-name:var(--font-mono)] text-[11px] text-amber-300 break-all"
             >
-              https://alisayadiir-bot.github.io/tarhdxf/torob-products.json
+              https://tarhdxf.ir/torob-products.json
             </div>
             <p className="text-[11px] text-gray-400 leading-6">
               شامل تمام {products.length} طرح کاتالوگ با قیمت، تخفیف، وضعیت موجودی (instock) و لینک تصویر پیش‌نمایش JPEG.

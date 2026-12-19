@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { BLOG_POSTS } from "@/data/blogPosts";
 import { BookOpen, Clock, ArrowLeft, Tag } from "lucide-react";
@@ -17,14 +17,14 @@ export default function BlogIndexPage() {
     "@context": "https://schema.org",
     "@type": "Blog",
     name: "مجله تخصصی برش لیزر و CNC tarhdxf",
-    url: "https://alisayadiir-bot.github.io/tarhdxf/blog/",
+    url: "https://tarhdxf.ir/blog/",
     blogPost: BLOG_POSTS.map((post) => ({
       "@type": "BlogPosting",
       headline: post.seoTitle,
       description: post.description,
       datePublished: post.publishedAt,
       dateModified: post.updatedAt,
-      url: `https://alisayadiir-bot.github.io/tarhdxf/blog/${post.slug}/`,
+      url: `https://tarhdxf.ir/blog/${post.slug}/`,
     })),
   };
 

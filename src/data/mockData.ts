@@ -1,4 +1,4 @@
-import {
+﻿import {
   AccountingEntry,
   AdBanner,
   Coupon,
@@ -8,7 +8,7 @@ import {
   StoreOrder,
 } from "@/types";
 
-export const BASE_PATH = "/tarhdxf";
+export const BASE_PATH = "";
 
 export const CATEGORIES = [
   "همه طرح‌ها",
@@ -785,7 +785,7 @@ export const INITIAL_ADS: AdBanner[] = [
     title: "فروش ویژه سورس فایبر و نازل برش لیزر Raytools",
     subtitle: "ارسال فوری به سراسر کشور + گارانتی ۱۲ ماهه تعویض قطعات مصرفی کارگاه‌ها",
     ctaText: "مشاهده پیشنهاد",
-    linkUrl: "/tarhdxf/panel?tab=new-request",
+    linkUrl: "/panel?tab=new-request",
     imageUrl: "",
     gradient: "from-[#0f172a] via-[#1e293b] to-[#334155]",
     clicks: 42,

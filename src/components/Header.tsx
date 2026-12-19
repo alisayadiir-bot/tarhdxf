@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -49,7 +49,7 @@ export default function Header() {
         <div className="flex flex-1 items-center gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
             <img
-              src="/tarhdxf/logo.svg"
+              src="/logo.svg"
               alt="لوگوی tarhdxf"
               className="h-10 w-10 rounded-xl shadow-sm transition-transform group-hover:scale-105"
             />

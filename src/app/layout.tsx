@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Vazirmatn, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
@@ -21,7 +21,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://alisayadiir-bot.github.io/tarhdxf/"),
+  metadataBase: new URL("https://tarhdxf.ir/"),
   title: {
     default: "tarhdxf | مرجع خرید فایل آماده DXF برش لیزر، پلاسما و CNC",
     template: "%s | tarhdxf",
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
       "مشاهده پیش‌نمایش واقعی و سه‌بعدی طرح‌های برش لیزر، پلاسما و CNC و دانلود آنی فایل DXF با خطوط کاملاً بسته.",
     images: [
       {
-        url: "/tarhdxf/previews/new-001.jpg",
+        url: "/previews/new-001.jpg",
         width: 1200,
         height: 630,
         alt: "فروشگاه تخصصی فایل‌های آماده DXF برش لیزر و CNC tarhdxf",
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
     title: "tarhdxf | فایل‌های آماده برش لیزر، پلاسما و CNC",
     description:
       "پیش‌نمایش واقعی JPEG + تست سه‌بعدی متریال و دانلود آنی فایل DXF خطوط بسته.",
-    images: ["/tarhdxf/previews/new-001.jpg"],
+    images: ["/previews/new-001.jpg"],
   },
 };
 
@@ -74,16 +74,16 @@ export default function RootLayout({
       {
         "@type": "Organization",
         name: "tarhdxf",
-        url: "https://alisayadiir-bot.github.io/tarhdxf/",
-        logo: "https://alisayadiir-bot.github.io/tarhdxf/logo.svg",
+        url: "https://tarhdxf.ir/",
+        logo: "https://tarhdxf.ir/logo.svg",
       },
       {
         "@type": "WebSite",
         name: "tarhdxf | مرجع خرید فایل آماده DXF برش لیزر، پلاسما و CNC",
-        url: "https://alisayadiir-bot.github.io/tarhdxf/",
+        url: "https://tarhdxf.ir/",
         potentialAction: {
           "@type": "SearchAction",
-          target: "https://alisayadiir-bot.github.io/tarhdxf/?q={search_term_string}",
+          target: "https://tarhdxf.ir/?q={search_term_string}",
           "query-input": "required name=search_term_string",
         },
       },
