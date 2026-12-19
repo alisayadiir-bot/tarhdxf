@@ -43,7 +43,7 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
 
 function HomePageInner() {
   const searchParams = useSearchParams();
-  const { products, addToCart } = useStore();
+  const { products, addToCart, siteConfig } = useStore();
 
   const [selectedCategory, setSelectedCategory] = useState("همه طرح‌ها");
   const [selectedMachine, setSelectedMachine] = useState<MachineType | "همه">("همه");
@@ -129,24 +129,26 @@ function HomePageInner() {
           {activeSlide && (
             <div className="grid grid-cols-1 sm:grid-cols-12 items-center min-h-[290px] sm:min-h-[340px]">
               <div className="sm:col-span-7 p-6 sm:p-8 space-y-4">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ef394e] px-3 py-1 text-[11px] font-bold text-white">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-white"
+                  style={{ backgroundColor: siteConfig.primaryColor || "#ef394e" }}
+                >
                   <Sparkles className="h-3.5 w-3.5" />
-                  فایل‌های آماده برش لیزر، CNC و پلاسما
+                  {siteConfig.heroBadge}
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-black leading-snug">
-                  خرید آنی طرح‌های استاندارد{" "}
-                  <span className="text-[#ff6b7d]">DXF و DWG</span> کارگاهی
+                  {siteConfig.heroTitle}
                 </h1>
                 <p className="text-xs sm:text-sm text-gray-300 leading-7">
-                  همراه با پیش‌نمایش واقعی JPEG، خطوط بسته تضمینی (Cut-Ready) و
-                  تحویل فوری پس از تایید کارت‌به‌کارت.
+                  {siteConfig.heroDescription}
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <a
                     href="#catalog"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#ef394e] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#d91e36] transition"
+                    className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold text-white hover:opacity-90 transition"
+                    style={{ backgroundColor: siteConfig.primaryColor || "#ef394e" }}
                   >
-                    مشاهده همه طرح‌ها
+                    {siteConfig.heroCtaText}
                     <ArrowLeft className="h-4 w-4" />
                   </a>
                   <button
@@ -277,7 +279,12 @@ function HomePageInner() {
 
       {/* 3. AMAZING OFFERS STRIP (شگفت‌انگیزهای امروز) */}
       {amazingOffers.length > 0 && (
-        <section className="rounded-2xl bg-gradient-to-l from-[#ef4056] to-[#d91e36] p-4 sm:p-5 shadow-sm">
+        <section
+          className="rounded-2xl p-4 sm:p-5 shadow-sm"
+          style={{
+            background: `linear-gradient(to left, ${siteConfig.primaryColor || "#ef4056"}, #be123c)`,
+          }}
+        >
           <div className="flex items-stretch gap-4 overflow-x-auto no-scrollbar pb-1">
             {/* Title & Countdown */}
             <div className="flex flex-col justify-between min-w-[165px] shrink-0 text-white p-2">
@@ -287,7 +294,7 @@ function HomePageInner() {
                   پیشنهاد شگفت‌انگیز
                 </div>
                 <h2 className="text-xl font-black leading-snug">
-                  تخفیف ویژه طرح‌های پرفروش
+                  {siteConfig.amazingTitle}
                 </h2>
               </div>
 

@@ -19,7 +19,7 @@ import {
 
 export default function Header() {
   const router = useRouter();
-  const { cart, setIsCartOpen, currentUser } = useStore();
+  const { cart, setIsCartOpen, currentUser, siteConfig } = useStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [headerQuery, setHeaderQuery] = useState("");
 
@@ -33,14 +33,11 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-[#e0e0e2] shadow-sm">
       {/* Top Promo Strip (Digikala style) */}
-      <div className="bg-gradient-to-l from-[#ef394e] via-[#e6123d] to-[#c8102e] text-white text-[11px] sm:text-xs py-1.5 px-4 text-center font-medium">
-        <span>
-          تخفیف ویژه کارگاه‌ها با کد{" "}
-          <strong className="font-[family-name:var(--font-mono)] bg-white/20 px-1.5 py-0.5 rounded mx-1">
-            TARH10
-          </strong>{" "}
-          • تضمین ۱۰۰٪ خطوط بسته (Cut-Ready)
-        </span>
+      <div
+        className="text-white text-[11px] sm:text-xs py-1.5 px-4 text-center font-medium"
+        style={{ backgroundColor: siteConfig.primaryColor || "#ef394e" }}
+      >
+        <span>{siteConfig.promoText}</span>
       </div>
 
       {/* Main Header Row */}
@@ -54,11 +51,14 @@ export default function Header() {
               className="h-10 w-10 rounded-xl shadow-sm transition-transform group-hover:scale-105"
             />
             <div className="leading-tight">
-              <span className="font-[family-name:var(--font-mono)] text-xl font-black tracking-tight text-[#ef394e]">
-                tarhdxf
+              <span
+                className="font-[family-name:var(--font-mono)] text-xl font-black tracking-tight"
+                style={{ color: siteConfig.primaryColor || "#ef394e" }}
+              >
+                {siteConfig.brandName}
               </span>
               <span className="hidden sm:block text-[10px] text-[#62666d]">
-                مرجع فایل‌های CNC و لیزر
+                {siteConfig.brandSubtitle}
               </span>
             </div>
           </Link>

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -14,11 +14,16 @@ import {
   AccountingEntryType,
   AdSlotPosition,
   CustomOrderStatus,
+  DxfProduct,
   MachineType,
   OrderStatus,
   ShapePattern,
 } from "@/types";
-import { testSupabaseConnection } from "@/lib/db";
+import {
+  getSupabaseConfig,
+  testSupabaseConnection,
+  uploadFileToSupabaseStorage,
+} from "@/lib/db";
 import {
   ShieldCheck,
   TrendingUp,
@@ -40,6 +45,11 @@ import {
   Download,
   Database,
   RefreshCw,
+  Palette,
+  Upload,
+  Pencil,
+  RotateCcw,
+  X,
 } from "lucide-react";
 
 type AdminTab =
@@ -49,6 +59,7 @@ type AdminTab =
   | "ads"
   | "sms"
   | "products"
+  | "appearance"
   | "coupons"
   | "custom-orders"
   | "settings";
@@ -60,6 +71,7 @@ export default function AdminPanelPage() {
     customRequests,
     coupons,
     paymentSettings,
+    siteConfig,
     users,
     ads,
     accountingEntries,
@@ -76,6 +88,8 @@ export default function AdminPanelPage() {
     toggleCoupon,
     deleteCoupon,
     updatePaymentSettings,
+    updateSiteConfig,
+    resetSiteConfig,
     updateCustomRequest,
     addAd,
     toggleAd,
@@ -94,6 +108,16 @@ export default function AdminPanelPage() {
   const [productSearch, setProductSearch] = useState("");
   const [productCatFilter, setProductCatFilter] = useState("همه طرح‌ها");
   const [newDxfFileUrl, setNewDxfFileUrl] = useState("");
+  const [newOriginalPrice, setNewOriginalPrice] = useState("");
+  const [newDescription, setNewDescription] = useState(
+    "طرح آماده برش با خطوط کاملاً بسته و بهینه‌شده برای دستگاه‌های کارگاهی."
+  );
+  const [newFeatured, setNewFeatured] = useState(false);
+  const [uploadingNewImg, setUploadingNewImg] = useState(false);
+  const [uploadingNewDxf, setUploadingNewDxf] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<DxfProduct | null>(null);
+  const [uploadingEditImg, setUploadingEditImg] = useState(false);
+  const [uploadingEditDxf, setUploadingEditDxf] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -291,6 +315,28 @@ export default function AdminPanelPage() {
     (a, b) => b.totalSpent - a.totalSpent
   );
 
+  const handleUploadAsset = async (
+    file: File,
+    prefix: string,
+    setBusy: (b: boolean) => void,
+    onSuccess: (url: string) => void
+  ) => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg) {
+      notify("ابتدا در تب تنظیمات، Supabase URL و Anon Key را وارد کنید.");
+      return;
+    }
+    setBusy(true);
+    const res = await uploadFileToSupabaseStorage(cfg, file, prefix);
+    setBusy(false);
+    if (res.ok && res.url) {
+      onSuccess(res.url);
+      notify("فایل با موفقیت روی سرور ابری آپلود شد.");
+    } else {
+      notify(`خطا در آپلود: ${res.error || "نامشخص"}`);
+    }
+  };
+
   const handleAddProduct = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
@@ -302,17 +348,23 @@ export default function AdminPanelPage() {
       previewImage: newPreviewImage.trim() || undefined,
       dxfFileUrl: newDxfFileUrl.trim() || undefined,
       price: Number(newPrice) || 150000,
+      originalPrice: newOriginalPrice ? Number(newOriginalPrice) : undefined,
       dimensions: newDimensions,
       recommendedThickness: newThickness,
       formats: ["DXF", "DWG", "SVG"],
       machines: [newMachine],
       pattern: newPattern,
       defaultMaterial: "brass",
+      featured: newFeatured,
       cutReady: true,
-      description: "طرح آماده برش با خطوط کاملاً بسته و بهینه‌شده برای دستگاه‌های کارگاهی.",
+      description:
+        newDescription.trim() ||
+        "طرح آماده برش با خطوط کاملاً بسته و بهینه‌شده برای دستگاه‌های کارگاهی.",
     });
     setNewTitle("");
     setNewDxfFileUrl("");
+    setNewOriginalPrice("");
+    setNewFeatured(false);
     notify("محصول جدید با موفقیت به فروشگاه اضافه شد.");
   };
 
@@ -423,6 +475,7 @@ export default function AdminPanelPage() {
           { id: "sms", label: "پیامک بانکی (آزادسازی خودکار)", icon: MessageSquareCode },
           { id: "ads", label: `تبلیغات (${ads.filter((a) => a.enabled).length})`, icon: Megaphone },
           { id: "products", label: "محصولات", icon: Package },
+          { id: "appearance", label: "قالب، هدر و فوتر", icon: Palette },
           { id: "coupons", label: "کد تخفیف", icon: Tag },
           { id: "custom-orders", label: "طراحی اختصاصی", icon: PenTool },
           { id: "settings", label: "تنظیمات و دیتابیس", icon: CreditCard },
@@ -609,17 +662,31 @@ export default function AdminPanelPage() {
                 type="number"
                 value={newPrice}
                 onChange={(e) => setNewPrice(e.target.value)}
-                placeholder="قیمت (تومان)"
+                placeholder="قیمت فروش (تومان)"
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
               />
               <input
-                type="text"
-                value={newCatalogName}
-                onChange={(e) => setNewCatalogName(e.target.value)}
-                placeholder="نام کاتالوگ"
+                type="number"
+                value={newOriginalPrice}
+                onChange={(e) => setNewOriginalPrice(e.target.value)}
+                placeholder="قیمت قبل تخفیف (اختیاری)"
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
               />
             </div>
+            <input
+              type="text"
+              value={newCatalogName}
+              onChange={(e) => setNewCatalogName(e.target.value)}
+              placeholder="نام کاتالوگ"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+            />
+            <textarea
+              rows={2}
+              value={newDescription}
+              onChange={(e) => setNewDescription(e.target.value)}
+              placeholder="توضیحات کامل محصول برای نمایش در صفحه طرح و سئو..."
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white leading-6"
+            />
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
@@ -636,22 +703,75 @@ export default function AdminPanelPage() {
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
               />
             </div>
-            <input
-              type="text"
-              value={newPreviewImage}
-              onChange={(e) => setNewPreviewImage(e.target.value)}
-              placeholder="مسیر عکس پیش‌نمایش JPEG"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-              dir="ltr"
-            />
-            <input
-              type="text"
-              value={newDxfFileUrl}
-              onChange={(e) => setNewDxfFileUrl(e.target.value)}
-              placeholder="لینک دانلود فایل اصلی DXF (اختیاری)"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-              dir="ltr"
-            />
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[11px] text-gray-400">عکس پیش‌نمایش محصول</label>
+                <label className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold text-cyan-300 hover:bg-cyan-500/25 cursor-pointer">
+                  <Upload className="h-3 w-3" />
+                  {uploadingNewImg ? "در حال آپلود..." : "آپلود عکس"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingNewImg}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        void handleUploadAsset(f, "img", setUploadingNewImg, setNewPreviewImage);
+                      }
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+              <input
+                type="text"
+                value={newPreviewImage}
+                onChange={(e) => setNewPreviewImage(e.target.value)}
+                placeholder="آدرس عکس پیش‌نمایش (JPG/PNG)"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                dir="ltr"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[11px] text-gray-400">فایل اصلی دانلودی (DXF/ZIP)</label>
+                <label className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer">
+                  <Upload className="h-3 w-3" />
+                  {uploadingNewDxf ? "در حال آپلود..." : "آپلود فایل DXF/ZIP"}
+                  <input
+                    type="file"
+                    accept=".dxf,.zip,.cdr,.dwg,.svg"
+                    className="hidden"
+                    disabled={uploadingNewDxf}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        void handleUploadAsset(f, "dxf", setUploadingNewDxf, setNewDxfFileUrl);
+                      }
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+              <input
+                type="text"
+                value={newDxfFileUrl}
+                onChange={(e) => setNewDxfFileUrl(e.target.value)}
+                placeholder="لینک دانلود فایل اصلی DXF (اختیاری)"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                dir="ltr"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-xs text-gray-300 cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                checked={newFeatured}
+                onChange={(e) => setNewFeatured(e.target.checked)}
+                className="accent-amber-500"
+              />
+              نمایش در اسلایدر ویژه صفحه اصلی
+            </label>
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={newMachine}
@@ -750,6 +870,15 @@ export default function AdminPanelPage() {
                     />
                     <button
                       type="button"
+                      onClick={() => setEditingProduct(p)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/15 px-2.5 py-1.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
+                      title="ویرایش کامل محصول"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      ویرایش
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         if (window.confirm(`آیا از حذف «${p.title}» مطمئن هستید؟`)) {
                           deleteProduct(p.id);
@@ -776,6 +905,491 @@ export default function AdminPanelPage() {
                 />
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* FULL PRODUCT EDIT MODAL */}
+      {editingProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-[#0b0e15] p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <h3 className="text-base font-black text-white flex items-center gap-2">
+                <Pencil className="h-4 w-4 text-cyan-400" />
+                ویرایش کامل محصول ({editingProduct.id})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingProduct(null)}
+                className="rounded-lg p-1.5 text-gray-400 hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] text-gray-400 mb-1">عنوان محصول</label>
+                <input
+                  type="text"
+                  value={editingProduct.title}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, title: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">قیمت فروش (تومان)</label>
+                <input
+                  type="number"
+                  value={editingProduct.price}
+                  onChange={(e) =>
+                    setEditingProduct({
+                      ...editingProduct,
+                      price: Number(e.target.value) || 0,
+                    })
+                  }
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-amber-300"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">قیمت قبل تخفیف (اختیاری)</label>
+                <input
+                  type="number"
+                  value={editingProduct.originalPrice ?? ""}
+                  onChange={(e) =>
+                    setEditingProduct({
+                      ...editingProduct,
+                      originalPrice: e.target.value ? Number(e.target.value) : undefined,
+                    })
+                  }
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">دسته‌بندی</label>
+                <select
+                  value={editingProduct.category}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, category: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
+                >
+                  {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">نام کاتالوگ</label>
+                <input
+                  type="text"
+                  value={editingProduct.catalogName || ""}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, catalogName: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">ابعاد</label>
+                <input
+                  type="text"
+                  value={editingProduct.dimensions}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, dimensions: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">ضخامت پیشنهادی</label>
+                <input
+                  type="text"
+                  value={editingProduct.recommendedThickness}
+                  onChange={(e) =>
+                    setEditingProduct({
+                      ...editingProduct,
+                      recommendedThickness: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] text-gray-400 mb-1">توضیحات کامل محصول</label>
+                <textarea
+                  rows={3}
+                  value={editingProduct.description}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, description: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white leading-6"
+                />
+              </div>
+              <div className="sm:col-span-2 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] text-gray-400">تصویر پیش‌نمایش محصول</label>
+                  <label className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold text-cyan-300 hover:bg-cyan-500/25 cursor-pointer">
+                    <Upload className="h-3 w-3" />
+                    {uploadingEditImg ? "در حال آپلود..." : "آپلود عکس جدید"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingEditImg}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) {
+                          void handleUploadAsset(
+                            f,
+                            `img-${editingProduct.id}`,
+                            setUploadingEditImg,
+                            (url) =>
+                              setEditingProduct((prev) =>
+                                prev ? { ...prev, previewImage: url } : null
+                              )
+                          );
+                        }
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={editingProduct.previewImage || ""}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, previewImage: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div className="sm:col-span-2 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] text-gray-400">فایل اصلی دانلودی (DXF/ZIP)</label>
+                  <label className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer">
+                    <Upload className="h-3 w-3" />
+                    {uploadingEditDxf ? "در حال آپلود..." : "آپلود فایل DXF/ZIP"}
+                    <input
+                      type="file"
+                      accept=".dxf,.zip,.cdr,.dwg,.svg"
+                      className="hidden"
+                      disabled={uploadingEditDxf}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) {
+                          void handleUploadAsset(
+                            f,
+                            `dxf-${editingProduct.id}`,
+                            setUploadingEditDxf,
+                            (url) =>
+                              setEditingProduct((prev) =>
+                                prev ? { ...prev, dxfFileUrl: url } : null
+                              )
+                          );
+                        }
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={editingProduct.dxfFileUrl || ""}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, dxfFileUrl: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-cyan-200"
+                />
+              </div>
+              <label className="sm:col-span-2 flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(editingProduct.featured)}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, featured: e.target.checked })
+                  }
+                  className="accent-amber-500"
+                />
+                نمایش در اسلایدر ویژه صفحه اصلی
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-4">
+              <button
+                type="button"
+                onClick={() => setEditingProduct(null)}
+                className="rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold text-gray-300 hover:text-white cursor-pointer"
+              >
+                انصراف
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  updateProduct(editingProduct.id, {
+                    title: editingProduct.title,
+                    price: editingProduct.price,
+                    originalPrice: editingProduct.originalPrice,
+                    category: editingProduct.category,
+                    catalogName: editingProduct.catalogName,
+                    dimensions: editingProduct.dimensions,
+                    recommendedThickness: editingProduct.recommendedThickness,
+                    description: editingProduct.description,
+                    previewImage: editingProduct.previewImage,
+                    dxfFileUrl: editingProduct.dxfFileUrl,
+                    featured: editingProduct.featured,
+                  });
+                  setEditingProduct(null);
+                  notify("تمام تغییرات محصول ذخیره شد. برای انتشار ابری دکمه همگام‌سازی را بزنید.");
+                }}
+                className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
+              >
+                ذخیره تغییرات محصول
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: APPEARANCE, HEADER, FOOTER & COPY CMS */}
+      {activeTab === "appearance" && (
+        <div className="rounded-2xl border border-white/10 bg-[#0b0e15] p-6 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+            <div>
+              <h2 className="text-lg font-black text-white flex items-center gap-2">
+                <Palette className="h-5 w-5 text-amber-400" />
+                ویرایشگر زنده قالب، هدر، فوتر و متون سایت
+              </h2>
+              <p className="text-xs text-gray-400 mt-1">
+                هر تغییری در این صفحه بلافاصله روی ظاهر سایت اعمال می‌شود. پس از اتمام، دکمه «همگام‌سازی دیتابیس» را بزنید تا در کلود ذخیره شود.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("آیا ظاهر و متون سایت به حالت پیش‌فرض برگردد؟")) {
+                  resetSiteConfig();
+                  notify("تنظیمات قالب به حالت پیش‌فرض بازنشانی شد.");
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-gray-300 hover:text-white cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              بازنشانی پیش‌فرض
+            </button>
+          </div>
+
+          {/* Primary Color Picker */}
+          <div className="space-y-3">
+            <label className="block text-xs font-bold text-amber-300">
+              رنگ اصلی قالب (هدر، دکمه‌ها و بنر شگفت‌انگیز)
+            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              {[
+                { name: "قرمز دیجی‌کالایی", color: "#ef394e" },
+                { name: "آبی صنعتی", color: "#1e3a8a" },
+                { name: "سبز زمردی", color: "#059669" },
+                { name: "نارنجی لیزری", color: "#ea580c" },
+                { name: "بنفش مدرن", color: "#7c3aed" },
+              ].map((preset) => (
+                <button
+                  key={preset.color}
+                  type="button"
+                  onClick={() => updateSiteConfig({ primaryColor: preset.color })}
+                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold cursor-pointer transition ${
+                    siteConfig.primaryColor === preset.color
+                      ? "border-white bg-white/15 text-white"
+                      : "border-white/10 bg-white/5 text-gray-300 hover:bg-white/10"
+                  }`}
+                >
+                  <span
+                    className="h-4 w-4 rounded-full border border-white/30"
+                    style={{ backgroundColor: preset.color }}
+                  />
+                  {preset.name}
+                </button>
+              ))}
+              <label className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-gray-200 cursor-pointer">
+                <span>رنگ دلخواه:</span>
+                <input
+                  type="color"
+                  value={siteConfig.primaryColor}
+                  onChange={(e) => updateSiteConfig({ primaryColor: e.target.value })}
+                  className="h-6 w-8 cursor-pointer rounded bg-transparent border-0"
+                />
+                <span className="font-[family-name:var(--font-mono)] text-[11px]" dir="ltr">
+                  {siteConfig.primaryColor}
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Header & Brand */}
+            <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+              <h3 className="text-sm font-bold text-cyan-300">هدر و برند</h3>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">نام برند (کنار لوگو)</label>
+                <input
+                  type="text"
+                  value={siteConfig.brandName}
+                  onChange={(e) => updateSiteConfig({ brandName: e.target.value })}
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">شعار کوتاه زیر لوگو</label>
+                <input
+                  type="text"
+                  value={siteConfig.brandSubtitle}
+                  onChange={(e) => updateSiteConfig({ brandSubtitle: e.target.value })}
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">متن نوار تبلیغاتی بالای هدر</label>
+                <input
+                  type="text"
+                  value={siteConfig.promoText}
+                  onChange={(e) => updateSiteConfig({ promoText: e.target.value })}
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+              </div>
+            </div>
+
+            {/* Hero & Amazing Offers */}
+            <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+              <h3 className="text-sm font-bold text-emerald-300">بنر اصلی و پیشنهاد شگفت‌انگیز</h3>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">نشان کوچک بالای تیتر (Badge)</label>
+                <input
+                  type="text"
+                  value={siteConfig.heroBadge}
+                  onChange={(e) => updateSiteConfig({ heroBadge: e.target.value })}
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">تیتر اصلی (Hero Title)</label>
+                <input
+                  type="text"
+                  value={siteConfig.heroTitle}
+                  onChange={(e) => updateSiteConfig({ heroTitle: e.target.value })}
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">توضیحات زیر تیتر اصلی</label>
+                <textarea
+                  rows={2}
+                  value={siteConfig.heroDescription}
+                  onChange={(e) => updateSiteConfig({ heroDescription: e.target.value })}
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white leading-6"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1">متن دکمه اصلی</label>
+                  <input
+                    type="text"
+                    value={siteConfig.heroCtaText}
+                    onChange={(e) => updateSiteConfig({ heroCtaText: e.target.value })}
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1">تیتر بخش شگفت‌انگیز</label>
+                  <input
+                    type="text"
+                    value={siteConfig.amazingTitle}
+                    onChange={(e) => updateSiteConfig({ amazingTitle: e.target.value })}
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Footer & Support */}
+            <div className="lg:col-span-2 space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+              <h3 className="text-sm font-bold text-purple-300">فوتر و اطلاعات تماس</h3>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">متن معرفی فروشگاه در فوتر</label>
+                <textarea
+                  rows={2}
+                  value={siteConfig.footerAbout}
+                  onChange={(e) => updateSiteConfig({ footerAbout: e.target.value })}
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white leading-6"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1">شماره تماس پشتیبانی</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={siteConfig.supportPhone}
+                    onChange={(e) => updateSiteConfig({ supportPhone: e.target.value })}
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1">ایمیل پشتیبانی</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={siteConfig.supportEmail}
+                    onChange={(e) => updateSiteConfig({ supportEmail: e.target.value })}
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1">متن کپی‌رایت</label>
+                  <input
+                    type="text"
+                    value={siteConfig.copyrightText}
+                    onChange={(e) => updateSiteConfig({ copyrightText: e.target.value })}
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1">شعار انتهای فوتر</label>
+                  <input
+                    type="text"
+                    value={siteConfig.footerTagline}
+                    onChange={(e) => updateSiteConfig({ footerTagline: e.target.value })}
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+            <Link
+              href="/"
+              className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-gray-200 hover:bg-white/10"
+            >
+              پیش‌نمایش زنده سایت
+            </Link>
+            <button
+              type="button"
+              onClick={async () => {
+                setSyncing(true);
+                const res = await syncWithSupabase();
+                setSyncing(false);
+                notify(res.message);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
+              ذخیره و همگام‌سازی قالب در دیتابیس
+            </button>
           </div>
         </div>
       )}

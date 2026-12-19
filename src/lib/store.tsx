@@ -12,12 +12,14 @@ import {
   OrderStatus,
   PaymentMethodType,
   PaymentSettings,
+  SiteConfig,
   SmsLogEntry,
   StoreOrder,
   UserAccount,
 } from "@/types";
 import {
   DEFAULT_PAYMENT_SETTINGS,
+  DEFAULT_SITE_CONFIG,
   INITIAL_ACCOUNTING_ENTRIES,
   INITIAL_ADS,
   INITIAL_COUPONS,
@@ -52,6 +54,7 @@ interface StoreContextValue {
   customRequests: CustomDesignRequest[];
   coupons: Coupon[];
   paymentSettings: PaymentSettings;
+  siteConfig: SiteConfig;
   users: UserAccount[];
   currentUser: UserAccount | null;
   isAdminAuthenticated: boolean;
@@ -95,6 +98,11 @@ interface StoreContextValue {
         | "recommendedThickness"
         | "previewImage"
         | "dxfFileUrl"
+        | "description"
+        | "formats"
+        | "machines"
+        | "featured"
+        | "tags"
       >
     >
   ) => void;
@@ -104,6 +112,8 @@ interface StoreContextValue {
   toggleCoupon: (code: string) => void;
   deleteCoupon: (code: string) => void;
   updatePaymentSettings: (settings: PaymentSettings) => void;
+  updateSiteConfig: (patch: Partial<SiteConfig>) => void;
+  resetSiteConfig: () => void;
   submitCustomRequest: (
     req: Omit<CustomDesignRequest, "id" | "status" | "createdAt">
   ) => CustomDesignRequest;
@@ -120,7 +130,7 @@ interface StoreContextValue {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-const STORAGE_KEY = "tarhdxf_state_v11";
+const STORAGE_KEY = "tarhdxf_state_v12";
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<DxfProduct[]>(INITIAL_PRODUCTS);
@@ -134,6 +144,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(
     DEFAULT_PAYMENT_SETTINGS
   );
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
   const [users, setUsers] = useState<UserAccount[]>([]);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
@@ -159,6 +170,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (Array.isArray(parsed.coupons)) setCoupons(parsed.coupons);
         if (parsed.paymentSettings)
           setPaymentSettings({ ...DEFAULT_PAYMENT_SETTINGS, ...parsed.paymentSettings });
+        if (parsed.siteConfig)
+          setSiteConfig({ ...DEFAULT_SITE_CONFIG, ...parsed.siteConfig });
         if (Array.isArray(parsed.users)) setUsers(parsed.users);
         if (parsed.currentUser) setCurrentUser(parsed.currentUser);
         if (typeof parsed.isAdminAuthenticated === "boolean")
@@ -175,6 +188,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (typeof document !== "undefined" && siteConfig?.primaryColor) {
+      document.documentElement.style.setProperty("--dk-red", siteConfig.primaryColor);
+    }
+  }, [siteConfig?.primaryColor]);
+
+  useEffect(() => {
     if (!hydrated) return;
     try {
       localStorage.setItem(
@@ -186,6 +205,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           customRequests,
           coupons,
           paymentSettings,
+          siteConfig,
           users,
           currentUser,
           isAdminAuthenticated,
@@ -205,6 +225,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     customRequests,
     coupons,
     paymentSettings,
+    siteConfig,
     users,
     currentUser,
     isAdminAuthenticated,
@@ -384,6 +405,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         | "recommendedThickness"
         | "previewImage"
         | "dxfFileUrl"
+        | "description"
+        | "formats"
+        | "machines"
+        | "featured"
+        | "tags"
       >
     >
   ) => {
@@ -423,6 +449,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const updatePaymentSettings = (settings: PaymentSettings) => {
     setPaymentSettings(settings);
+  };
+
+  const updateSiteConfig = (patch: Partial<SiteConfig>) => {
+    setSiteConfig((prev) => ({ ...prev, ...patch }));
+  };
+
+  const resetSiteConfig = () => {
+    setSiteConfig(DEFAULT_SITE_CONFIG);
   };
 
   const submitCustomRequest = (
@@ -601,6 +635,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       smsLogs,
       users,
       paymentSettings,
+      siteConfig,
     });
   };
 
@@ -615,6 +650,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         customRequests,
         coupons,
         paymentSettings,
+        siteConfig,
         users,
         currentUser,
         isAdminAuthenticated,
@@ -640,6 +676,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         toggleCoupon,
         deleteCoupon,
         updatePaymentSettings,
+        updateSiteConfig,
+        resetSiteConfig,
         submitCustomRequest,
         updateCustomRequest,
         addAd,

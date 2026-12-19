@@ -1,5 +1,8 @@
-﻿import React from "react";
+﻿"use client";
+
+import React from "react";
 import Link from "next/link";
+import { useStore } from "@/lib/store";
 import {
   Mail,
   Phone,
@@ -10,6 +13,7 @@ import {
 } from "lucide-react";
 
 export default function Footer() {
+  const { siteConfig } = useStore();
   return (
     <footer className="border-t border-[#e0e0e2] bg-white text-[#424750]">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -41,7 +45,10 @@ export default function Footer() {
               key={item.title}
               className="flex flex-col items-center text-center gap-2 p-3 rounded-2xl bg-[#f9f9fa]"
             >
-              <item.icon className="h-7 w-7 text-[#ef394e]" />
+              <item.icon
+                className="h-7 w-7"
+                style={{ color: siteConfig.primaryColor || "#ef394e" }}
+              />
               <p className="text-xs font-bold text-[#0c0c0c]">{item.title}</p>
               <p className="text-[11px] text-[#81858b]">{item.sub}</p>
             </div>
@@ -57,14 +64,15 @@ export default function Footer() {
                 alt="لوگوی tarhdxf"
                 className="h-9 w-9 rounded-xl shadow-sm"
               />
-              <span className="font-[family-name:var(--font-mono)] text-lg font-black text-[#ef394e]">
-                tarhdxf
+              <span
+                className="font-[family-name:var(--font-mono)] text-lg font-black"
+                style={{ color: siteConfig.primaryColor || "#ef394e" }}
+              >
+                {siteConfig.brandName}
               </span>
             </div>
             <p className="text-xs leading-7 text-[#62666d] max-w-md">
-              فروشگاه تخصصی فایل‌های آماده برش لیزر، CNC و پلاسما. تمامی نقشه‌ها
-              شامل درب تک‌لت و ماشین‌رو، نرده رمپ و پیچ، پارتیشن، آتشکده، تابلو و ماندالا
-              با استاندارد کارگاهی آماده دانلود هستند.
+              {siteConfig.footerAbout}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {["DXF", "DWG", "CDR", "SVG"].map((f) => (
@@ -111,13 +119,16 @@ export default function Footer() {
             <h3 className="text-sm font-bold text-[#0c0c0c]">پشتیبانی فروش</h3>
             <ul className="space-y-2.5 text-xs text-[#62666d]">
               <li className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-[#ef394e]" />
-                <span dir="ltr">0939 577 5806</span>
+                <Phone
+                  className="h-4 w-4"
+                  style={{ color: siteConfig.primaryColor || "#ef394e" }}
+                />
+                <span dir="ltr">{siteConfig.supportPhone}</span>
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 text-[#62666d]" />
                 <span className="font-[family-name:var(--font-mono)]">
-                  support@tarhdxf.ir
+                  {siteConfig.supportEmail}
                 </span>
               </li>
             </ul>
@@ -125,8 +136,8 @@ export default function Footer() {
         </div>
 
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#f0f0f1] pt-5 text-[11px] text-[#81858b]">
-          <p>© ۱۴۰۵ فروشگاه تخصصی tarhdxf — تمامی حقوق محفوظ است.</p>
-          <p>مهندسی‌شده برای دستگاه‌های لیزر فایبر، CO2، پلاسما و CNC کارگاهی</p>
+          <p>{siteConfig.copyrightText}</p>
+          <p>{siteConfig.footerTagline}</p>
         </div>
       </div>
     </footer>

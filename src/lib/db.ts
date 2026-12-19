@@ -5,6 +5,7 @@ import {
   CustomDesignRequest,
   DxfProduct,
   PaymentSettings,
+  SiteConfig,
   SmsLogEntry,
   StoreOrder,
   UserAccount,
@@ -91,6 +92,7 @@ export interface CloudSyncPayload {
   smsLogs: SmsLogEntry[];
   users: UserAccount[];
   paymentSettings: PaymentSettings;
+  siteConfig?: SiteConfig;
 }
 
 export async function pushStateToSupabase(
@@ -200,7 +202,10 @@ export async function pushStateToSupabase(
       : Promise.resolve({ ok: true }),
     supabaseFetch(cfg, "settings", {
       method: "POST",
-      body: JSON.stringify([{ id: "global", data: state.paymentSettings }]),
+      body: JSON.stringify([
+        { id: "global", data: state.paymentSettings },
+        ...(state.siteConfig ? [{ id: "site_config", data: state.siteConfig }] : []),
+      ]),
     }),
   ];
 
@@ -249,4 +254,48 @@ export async function pullOrdersFromSupabase(
     ...row.data,
     status: (row.status as StoreOrder["status"]) || row.data.status,
   }));
+}
+
+export async function uploadFileToSupabaseStorage(
+  cfg: SupabaseConfig,
+  file: File,
+  prefix = "asset"
+): Promise<{ ok: boolean; url?: string; error?: string }> {
+  try {
+    const extMatch = file.name.toLowerCase().match(/\.([a-z0-9]+)$/);
+    const ext = extMatch ? extMatch[1] : "bin";
+    const safePrefix = prefix.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || "asset";
+    const randomToken = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    const objectName = `${safePrefix}-${randomToken}.${ext}`;
+
+    const headers: Record<string, string> = {
+      apikey: cfg.anonKey,
+      "Content-Type": file.type || "application/octet-stream",
+    };
+    if (cfg.anonKey.startsWith("eyJ")) {
+      headers.Authorization = `Bearer ${cfg.anonKey}`;
+    }
+
+    const res = await fetch(
+      `${cfg.url}/storage/v1/object/dxf-files/${objectName}`,
+      {
+        method: "POST",
+        headers,
+        body: file,
+      }
+    );
+
+    if (!res.ok) {
+      const txt = await res.text();
+      return { ok: false, error: `HTTP ${res.status}: ${txt.slice(0, 180)}` };
+    }
+
+    const publicUrl = `${cfg.url}/storage/v1/object/public/dxf-files/${objectName}`;
+    return { ok: true, url: publicUrl };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "خطا در آپلود فایل",
+    };
+  }
 }

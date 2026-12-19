@@ -5,6 +5,7 @@ import {
   CustomDesignRequest,
   DxfProduct,
   PaymentSettings,
+  SiteConfig,
   StoreOrder,
 } from "@/types";
 
@@ -1630,6 +1631,25 @@ export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
   supabaseUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co",
   supabaseAnonKey: "sb_publishable_T6F0sZFzjpl_FqF1V0AMaA_qJmINNYs",
   smsWebhookSecret: "tarh-sms-2026-secret",
+};
+
+export const DEFAULT_SITE_CONFIG: SiteConfig = {
+  brandName: "tarhdxf",
+  brandSubtitle: "مرجع فایل‌های CNC و لیزر",
+  promoText: "تخفیف ویژه کارگاه‌ها با کد TARH10 • تضمین ۱۰۰٪ خطوط بسته (Cut-Ready)",
+  primaryColor: "#ef394e",
+  heroBadge: "تست‌شده در AutoCAD و LightBurn • تحویل آنی",
+  heroTitle: "بانک تخصصی طرح‌های آماده DXF، برش لیزر و CNC",
+  heroDescription:
+    "دانلود فوری نقشه‌های استاندارد درب، نرده، ماندالا، پارتیشن و دکوراتیو با خطوط بسته (Cut-Ready) و پشتیبانی کارگاهی.",
+  heroCtaText: "مشاهده کاتالوگ طرح‌ها",
+  amazingTitle: "پیشنهاد شگفت‌انگیز امروز",
+  footerAbout:
+    "فروشگاه تخصصی فایل‌های آماده برش لیزر، CNC و پلاسما. تمامی نقشه‌ها شامل درب تک‌لت و ماشین‌رو، نرده رمپ و پیچ، پارتیشن، آتشکده، تابلو و ماندالا با استاندارد کارگاهی آماده دانلود هستند.",
+  supportPhone: "0939 577 5806",
+  supportEmail: "support@tarhdxf.ir",
+  copyrightText: "© ۱۴۰۵ فروشگاه تخصصی tarhdxf — تمامی حقوق محفوظ است.",
+  footerTagline: "مهندسی‌شده برای دستگاه‌های لیزر فایبر، CO2، پلاسما و CNC کارگاهی",
 };
 
 export const INITIAL_COUPONS: Coupon[] = [

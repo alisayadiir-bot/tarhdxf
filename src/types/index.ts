@@ -122,6 +122,23 @@ export interface PaymentSettings {
   smsWebhookSecret?: string;
 }
 
+export interface SiteConfig {
+  brandName: string;
+  brandSubtitle: string;
+  promoText: string;
+  primaryColor: string;
+  heroBadge: string;
+  heroTitle: string;
+  heroDescription: string;
+  heroCtaText: string;
+  amazingTitle: string;
+  footerAbout: string;
+  supportPhone: string;
+  supportEmail: string;
+  copyrightText: string;
+  footerTagline: string;
+}
+
 export type AdSlotPosition = "hero" | "mid-catalog" | "footer";
 
 export interface AdBanner {
