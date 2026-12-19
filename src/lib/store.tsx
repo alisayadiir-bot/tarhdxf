@@ -120,7 +120,7 @@ interface StoreContextValue {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-const STORAGE_KEY = "tarhdxf_state_v10";
+const STORAGE_KEY = "tarhdxf_state_v11";
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<DxfProduct[]>(INITIAL_PRODUCTS);
