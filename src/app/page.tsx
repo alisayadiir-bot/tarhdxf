@@ -650,6 +650,89 @@ function HomePageInner() {
       {/* FOOTER SPONSOR AD SLOT */}
       <AdBannerSlot position="footer" />
 
+      {/* SEO GUIDE & FAQ SECTION (Boosts Google rankings for "طرح DXF", "فایل برش لیزر", "طرح CNC") */}
+      <section className="rounded-2xl border border-[#e0e0e2] bg-white p-6 sm:p-8 shadow-sm space-y-6">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: [
+                {
+                  "@type": "Question",
+                  name: "فایل‌های طرح DXF در tarhdxf با چه نرم‌افزارها و دستگاه‌هایی سازگارند؟",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "تمام فایل‌های آماده DXF، DWG و CDR با دستگاه‌های برش لیزر فایبر، لیزر CO2، پلاسما و CNC روتر سازگار بوده و در نرم‌افزارهای AutoCAD، CorelDRAW، LightBurn، CypCut و ArtCAM بدون خطا باز می‌شوند.",
+                  },
+                },
+                {
+                  "@type": "Question",
+                  name: "آیا خطوط فایل‌های برش لیزر کاملاً بسته (Cut-Ready) هستند؟",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "بله، تمام نقشه‌های آماده برش در tarhdxf از نظر خطوط باز (Open Paths) و خطوط روی‌هم‌افتاده (Overlap) پاک‌سازی شده‌اند و می‌توانید قبل از خرید، فایل تست رایگان DXF را امتحان کنید.",
+                  },
+                },
+                {
+                  "@type": "Question",
+                  name: "نحوه خرید و دانلود آنی طرح‌های DXF به چه صورت است؟",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "پس از افزودن طرح به سبد خرید و ثبت اطلاعات واریز کارت‌به‌کارت، به محض تایید پرداخت در سیستم، لینک دانلود فایل اصلی در پنل کاربری شما فعال می‌شود.",
+                  },
+                },
+              ],
+            }),
+          }}
+        />
+        <div className="space-y-2">
+          <h2 className="text-lg sm:text-xl font-black text-[#0c0c0c]">
+            مرجع تخصصی خرید و دانلود طرح DXF و فایل آماده برش لیزر و CNC
+          </h2>
+          <p className="text-xs sm:text-sm leading-7 text-[#62666d]">
+            در فروشگاه <strong>tarhdxf</strong> مجموعه کاملی از{" "}
+            <strong>طرح‌های آماده DXF، DWG، SVG و CDR</strong> برای کارگاه‌های
+            برش لیزر فلزات (فایبر)، لیزر غیرفلزات (CO2)، پلاسما و CNC روتر
+            ارائه شده است؛ از <strong>درب تک‌لت و درب ماشین‌رو دو‌لت</strong>،{" "}
+            <strong>نرده رمپ راست و نرده پیچ</strong> و{" "}
+            <strong>حفاظ تراس و کندانسور</strong> گرفته تا{" "}
+            <strong>ماندالا، ساعت دیواری، قاب آینه و تابلو دکوراتیو</strong>.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3 text-xs">
+          <div className="rounded-xl border border-[#f0f0f1] bg-[#f9f9fa] p-4 space-y-1.5">
+            <h3 className="font-extrabold text-[#0c0c0c]">
+              سازگار با تمام نرم‌افزارهای برش
+            </h3>
+            <p className="leading-6 text-[#62666d]">
+              اجرای مستقیم فایل‌های DXF در AutoCAD، LightBurn، CorelDRAW، CypCut
+              و ArtCAM بدون نیاز به اصلاح دستی.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#f0f0f1] bg-[#f9f9fa] p-4 space-y-1.5">
+            <h3 className="font-extrabold text-[#0c0c0c]">
+              خطوط بسته و تست کیفیت رایگان
+            </h3>
+            <p className="leading-6 text-[#62666d]">
+              پاک‌سازی خطوط اضافی و هم‌پوشانی (Cut-Ready) به همراه امکان دانلود
+              فایل تست رایگان پیش از خرید.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#f0f0f1] bg-[#f9f9fa] p-4 space-y-1.5">
+            <h3 className="font-extrabold text-[#0c0c0c]">
+              تحویل سریع و طراحی اختصاصی
+            </h3>
+            <p className="leading-6 text-[#62666d]">
+              آزادسازی فایل در پنل مشتری بلافاصله پس از تایید پرداخت، و امکان
+              ثبت سفارش طراحی اختصاصی با ابعاد کارگاه.
+            </p>
+          </div>
+        </div>
+      </section>
+
       <ProductPreviewModal
         product={previewProduct}
         onClose={() => setPreviewProduct(null)}
