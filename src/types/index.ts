@@ -180,7 +180,12 @@ export interface SmsLogEntry {
   cardLast4: string | null;
   isDeposit: boolean;
   matchedOrderId: string | null;
-  status: "matched_unlocked" | "unmatched" | "ignored_withdrawal" | "invalid";
+  status:
+    | "matched_unlocked"
+    | "unmatched"
+    | "ambiguous"
+    | "ignored_withdrawal"
+    | "invalid";
   message: string;
   receivedAt: string;
 }

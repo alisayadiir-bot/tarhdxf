@@ -2151,7 +2151,13 @@ export default function AdminPanelPage() {
                         >
                           {log.status === "matched_unlocked"
                             ? `آزادشد: ${log.matchedOrderId}`
-                            : log.status}
+                            : log.status === "ambiguous"
+                              ? "مبهم (نیازمند بررسی دستی)"
+                              : log.status === "ignored_withdrawal"
+                                ? "نادیده گرفته شد (برداشت)"
+                                : log.status === "unmatched"
+                                  ? "عدم تطابق"
+                                  : "نامعتبر"}
                         </span>
                       </div>
                       <p className="text-gray-400">{log.message}</p>

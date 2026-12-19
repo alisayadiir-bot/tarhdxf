@@ -23,16 +23,23 @@ interface Props {
 }
 
 export default function ProductDetailClient({ product, related }: Props) {
-  const { addToCart, setIsCartOpen } = useStore();
+  const { products, addToCart, setIsCartOpen } = useStore();
   const [license, setLicense] = useState<"personal" | "commercial">("personal");
   const [added, setAdded] = useState(false);
 
+  const liveProduct =
+    products.find((p) => p.id === product.id || p.slug === product.slug) ??
+    product;
+  const liveRelated = related.map(
+    (item) => products.find((p) => p.id === item.id) ?? item
+  );
+
   const finalPrice = Math.round(
-    product.price * (license === "commercial" ? 1.8 : 1)
+    liveProduct.price * (license === "commercial" ? 1.8 : 1)
   );
 
   const handleAdd = () => {
-    addToCart(product, license);
+    addToCart(liveProduct, license);
     setAdded(true);
     setIsCartOpen(true);
     setTimeout(() => setAdded(false), 1800);
@@ -46,14 +53,14 @@ export default function ProductDetailClient({ product, related }: Props) {
         </Link>
         <span>/</span>
         <Link
-          href={`/?cat=${encodeURIComponent(product.category)}#catalog`}
+          href={`/?cat=${encodeURIComponent(liveProduct.category)}#catalog`}
           className="hover:text-[#ef394e]"
         >
-          {product.category}
+          {liveProduct.category}
         </Link>
         <span>/</span>
         <span className="text-[#0c0c0c] font-semibold line-clamp-1">
-          {product.title}
+          {liveProduct.title}
         </span>
       </nav>
 
@@ -61,18 +68,18 @@ export default function ProductDetailClient({ product, related }: Props) {
         {/* Image / Preview */}
         <div className="lg:col-span-6 space-y-3">
           <div className="overflow-hidden rounded-2xl bg-[#f5f5f7] aspect-[4/3] border border-[#e0e0e2]">
-            {product.previewImage ? (
+            {liveProduct.previewImage ? (
               <img
-                src={product.previewImage}
-                alt={`پیش‌نمایش فایل DXF ${product.title}`}
+                src={liveProduct.previewImage}
+                alt={`پیش‌نمایش فایل DXF ${liveProduct.title}`}
                 className="h-full w-full object-contain bg-white p-2"
               />
             ) : (
-              <DxfSvgThumb pattern={product.pattern} />
+              <DxfSvgThumb pattern={liveProduct.pattern} />
             )}
           </div>
           <div className="flex flex-wrap gap-2">
-            {product.formats.map((f) => (
+            {liveProduct.formats.map((f) => (
               <span
                 key={f}
                 className="font-[family-name:var(--font-mono)] rounded-lg border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-1 text-xs font-bold text-[#424750]"
@@ -88,7 +95,7 @@ export default function ProductDetailClient({ product, related }: Props) {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="rounded-full bg-[#ef394e]/10 px-3 py-1 font-bold text-[#ef394e]">
-                {product.category}
+                {liveProduct.category}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 font-bold text-emerald-700">
                 <CheckCircle2 className="h-3.5 w-3.5" />
@@ -96,16 +103,16 @@ export default function ProductDetailClient({ product, related }: Props) {
               </span>
               <span className="inline-flex items-center gap-1 font-bold text-[#424750] mr-auto">
                 <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                {product.rating.toLocaleString("fa-IR")} ({product.downloads.toLocaleString("fa-IR")} دانلود)
+                {liveProduct.rating.toLocaleString("fa-IR")} ({liveProduct.downloads.toLocaleString("fa-IR")} دانلود)
               </span>
             </div>
 
             <h1 className="text-xl sm:text-2xl font-black text-[#0c0c0c] leading-snug">
-              {product.title}
+              {liveProduct.title}
             </h1>
 
             <p className="text-xs sm:text-sm text-[#424750] leading-7">
-              {product.description}
+              {liveProduct.description}
             </p>
 
             {/* Specs Grid */}
@@ -115,7 +122,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                 <div>
                   <span className="block text-[10px] text-[#81858b]">ابعاد استاندارد</span>
                   <strong dir="ltr" className="font-[family-name:var(--font-mono)] text-[#0c0c0c]">
-                    {product.dimensions}
+                    {liveProduct.dimensions}
                   </strong>
                 </div>
               </div>
@@ -123,14 +130,14 @@ export default function ProductDetailClient({ product, related }: Props) {
                 <Layers className="h-4 w-4 text-[#ef394e]" />
                 <div>
                   <span className="block text-[10px] text-[#81858b]">ضخامت پیشنهادی</span>
-                  <strong className="text-[#0c0c0c]">{product.recommendedThickness}</strong>
+                  <strong className="text-[#0c0c0c]">{liveProduct.recommendedThickness}</strong>
                 </div>
               </div>
               <div className="col-span-2 flex items-center gap-2">
                 <Cpu className="h-4 w-4 text-[#ef394e]" />
                 <div>
                   <span className="block text-[10px] text-[#81858b]">دستگاه‌های سازگار</span>
-                  <strong className="text-[#0c0c0c]">{product.machines.join(" • ")}</strong>
+                  <strong className="text-[#0c0c0c]">{liveProduct.machines.join(" • ")}</strong>
                 </div>
               </div>
             </div>
@@ -148,8 +155,8 @@ export default function ProductDetailClient({ product, related }: Props) {
                       : "border-[#e0e0e2] hover:border-[#ef394e]/40"
                   }`}
                 >
-                  <p className="text-xs font-bold text-[#0c0c0c]">کارگاهی / شخصی</p>
-                  <p className="text-[10px] text-[#62666d] mt-0.5">اجرای نامحدود در یک کارگاه</p>
+                  <p className="text-xs font-bold text-[#0c0c0c]">لایسنس شخصی / تک‌کارگاه</p>
+                  <p className="text-[10px] text-[#62666d] mt-0.5">استفاده در یک کارگاه (فایل دانلودی آماده برش)</p>
                 </button>
                 <button
                   type="button"
@@ -160,8 +167,8 @@ export default function ProductDetailClient({ product, related }: Props) {
                       : "border-[#e0e0e2] hover:border-[#ef394e]/40"
                   }`}
                 >
-                  <p className="text-xs font-bold text-[#0c0c0c]">تجاری و تولید انبوه</p>
-                  <p className="text-[10px] text-[#62666d] mt-0.5">شامل فایل ویرایش‌پذیر CDR/DWG</p>
+                  <p className="text-xs font-bold text-[#0c0c0c]">لایسنس تجاری و تولید انبوه (۱.۸×)</p>
+                  <p className="text-[10px] text-[#62666d] mt-0.5">مجوز تولید انبوه و فروش محصول نهایی</p>
                 </button>
               </div>
             </div>
@@ -169,9 +176,9 @@ export default function ProductDetailClient({ product, related }: Props) {
 
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#f0f0f1] pt-4">
             <div>
-              {product.originalPrice && license === "personal" && (
+              {liveProduct.originalPrice && license === "personal" && (
                 <span className="block text-xs text-[#a1a3a8] line-through tabular-nums">
-                  {formatToman(product.originalPrice)}
+                  {formatToman(liveProduct.originalPrice)}
                 </span>
               )}
               <span className="text-2xl font-black text-[#0c0c0c] tabular-nums">
@@ -210,7 +217,7 @@ export default function ProductDetailClient({ product, related }: Props) {
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {related.map((item) => (
+            {liveRelated.map((item) => (
               <Link
                 key={item.id}
                 href={`/product/${item.slug}`}
@@ -228,7 +235,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                   <span className="font-black text-[#ef394e]">{formatToman(item.price)}</span>
                   <span className="inline-flex items-center gap-1 text-[11px] text-[#62666d]">
                     <Download className="h-3 w-3" />
-                    {item.downloads}
+                    {item.downloads.toLocaleString("fa-IR")}
                   </span>
                 </div>
               </Link>

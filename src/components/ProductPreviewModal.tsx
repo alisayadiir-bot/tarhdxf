@@ -164,8 +164,8 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
                     : "border-[#e0e0e2] bg-white text-[#62666d]"
                 }`}
               >
-                <div className="font-bold">لایسنس شخصی</div>
-                <div className="text-[11px] text-[#81858b]">استفاده تک‌پروژه</div>
+                <div className="font-bold">لایسنس شخصی / تک‌کارگاه</div>
+                <div className="text-[11px] text-[#81858b]">استفاده در یک کارگاه (فایل دانلودی آماده برش)</div>
               </button>
               <button
                 type="button"
@@ -176,8 +176,8 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
                     : "border-[#e0e0e2] bg-white text-[#62666d]"
                 }`}
               >
-                <div className="font-bold">تجاری کارگاهی (۱.۸x)</div>
-                <div className="text-[11px] text-[#81858b]">تولید انبوه + اصلاح سایز</div>
+                <div className="font-bold">لایسنس تجاری و تولید انبوه (۱.۸×)</div>
+                <div className="text-[11px] text-[#81858b]">مجوز تولید انبوه و فروش محصول نهایی</div>
               </button>
             </div>
 

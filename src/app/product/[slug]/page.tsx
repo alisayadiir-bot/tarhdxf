@@ -54,7 +54,7 @@ export default async function ProductPage({
         name: product.title,
         description: product.description,
         image: product.previewImage
-          ? `https://alisayadiir-bot.github.io${product.previewImage}`
+          ? `https://tarhdxf.ir${product.previewImage}`
           : undefined,
         sku: product.id,
         category: product.category,
@@ -69,11 +69,6 @@ export default async function ProductPage({
           price: product.price * 10,
           availability: "https://schema.org/InStock",
         },
-        aggregateRating: {
-          "@type": "AggregateRating",
-          ratingValue: product.rating,
-          reviewCount: Math.max(12, Math.floor(product.downloads / 10)),
-        },
       },
       {
         "@type": "BreadcrumbList",
@@ -87,6 +82,12 @@ export default async function ProductPage({
           {
             "@type": "ListItem",
             position: 2,
+            name: product.category,
+            item: `https://tarhdxf.ir/?cat=${encodeURIComponent(product.category)}#catalog`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
             name: product.title,
             item: `https://tarhdxf.ir/product/${product.slug}/`,
           },

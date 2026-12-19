@@ -14,9 +14,28 @@ export interface ParsedBankSms {
 
 export interface SmsMatchResult {
   matched: boolean;
+  ambiguous?: boolean;
   order: StoreOrder | null;
   reason: string;
   parsed: ParsedBankSms;
+}
+
+const AMOUNT_TOLERANCE_TOMAN = 1000;
+
+function buildCandidateAmounts(parsed: ParsedBankSms): number[] {
+  const amounts = new Set<number>();
+  if (parsed.amountToman !== null) amounts.add(parsed.amountToman);
+  if (parsed.currencyDetected === "unknown" && parsed.rawAmount !== null) {
+    amounts.add(parsed.rawAmount);
+    amounts.add(Math.round(parsed.rawAmount / 10));
+  }
+  return Array.from(amounts);
+}
+
+function doesAmountMatch(orderTotal: number, candidateAmounts: number[]): boolean {
+  return candidateAmounts.some(
+    (amt) => Math.abs(orderTotal - amt) <= AMOUNT_TOLERANCE_TOMAN
+  );
 }
 
 export function normalizeDigits(input: string): string {
@@ -117,11 +136,19 @@ export function parseBankSms(rawText: string): ParsedBankSms {
     trackingCode = trackingMatch[1];
   }
 
-  // Card last 4 digits
+  // Card last 4 digits (handle full/masked 16-digit cards, ****1234, or bare 4 digits)
   let cardLast4: string | null = null;
   const cardMatch =
-    normalizedText.match(/(?:از کارت|شماره کارت|کارت)\s*[:\-]?\s*(?:\*{2,}|\d{4}[-\s*]+)?(\d{4})/i) ||
-    normalizedText.match(/\*{4}(\d{4})/);
+    normalizedText.match(
+      /(?:از کارت|شماره کارت|کارت)\s*[:\-]?\s*(?:[\d*]{4}[-\s]+){3}(\d{4})\b/i
+    ) ||
+    normalizedText.match(
+      /(?:از کارت|شماره کارت|کارت)\s*[:\-]?\s*(?:[\d*]{4}[-\s*]+)+(\d{4})(?![\d\-*])/i
+    ) ||
+    normalizedText.match(
+      /(?:از کارت|شماره کارت|کارت)\s*[:\-]?\s*(?:\*{2,}[-\s*]*)?(\d{4})(?![\d\-*])/i
+    ) ||
+    normalizedText.match(/\*{4}[-\s]*(\d{4})\b/);
   if (cardMatch && cardMatch[1]) {
     cardLast4 = cardMatch[1];
   }
@@ -182,45 +209,112 @@ export function matchSmsToOrder(
     };
   }
 
-  // 1. Tracking code exact match
+  const candidateAmounts = buildCandidateAmounts(parsed);
+
+  // 1. Tracking code exact match — MUST also verify amountToman matches within tolerance
   if (parsed.trackingCode) {
-    const byTracking = pendingOrders.find(
-      (o) => o.trackingCode.trim() === parsed.trackingCode
+    const trackingMatches = pendingOrders.filter(
+      (o) => normalizeDigits(o.trackingCode.trim()) === parsed.trackingCode
     );
-    if (byTracking) {
+    if (trackingMatches.length > 0) {
+      if (parsed.amountToman === null) {
+        return {
+          matched: false,
+          ambiguous: true,
+          order: null,
+          reason: `کد پیگیری ${parsed.trackingCode} در سفارش ${trackingMatches.map((o) => o.id).join("، ")} یافت شد، اما مبلغ واریزی در پیامک مشخص نیست. برای جلوگیری از آزادسازی اشتباه، تایید دستی مدیر لازم است.`,
+          parsed,
+        };
+      }
+
+      const verifiedTracking = trackingMatches.filter((o) =>
+        doesAmountMatch(o.total, candidateAmounts)
+      );
+
+      if (verifiedTracking.length === 1) {
+        const matchedOrder = verifiedTracking[0];
+        return {
+          matched: true,
+          order: matchedOrder,
+          reason: `تطابق دقیق کد پیگیری ${parsed.trackingCode} و مبلغ (${matchedOrder.total.toLocaleString("fa-IR")} تومان) برای سفارش ${matchedOrder.id}`,
+          parsed,
+        };
+      }
+
+      if (verifiedTracking.length > 1) {
+        const cardFiltered = parsed.cardLast4
+          ? verifiedTracking.filter(
+              (o) => normalizeDigits(o.cardLast4.trim()) === parsed.cardLast4
+            )
+          : [];
+        if (cardFiltered.length === 1) {
+          const matchedOrder = cardFiltered[0];
+          return {
+            matched: true,
+            order: matchedOrder,
+            reason: `تطابق کد پیگیری، مبلغ و ۴ رقم کارت (${parsed.cardLast4}) برای سفارش ${matchedOrder.id}`,
+            parsed,
+          };
+        }
+        return {
+          matched: false,
+          ambiguous: true,
+          order: null,
+          reason: `چند سفارش در انتظار تایید با کد پیگیری ${parsed.trackingCode} و مبلغ مشابه پیدا شد. نیاز به بررسی دستی مدیر است.`,
+          parsed,
+        };
+      }
+
       return {
-        matched: true,
-        order: byTracking,
-        reason: `تطابق دقیق با کد پیگیری ${parsed.trackingCode} برای سفارش ${byTracking.id}`,
+        matched: false,
+        order: null,
+        reason: `کد پیگیری ${parsed.trackingCode} پیدا شد اما مبلغ واریزی (${parsed.amountToman.toLocaleString("fa-IR")} تومان) با مبلغ سفارش مطابقت ندارد.`,
         parsed,
       };
     }
   }
 
-  // 2. Amount match (check both amountToman and rawAmount / rawAmount/10 if currency was unknown)
-  const candidateAmounts = new Set<number>();
-  if (parsed.amountToman !== null) candidateAmounts.add(parsed.amountToman);
-  if (parsed.currencyDetected === "unknown" && parsed.rawAmount !== null) {
-    candidateAmounts.add(parsed.rawAmount);
-    candidateAmounts.add(Math.round(parsed.rawAmount / 10));
-  }
+  // 2. Amount match (within tolerance) — NEVER silently fall back to amountMatches[0] when ambiguous
+  const amountMatches =
+    candidateAmounts.length > 0
+      ? pendingOrders.filter((o) => doesAmountMatch(o.total, candidateAmounts))
+      : [];
 
-  const amountMatches = pendingOrders.filter((o) =>
-    candidateAmounts.has(o.total)
-  );
-
-  if (amountMatches.length > 0) {
-    // Prefer matching cardLast4 if available
-    const cardMatch = parsed.cardLast4
-      ? amountMatches.find((o) => o.cardLast4.trim() === parsed.cardLast4)
-      : undefined;
-    const chosen = cardMatch ?? amountMatches[0];
+  if (amountMatches.length === 1) {
+    const chosen = amountMatches[0];
+    const hasCardMatch =
+      Boolean(parsed.cardLast4) &&
+      normalizeDigits(chosen.cardLast4.trim()) === parsed.cardLast4;
     return {
       matched: true,
       order: chosen,
-      reason: cardMatch
+      reason: hasCardMatch
         ? `تطابق مبلغ (${chosen.total.toLocaleString("fa-IR")} تومان) و ۴ رقم کارت (${parsed.cardLast4}) با سفارش ${chosen.id}`
-        : `تطابق دقیق مبلغ (${chosen.total.toLocaleString("fa-IR")} تومان) با سفارش ${chosen.id}`,
+        : `تطابق یکتای مبلغ (${chosen.total.toLocaleString("fa-IR")} تومان) با سفارش ${chosen.id}`,
+      parsed,
+    };
+  }
+
+  if (amountMatches.length > 1) {
+    const cardMatches = parsed.cardLast4
+      ? amountMatches.filter(
+          (o) => normalizeDigits(o.cardLast4.trim()) === parsed.cardLast4
+        )
+      : [];
+    if (cardMatches.length === 1) {
+      const chosen = cardMatches[0];
+      return {
+        matched: true,
+        order: chosen,
+        reason: `تطابق مبلغ (${chosen.total.toLocaleString("fa-IR")} تومان) و ۴ رقم کارت (${parsed.cardLast4}) با سفارش ${chosen.id}`,
+        parsed,
+      };
+    }
+    return {
+      matched: false,
+      ambiguous: true,
+      order: null,
+      reason: `چند سفارش در انتظار تایید (${amountMatches.length.toLocaleString("fa-IR")} سفارش) با مبلغ حدود ${parsed.amountToman?.toLocaleString("fa-IR") ?? "نامشخص"} تومان وجود دارد و بدون تطابق یکتای ۴ رقم کارت یا کد پیگیری قابل آزادسازی خودکار نیست.`,
       parsed,
     };
   }

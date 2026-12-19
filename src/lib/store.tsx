@@ -27,10 +27,12 @@ import {
   INITIAL_ORDERS,
   INITIAL_PRODUCTS,
 } from "@/data/mockData";
-import { matchSmsToOrder, SmsMatchResult } from "@/lib/smsParser";
+import { matchSmsToOrder, normalizeDigits, SmsMatchResult } from "@/lib/smsParser";
 import {
+  deleteRowFromSupabase,
   getSupabaseConfig,
   pullOrdersFromSupabase,
+  pullStoreSnapshotFromSupabase,
   pushStateToSupabase,
   upsertOrderToSupabase,
 } from "@/lib/db";
@@ -130,7 +132,7 @@ interface StoreContextValue {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-const STORAGE_KEY = "tarhdxf_state_v12";
+const STORAGE_KEY = "tarhdxf_state_v13";
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<DxfProduct[]>(INITIAL_PRODUCTS);
@@ -308,11 +310,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const pct = payload.discountPercent || 0;
     const total = pct > 0 ? Math.round(subtotal * (1 - pct / 100)) : subtotal;
 
+    const normalizedPhone = normalizeDigits(
+      payload.customerPhone.trim() || currentUser?.phone || ""
+    );
+    const normalizedTracking = normalizeDigits(payload.trackingCode.trim());
+    const normalizedCardLast4 = normalizeDigits(payload.cardLast4.trim());
+
     const newOrder: StoreOrder = {
-      id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
+      id: `ORD-${Date.now().toString(36).slice(-4).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`,
       userId: currentUser?.id,
       customerName: payload.customerName.trim() || currentUser?.name || "مشتری کارگاهی",
-      customerPhone: payload.customerPhone.trim() || currentUser?.phone || "ثبت نشده",
+      customerPhone: normalizedPhone || "ثبت نشده",
       items: cart.map((c) => ({
         productId: c.product.id,
         title: c.product.title,
@@ -324,8 +332,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       })),
       total,
       paymentMethod: payload.paymentMethod || "card_to_card",
-      trackingCode: payload.trackingCode.trim(),
-      cardLast4: payload.cardLast4.trim(),
+      trackingCode: normalizedTracking,
+      cardLast4: normalizedCardLast4,
       receiptNote: payload.receiptNote?.trim() || undefined,
       createdAt: "امروز",
       status: "pending_verification",
@@ -420,6 +428,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const deleteProduct = (productId: string) => {
     setProducts((prev) => prev.filter((p) => p.id !== productId));
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (cfg) {
+      void deleteRowFromSupabase(cfg, "products", "id", productId);
+    }
   };
 
   const updateProductPrice = (productId: string, price: number) => {
@@ -445,6 +457,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const deleteCoupon = (code: string) => {
     setCoupons((prev) => prev.filter((c) => c.code !== code));
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (cfg) {
+      void deleteRowFromSupabase(cfg, "coupons", "code", code);
+    }
   };
 
   const updatePaymentSettings = (settings: PaymentSettings) => {
@@ -504,6 +520,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const deleteAd = (adId: string) => {
     setAds((prev) => prev.filter((a) => a.id !== adId));
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (cfg) {
+      void deleteRowFromSupabase(cfg, "ads", "id", adId);
+    }
   };
 
   const recordAdClick = (adId: string) => {
@@ -522,6 +542,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const deleteAccountingEntry = (entryId: string) => {
     setAccountingEntries((prev) => prev.filter((e) => e.id !== entryId));
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (cfg) {
+      void deleteRowFromSupabase(cfg, "accounting_entries", "id", entryId);
+    }
   };
 
   const processIncomingBankSms = (smsText: string): SmsMatchResult => {
@@ -550,11 +574,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       matchedOrderId: result.order?.id ?? null,
       status: result.matched
         ? "matched_unlocked"
-        : !result.parsed.isDeposit
-          ? "ignored_withdrawal"
-          : result.parsed.amountToman || result.parsed.trackingCode
-            ? "unmatched"
-            : "invalid",
+        : result.ambiguous
+          ? "ambiguous"
+          : !result.parsed.isDeposit
+            ? "ignored_withdrawal"
+            : result.parsed.amountToman || result.parsed.trackingCode
+              ? "unmatched"
+              : "invalid",
       message: result.reason,
       receivedAt: `امروز ${nowLabel}`,
     };
@@ -599,9 +625,46 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const refreshSnapshotFromSupabase = async () => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg) return;
+    const snapshot = await pullStoreSnapshotFromSupabase(cfg);
+    if (!snapshot) return;
+    if (snapshot.products && snapshot.products.length > 0) {
+      setProducts(snapshot.products);
+    }
+    if (snapshot.coupons && snapshot.coupons.length > 0) {
+      setCoupons(snapshot.coupons);
+    }
+    if (snapshot.ads && snapshot.ads.length > 0) {
+      setAds(snapshot.ads);
+    }
+    if (snapshot.accountingEntries && snapshot.accountingEntries.length > 0) {
+      setAccountingEntries(snapshot.accountingEntries);
+    }
+    if (snapshot.customRequests && snapshot.customRequests.length > 0) {
+      setCustomRequests(snapshot.customRequests);
+    }
+    if (snapshot.paymentSettings) {
+      setPaymentSettings((prev) => ({
+        ...DEFAULT_PAYMENT_SETTINGS,
+        ...prev,
+        ...snapshot.paymentSettings,
+      }));
+    }
+    if (snapshot.siteConfig) {
+      setSiteConfig((prev) => ({
+        ...DEFAULT_SITE_CONFIG,
+        ...prev,
+        ...snapshot.siteConfig,
+      }));
+    }
+  };
+
   useEffect(() => {
     if (!hydrated || !isSupabaseConnected) return;
     void refreshOrdersFromSupabase();
+    void refreshSnapshotFromSupabase();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, isSupabaseConnected]);
 

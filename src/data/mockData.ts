@@ -1624,9 +1624,9 @@ export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
   cardNumber: "5022-2915-0487-5012",
   cardHolder: "علی صیاد",
   bankName: "بانک پاسارگاد",
-  snappPayEnabled: true,
+  snappPayEnabled: false,
   snappPayMerchantId: "",
-  digipayEnabled: true,
+  digipayEnabled: false,
   digipayMerchantId: "",
   supabaseUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co",
   supabaseAnonKey: "sb_publishable_T6F0sZFzjpl_FqF1V0AMaA_qJmINNYs",
@@ -1704,7 +1704,7 @@ export const INITIAL_ADS: AdBanner[] = [
   {
     id: "ad-hero-1",
     position: "hero",
-    enabled: true,
+    enabled: false,
     sponsorName: "فروشگاه تجهیزات لیزر پرشیا",
     badge: "تبلیغ اسپانسر",
     title: "فروش ویژه سورس فایبر و نازل برش لیزر Raytools",
@@ -1719,7 +1719,7 @@ export const INITIAL_ADS: AdBanner[] = [
   {
     id: "ad-mid-1",
     position: "mid-catalog",
-    enabled: true,
+    enabled: false,
     sponsorName: "مرکز خدمات برش لیزر فلزات و MDF",
     badge: "آگهی ویژه همکاران",
     title: "جایگاه تبلیغاتی بنر میانی کاتالوگ (کسب درآمد از تبلیغات)",
@@ -1734,7 +1734,7 @@ export const INITIAL_ADS: AdBanner[] = [
   {
     id: "ad-footer-1",
     position: "footer",
-    enabled: true,
+    enabled: false,
     sponsorName: "پخش عمده رنگ کوره‌ای الکترواستاتیک",
     badge: "اسپانسر بخش فوتر",
     title: "رنگ الکترواستاتیک سوپرمات و چکشی مخصوص درب و نرده CNC",

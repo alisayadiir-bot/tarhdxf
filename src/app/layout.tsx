@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     siteName: "tarhdxf",
     title: "tarhdxf | فروشگاه تخصصی فایل‌های آماده DXF برش لیزر و CNC",
     description:
-      "مشاهده پیش‌نمایش واقعی و سه‌بعدی طرح‌های برش لیزر، پلاسما و CNC و دانلود آنی فایل DXF با خطوط کاملاً بسته.",
+      "مشاهده پیش‌نمایش واقعی طرح‌های برش لیزر، پلاسما و CNC و دانلود آنی فایل DXF با خطوط کاملاً بسته.",
     images: [
       {
         url: "/previews/new-001.jpg",
@@ -72,7 +72,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "tarhdxf | فایل‌های آماده برش لیزر، پلاسما و CNC",
     description:
-      "پیش‌نمایش واقعی JPEG + تست سه‌بعدی متریال و دانلود آنی فایل DXF خطوط بسته.",
+      "پیش‌نمایش واقعی JPEG و دانلود آنی فایل DXF خطوط بسته آماده برش لیزر، پلاسما و CNC.",
     images: ["/previews/new-001.jpg"],
   },
 };

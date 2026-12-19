@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore, formatToman } from "@/lib/store";
+import { normalizeDigits } from "@/lib/smsParser";
 import { PaymentMethodType } from "@/types";
 import {
   X,
@@ -94,13 +95,16 @@ export default function CartDrawer() {
   const handleCheckout = (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
-    if (!customerName.trim() || !customerPhone.trim()) {
+    const normalizedPhone = normalizeDigits(customerPhone).trim();
+    const normalizedTracking = normalizeDigits(trackingCode).trim();
+    const normalizedCardLast4 = normalizeDigits(cardLast4).trim();
+    if (!customerName.trim() || !normalizedPhone) {
       setFormError("لطفاً نام و شماره موبایل خود را وارد کنید.");
       return;
     }
     if (
       paymentMethod === "card_to_card" &&
-      (trackingCode.trim().length < 4 || cardLast4.trim().length < 4)
+      (normalizedTracking.length < 4 || normalizedCardLast4.length < 4)
     ) {
       setFormError("کد پیگیری و ۴ رقم آخر کارت مبدا را دقیق وارد کنید.");
       return;
@@ -108,13 +112,13 @@ export default function CartDrawer() {
     setFormError("");
     const order = checkoutCardToCard({
       customerName,
-      customerPhone,
+      customerPhone: normalizedPhone,
       paymentMethod,
       trackingCode:
         paymentMethod === "card_to_card"
-          ? trackingCode
+          ? normalizedTracking
           : `${paymentMethod.toUpperCase()}-${Date.now().toString().slice(-5)}`,
-      cardLast4: paymentMethod === "card_to_card" ? cardLast4 : "BNPL",
+      cardLast4: paymentMethod === "card_to_card" ? normalizedCardLast4 : "BNPL",
       discountPercent: appliedPercent,
     });
     setCompletedOrderId(order.id);
@@ -231,7 +235,7 @@ export default function CartDrawer() {
                               : "border-[#e0e0e2] text-[#62666d]"
                           }`}
                         >
-                          لایسنس شخصی
+                          لایسنس شخصی / تک‌کارگاه
                         </button>
                         <button
                           type="button"
@@ -242,7 +246,7 @@ export default function CartDrawer() {
                               : "border-[#e0e0e2] text-[#62666d]"
                           }`}
                         >
-                          تجاری کارگاهی (۱.۸x)
+                          لایسنس تجاری و تولید انبوه (۱.۸×)
                         </button>
                       </div>
 

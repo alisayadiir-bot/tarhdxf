@@ -68,8 +68,16 @@ function parseBankSms(rawText: string) {
     /(?:پیگیری|کد پیگیری|شماره پیگیری|ارجاع|شماره ارجاع)\s*[:\-]?\s*(\d{4,12})/i
   );
   const cardMatch =
-    text.match(/(?:از کارت|شماره کارت|کارت)\s*[:\-]?\s*(?:\*{2,}|\d{4}[-\s*]+)?(\d{4})/i) ||
-    text.match(/\*{4}(\d{4})/);
+    text.match(
+      /(?:از کارت|شماره کارت|کارت)\s*[:\-]?\s*(?:[\d*]{4}[-\s]+){3}(\d{4})\b/i
+    ) ||
+    text.match(
+      /(?:از کارت|شماره کارت|کارت)\s*[:\-]?\s*(?:[\d*]{4}[-\s*]+)+(\d{4})(?![\d\-*])/i
+    ) ||
+    text.match(
+      /(?:از کارت|شماره کارت|کارت)\s*[:\-]?\s*(?:\*{2,}[-\s*]*)?(\d{4})(?![\d\-*])/i
+    ) ||
+    text.match(/\*{4}[-\s]*(\d{4})\b/);
 
   return {
     isDeposit,
@@ -79,6 +87,14 @@ function parseBankSms(rawText: string) {
     trackingCode: trackingMatch?.[1] ?? null,
     cardLast4: cardMatch?.[1] ?? null,
   };
+}
+
+const AMOUNT_TOLERANCE_TOMAN = 1000;
+
+function doesAmountMatch(orderTotal: number, candidateAmounts: number[]): boolean {
+  return candidateAmounts.some(
+    (amt) => Math.abs(orderTotal - amt) <= AMOUNT_TOLERANCE_TOMAN
+  );
 }
 
 Deno.serve(async (req: Request) => {
@@ -138,24 +154,145 @@ Deno.serve(async (req: Request) => {
       .select("id, total, tracking_code, card_last4, data")
       .eq("status", "pending_verification");
 
-    const orders = pendingOrders || [];
-    let matched = parsed.trackingCode
-      ? orders.find((o: { tracking_code?: string }) => o.tracking_code === parsed.trackingCode)
-      : undefined;
+    type PendingOrderRow = {
+      id: string;
+      total: number;
+      tracking_code?: string;
+      card_last4?: string;
+      data: Record<string, unknown>;
+    };
+    const orders = (pendingOrders || []) as PendingOrderRow[];
+
+    const candidateAmountSet = new Set<number>();
+    if (parsed.amountToman !== null) candidateAmountSet.add(parsed.amountToman);
+    if (parsed.currencyDetected === "unknown" && parsed.rawAmount !== null) {
+      candidateAmountSet.add(parsed.rawAmount);
+      candidateAmountSet.add(Math.round(parsed.rawAmount / 10));
+    }
+    const candidateAmounts = Array.from(candidateAmountSet);
+
+    let matched: PendingOrderRow | undefined;
+
+    if (parsed.trackingCode) {
+      const trackingMatches = orders.filter(
+        (o) => normalizeDigits(String(o.tracking_code || "").trim()) === parsed.trackingCode
+      );
+      if (trackingMatches.length > 0) {
+        if (parsed.amountToman === null) {
+          await supabase.from("sms_logs").insert({
+            id: `SMS-${Date.now()}`,
+            raw_text: smsText,
+            amount_toman: null,
+            tracking_code: parsed.trackingCode,
+            card_last4: parsed.cardLast4,
+            is_deposit: true,
+            status: "ambiguous",
+            message: "کد پیگیری مطابقت دارد اما مبلغ واریزی در پیامک موجود نیست؛ نیاز به تایید دستی مدیر.",
+          });
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              unlocked: false,
+              ambiguous: true,
+              reason: "Tracking code matched but deposit amount is missing",
+            }),
+            { headers: { "Content-Type": "application/json" } }
+          );
+        }
+
+        const verifiedTracking = trackingMatches.filter((o) =>
+          doesAmountMatch(o.total, candidateAmounts)
+        );
+        if (verifiedTracking.length === 1) {
+          matched = verifiedTracking[0];
+        } else if (verifiedTracking.length > 1) {
+          const cardMatches = parsed.cardLast4
+            ? verifiedTracking.filter(
+                (o) => normalizeDigits(String(o.card_last4 || "").trim()) === parsed.cardLast4
+              )
+            : [];
+          if (cardMatches.length === 1) {
+            matched = cardMatches[0];
+          } else {
+            await supabase.from("sms_logs").insert({
+              id: `SMS-${Date.now()}`,
+              raw_text: smsText,
+              amount_toman: parsed.amountToman,
+              tracking_code: parsed.trackingCode,
+              card_last4: parsed.cardLast4,
+              is_deposit: true,
+              status: "ambiguous",
+              message: "چند سفارش در انتظار تایید با کد پیگیری و مبلغ مشابه یافت شد؛ نیاز به تایید دستی مدیر.",
+            });
+            return new Response(
+              JSON.stringify({
+                ok: true,
+                unlocked: false,
+                ambiguous: true,
+                reason: "Multiple pending orders match tracking code and amount",
+              }),
+              { headers: { "Content-Type": "application/json" } }
+            );
+          }
+        } else {
+          await supabase.from("sms_logs").insert({
+            id: `SMS-${Date.now()}`,
+            raw_text: smsText,
+            amount_toman: parsed.amountToman,
+            tracking_code: parsed.trackingCode,
+            card_last4: parsed.cardLast4,
+            is_deposit: true,
+            status: "unmatched",
+            message: "کد پیگیری مطابقت دارد اما مبلغ واریزی با مبلغ سفارش همخوانی ندارد.",
+          });
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              unlocked: false,
+              reason: "Tracking code matched but amount mismatch",
+            }),
+            { headers: { "Content-Type": "application/json" } }
+          );
+        }
+      }
+    }
 
     if (!matched && parsed.amountToman !== null) {
-      const candidateAmounts = new Set<number>([parsed.amountToman]);
-      if (parsed.currencyDetected === "unknown" && parsed.rawAmount !== null) {
-        candidateAmounts.add(parsed.rawAmount);
-        candidateAmounts.add(Math.round(parsed.rawAmount / 10));
-      }
-      const candidates = orders.filter((o: { total: number }) =>
-        candidateAmounts.has(o.total)
+      const candidates = orders.filter((o) =>
+        doesAmountMatch(o.total, candidateAmounts)
       );
-      matched =
-        (parsed.cardLast4
-          ? candidates.find((o: { card_last4?: string }) => o.card_last4 === parsed.cardLast4)
-          : undefined) || candidates[0];
+      if (candidates.length === 1) {
+        matched = candidates[0];
+      } else if (candidates.length > 1) {
+        const cardMatches = parsed.cardLast4
+          ? candidates.filter(
+              (o) => normalizeDigits(String(o.card_last4 || "").trim()) === parsed.cardLast4
+            )
+          : [];
+        if (cardMatches.length === 1) {
+          matched = cardMatches[0];
+        } else {
+          await supabase.from("sms_logs").insert({
+            id: `SMS-${Date.now()}`,
+            raw_text: smsText,
+            amount_toman: parsed.amountToman,
+            tracking_code: parsed.trackingCode,
+            card_last4: parsed.cardLast4,
+            is_deposit: true,
+            status: "ambiguous",
+            message: "چند سفارش در انتظار تایید با مبلغ مشابه وجود دارد؛ برای جلوگیری از آزادسازی اشتباه نیاز به بررسی دستی است.",
+          });
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              unlocked: false,
+              ambiguous: true,
+              reason: "Ambiguous amount match across multiple pending orders",
+            }),
+            { headers: { "Content-Type": "application/json" } }
+          );
+        }
+      }
     }
 
     if (!matched) {

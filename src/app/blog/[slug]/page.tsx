@@ -57,7 +57,7 @@ export default async function BlogPostPage({
         "@type": "Article",
         headline: post.seoTitle,
         description: post.description,
-        image: `https://alisayadiir-bot.github.io${post.coverImage}`,
+        image: `https://tarhdxf.ir${post.coverImage}`,
         datePublished: post.publishedAt,
         dateModified: post.updatedAt,
         author: {

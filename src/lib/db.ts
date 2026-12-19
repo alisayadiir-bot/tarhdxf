@@ -256,6 +256,117 @@ export async function pullOrdersFromSupabase(
   }));
 }
 
+export interface StoreSnapshot {
+  products?: DxfProduct[];
+  coupons?: Coupon[];
+  ads?: AdBanner[];
+  accountingEntries?: AccountingEntry[];
+  customRequests?: CustomDesignRequest[];
+  paymentSettings?: PaymentSettings;
+  siteConfig?: SiteConfig;
+}
+
+export async function deleteRowFromSupabase(
+  cfg: SupabaseConfig,
+  table: string,
+  idColumn: string,
+  idValue: string
+): Promise<boolean> {
+  const query = `${table}?${encodeURIComponent(idColumn)}=eq.${encodeURIComponent(idValue)}`;
+  const res = await supabaseFetch(cfg, query, { method: "DELETE" });
+  return res.ok;
+}
+
+export async function pullStoreSnapshotFromSupabase(
+  cfg: SupabaseConfig
+): Promise<StoreSnapshot | null> {
+  const [productsRes, couponsRes, adsRes, accRes, reqRes, settingsRes] =
+    await Promise.all([
+      supabaseFetch<{ id: string; data: DxfProduct }[]>(
+        cfg,
+        "products?select=id,data",
+        { method: "GET" }
+      ),
+      supabaseFetch<Coupon[]>(
+        cfg,
+        "coupons?select=code,percent,active",
+        { method: "GET" }
+      ),
+      supabaseFetch<{ id: string; enabled: boolean; clicks: number; data: AdBanner }[]>(
+        cfg,
+        "ads?select=id,enabled,clicks,data",
+        { method: "GET" }
+      ),
+      supabaseFetch<{ id: string; type: string; amount: number; data: AccountingEntry }[]>(
+        cfg,
+        "accounting_entries?select=id,type,amount,data",
+        { method: "GET" }
+      ),
+      supabaseFetch<{ id: string; status: string; data: CustomDesignRequest }[]>(
+        cfg,
+        "custom_requests?select=id,status,data",
+        { method: "GET" }
+      ),
+      supabaseFetch<{ id: string; data: Record<string, unknown> }[]>(
+        cfg,
+        "settings?select=id,data",
+        { method: "GET" }
+      ),
+    ]);
+
+  if (
+    !productsRes.ok &&
+    !couponsRes.ok &&
+    !adsRes.ok &&
+    !accRes.ok &&
+    !reqRes.ok &&
+    !settingsRes.ok
+  ) {
+    return null;
+  }
+
+  const snapshot: StoreSnapshot = {};
+
+  if (productsRes.ok && Array.isArray(productsRes.data)) {
+    snapshot.products = productsRes.data.map((row) => row.data);
+  }
+  if (couponsRes.ok && Array.isArray(couponsRes.data)) {
+    snapshot.coupons = couponsRes.data.map((row) => ({
+      code: row.code,
+      percent: row.percent,
+      active: row.active,
+    }));
+  }
+  if (adsRes.ok && Array.isArray(adsRes.data)) {
+    snapshot.ads = adsRes.data.map((row) => ({
+      ...row.data,
+      enabled: typeof row.enabled === "boolean" ? row.enabled : row.data.enabled,
+      clicks: typeof row.clicks === "number" ? row.clicks : row.data.clicks,
+    }));
+  }
+  if (accRes.ok && Array.isArray(accRes.data)) {
+    snapshot.accountingEntries = accRes.data.map((row) => row.data);
+  }
+  if (reqRes.ok && Array.isArray(reqRes.data)) {
+    snapshot.customRequests = reqRes.data.map((row) => ({
+      ...row.data,
+      status: (row.status as CustomDesignRequest["status"]) || row.data.status,
+    }));
+  }
+  if (settingsRes.ok && Array.isArray(settingsRes.data)) {
+    for (const row of settingsRes.data) {
+      if (row.id === "global" && row.data) {
+        snapshot.paymentSettings = row.data as unknown as PaymentSettings;
+      }
+      if (row.id === "site_config" && row.data) {
+        snapshot.siteConfig = row.data as unknown as SiteConfig;
+      }
+    }
+  }
+
+  return snapshot;
+}
+
 export async function uploadFileToSupabaseStorage(
   cfg: SupabaseConfig,
   file: File,
