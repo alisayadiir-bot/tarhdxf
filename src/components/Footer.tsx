@@ -56,8 +56,8 @@ export default function Footer() {
         </div>
 
         {/* Columns */}
-        <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-4">
-          <div className="md:col-span-2 space-y-3">
+        <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="sm:col-span-2 lg:col-span-2 space-y-3">
             <div className="flex items-center gap-2.5">
               <img
                 src="/logo.svg"
@@ -90,18 +90,21 @@ export default function Footer() {
             <h3 className="text-sm font-bold text-[#0c0c0c]">دسترسی سریع</h3>
             <ul className="space-y-2 text-xs text-[#62666d]">
               <li>
-                <Link href="/" className="hover:text-[#ef394e] transition">
-                  صفحه اصلی فروشگاه
+                <Link href="/free" className="hover:text-[#ef394e] transition">
+                  دانلود طرح رایگان DXF
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/tools/calculator"
+                  className="hover:text-[#ef394e] transition"
+                >
+                  ماشین‌حساب وزن ورق و برش
                 </Link>
               </li>
               <li>
                 <Link href="/blog" className="hover:text-[#ef394e] transition">
-                  مقالات آموزشی و سئو برش لیزر
-                </Link>
-              </li>
-              <li>
-                <Link href="/panel" className="hover:text-[#ef394e] transition">
-                  ورود / پنل کاربری و دانلودها
+                  مقالات آموزشی برش لیزر
                 </Link>
               </li>
               <li>
@@ -109,29 +112,67 @@ export default function Footer() {
                   href="/panel?tab=new-request"
                   className="hover:text-[#ef394e] transition"
                 >
-                  ثبت سفارش طراحی اختصاصی
+                  سفارش طراحی اختصاصی
                 </Link>
               </li>
             </ul>
           </div>
 
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-[#0c0c0c]">پشتیبانی فروش</h3>
+            <h3 className="text-sm font-bold text-[#0c0c0c]">راهنما و قوانین</h3>
+            <ul className="space-y-2 text-xs text-[#62666d]">
+              <li>
+                <Link href="/guide" className="hover:text-[#ef394e] transition">
+                  راهنمای خرید و دانلود
+                </Link>
+              </li>
+              <li>
+                <Link href="/faq" className="hover:text-[#ef394e] transition">
+                  سوالات متداول
+                </Link>
+              </li>
+              <li>
+                <Link href="/about" className="hover:text-[#ef394e] transition">
+                  درباره tarhdxf
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="hover:text-[#ef394e] transition">
+                  قوانین و حریم خصوصی
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-[#ef394e] transition">
+                  تماس با ما
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="text-sm font-bold text-[#0c0c0c]">پشتیبانی و اعتماد</h3>
             <ul className="space-y-2.5 text-xs text-[#62666d]">
               <li className="flex items-center gap-2">
                 <Phone
-                  className="h-4 w-4"
+                  className="h-4 w-4 shrink-0"
                   style={{ color: siteConfig.primaryColor || "#ef394e" }}
                 />
                 <span dir="ltr">{siteConfig.supportPhone}</span>
               </li>
               <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-[#62666d]" />
-                <span className="font-[family-name:var(--font-mono)]">
+                <Mail className="h-4 w-4 shrink-0 text-[#62666d]" />
+                <span className="font-[family-name:var(--font-mono)] truncate">
                   {siteConfig.supportEmail}
                 </span>
               </li>
             </ul>
+            <div className="rounded-xl border border-dashed border-[#c0c2c5] bg-[#f9f9fa] p-3 text-center space-y-1">
+              <ShieldCheck className="mx-auto h-5 w-5 text-[#81858b]" />
+              <p className="text-[10px] font-bold text-[#424750]">
+                محل درج نماد اعتماد الکترونیکی (اینماد)
+              </p>
+              <p className="text-[10px] text-[#81858b]">در دست اخذ اینماد</p>
+            </div>
           </div>
         </div>
 

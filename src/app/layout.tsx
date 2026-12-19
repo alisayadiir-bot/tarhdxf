@@ -5,6 +5,7 @@ import { StoreProvider } from "@/lib/store";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
+import FloatingSupport from "@/components/FloatingSupport";
 
 const vazirmatn = Vazirmatn({
   subsets: ["arabic", "latin"],
@@ -120,6 +121,7 @@ export default function RootLayout({
           <main className="flex-1">{children}</main>
           <Footer />
           <CartDrawer />
+          <FloatingSupport />
         </StoreProvider>
       </body>
     </html>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { CATEGORIES } from "@/data/mockData";
-import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import {
   ShoppingCart,
   Search,
@@ -14,7 +13,7 @@ import {
   X,
   Sparkles,
   Download,
-  Tag,
+  Calculator,
 } from "lucide-react";
 
 export default function Header() {
@@ -135,21 +134,27 @@ export default function Header() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-3.5 shrink-0 whitespace-nowrap">
+          <div className="flex items-center gap-3 shrink-0 whitespace-nowrap">
+            <Link
+              href="/tools/calculator"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 font-semibold text-[#424750] hover:text-[#ef394e] transition"
+            >
+              <Calculator className="h-3.5 w-3.5" />
+              ماشین‌حساب برش
+            </Link>
             <Link
               href="/blog"
               className="shrink-0 whitespace-nowrap font-semibold text-[#424750] hover:text-[#ef394e] transition"
             >
-              مقالات آموزشی
+              مقالات
             </Link>
-            <button
-              type="button"
-              onClick={() => downloadSampleDxf("tarhdxf-test-sample.dxf", "mandala")}
-              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 font-semibold text-emerald-600 hover:text-emerald-700 cursor-pointer"
+            <Link
+              href="/free"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 font-semibold text-emerald-600 hover:text-emerald-700 transition"
             >
               <Download className="h-3.5 w-3.5" />
-              تست رایگان DXF
-            </button>
+              طرح رایگان
+            </Link>
             <Link
               href="/panel?tab=new-request"
               className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 font-semibold text-[#ef394e] hover:text-[#d91e36]"
@@ -188,6 +193,26 @@ export default function Header() {
             ))}
           </div>
 
+          <div className="grid grid-cols-2 gap-2 border-t border-[#f0f0f1] pt-3">
+            {[
+              { href: "/free", label: "طرح رایگان DXF" },
+              { href: "/tools/calculator", label: "ماشین‌حساب برش" },
+              { href: "/blog", label: "مقالات آموزشی" },
+              { href: "/guide", label: "راهنمای خرید" },
+              { href: "/faq", label: "سوالات متداول" },
+              { href: "/contact", label: "تماس با ما" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-xl border border-[#e0e0e2] bg-white px-3 py-2 text-xs font-semibold text-[#424750] hover:border-[#ef394e]/40 hover:text-[#ef394e]"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+
           <div className="flex gap-2 pt-1">
             <Link
               href="/panel?tab=new-request"
@@ -196,17 +221,14 @@ export default function Header() {
             >
               سفارش طراحی اختصاصی
             </Link>
-            <button
-              type="button"
-              onClick={() => {
-                downloadSampleDxf("tarhdxf-test-sample.dxf", "mandala");
-                setMobileOpen(false);
-              }}
+            <Link
+              href="/free"
+              onClick={() => setMobileOpen(false)}
               className="inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-50 px-3 py-2.5 text-xs font-bold text-emerald-700"
             >
-              <Tag className="h-3.5 w-3.5" />
-              تست رایگان
-            </button>
+              <Download className="h-3.5 w-3.5" />
+              طرح رایگان
+            </Link>
           </div>
         </div>
       )}
