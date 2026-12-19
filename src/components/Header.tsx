@@ -58,7 +58,7 @@ export default function Header() {
                 tarhdxf
               </span>
               <span className="hidden sm:block text-[10px] text-[#62666d]">
-                مارکت‌پلیس فایل‌های CNC و لیزر
+                مرجع فایل‌های CNC و لیزر
               </span>
             </div>
           </Link>
