@@ -33,6 +33,7 @@ export interface DxfProduct {
   featured?: boolean;
   cutReady: boolean;
   previewImage?: string;
+  dxfFileUrl?: string;
   catalogName?: string;
   tags?: string[];
   description: string;

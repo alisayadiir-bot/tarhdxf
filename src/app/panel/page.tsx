@@ -30,6 +30,7 @@ type PanelTab = "downloads" | "new-request" | "requests";
 function CustomerPanelInner() {
   const searchParams = useSearchParams();
   const {
+    products,
     orders,
     customRequests,
     submitCustomRequest,
@@ -362,18 +363,32 @@ function CustomerPanelInner() {
                           </div>
                         </div>
 
-                        {order.status === "paid" ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              downloadSampleDxf(`${item.productId}.dxf`, item.pattern)
-                            }
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-black hover:bg-emerald-400 transition cursor-pointer shrink-0"
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            دانلود DXF
-                          </button>
-                        ) : (
+                        {order.status === "paid" ? (() => {
+                          const realUrl = products.find((p) => p.id === item.productId)?.dxfFileUrl;
+                          return realUrl ? (
+                            <a
+                              href={realUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              download
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-black hover:bg-emerald-400 transition shrink-0"
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              دانلود فایل اصلی
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                downloadSampleDxf(`${item.productId}.dxf`, item.pattern)
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-black hover:bg-emerald-400 transition cursor-pointer shrink-0"
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              دانلود DXF
+                            </button>
+                          );
+                        })() : (
                           <span className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-400 shrink-0">
                             <Lock className="h-3.5 w-3.5" />
                             قفل (در انتظار تایید)

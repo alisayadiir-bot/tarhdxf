@@ -45,6 +45,7 @@ import {
 type AdminTab =
   | "orders"
   | "accounting"
+  | "customers"
   | "ads"
   | "sms"
   | "products"
@@ -89,6 +90,11 @@ export default function AdminPanelPage() {
   const [authErr, setAuthErr] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTab>("orders");
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
+  const [orderSearch, setOrderSearch] = useState("");
+  const [productSearch, setProductSearch] = useState("");
+  const [productCatFilter, setProductCatFilter] = useState("همه طرح‌ها");
+  const [newDxfFileUrl, setNewDxfFileUrl] = useState("");
+  const [syncing, setSyncing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   // New Product State
@@ -230,10 +236,60 @@ export default function AdminPanelPage() {
   const pendingOrdersCount = orders.filter(
     (o) => o.status === "pending_verification"
   ).length;
-  const filteredOrders =
-    orderFilter === "all"
-      ? orders
-      : orders.filter((o) => o.status === orderFilter);
+  const filteredOrders = orders.filter((o) => {
+    const matchStatus = orderFilter === "all" || o.status === orderFilter;
+    const q = orderSearch.trim().toLowerCase();
+    const matchQ =
+      !q ||
+      o.id.toLowerCase().includes(q) ||
+      o.customerName.toLowerCase().includes(q) ||
+      o.customerPhone.toLowerCase().includes(q) ||
+      (o.trackingCode && o.trackingCode.toLowerCase().includes(q));
+    return matchStatus && matchQ;
+  });
+
+  const filteredProducts = products.filter((p) => {
+    const matchCat =
+      productCatFilter === "همه طرح‌ها" || p.category === productCatFilter;
+    const q = productSearch.trim().toLowerCase();
+    const matchQ =
+      !q ||
+      p.title.toLowerCase().includes(q) ||
+      p.id.toLowerCase().includes(q) ||
+      p.category.toLowerCase().includes(q) ||
+      (p.catalogName && p.catalogName.toLowerCase().includes(q));
+    return matchCat && matchQ;
+  });
+
+  const customerMap = new Map<
+    string,
+    { name: string; phone: string; registered: boolean; ordersCount: number; totalSpent: number }
+  >();
+  for (const u of users) {
+    customerMap.set(u.phone, {
+      name: u.name,
+      phone: u.phone,
+      registered: true,
+      ordersCount: 0,
+      totalSpent: 0,
+    });
+  }
+  for (const o of orders) {
+    const key = o.customerPhone || o.customerName;
+    const existing = customerMap.get(key) || {
+      name: o.customerName,
+      phone: o.customerPhone,
+      registered: false,
+      ordersCount: 0,
+      totalSpent: 0,
+    };
+    existing.ordersCount += 1;
+    if (o.status === "paid") existing.totalSpent += o.total;
+    customerMap.set(key, existing);
+  }
+  const customerList = Array.from(customerMap.values()).sort(
+    (a, b) => b.totalSpent - a.totalSpent
+  );
 
   const handleAddProduct = (e: React.FormEvent) => {
     e.preventDefault();
@@ -244,6 +300,7 @@ export default function AdminPanelPage() {
       category: newCategory,
       catalogName: newCatalogName.trim() || newCategory,
       previewImage: newPreviewImage.trim() || undefined,
+      dxfFileUrl: newDxfFileUrl.trim() || undefined,
       price: Number(newPrice) || 150000,
       dimensions: newDimensions,
       recommendedThickness: newThickness,
@@ -255,6 +312,7 @@ export default function AdminPanelPage() {
       description: "طرح آماده برش با خطوط کاملاً بسته و بهینه‌شده برای دستگاه‌های کارگاهی.",
     });
     setNewTitle("");
+    setNewDxfFileUrl("");
     notify("محصول جدید با موفقیت به فروشگاه اضافه شد.");
   };
 
@@ -277,7 +335,21 @@ export default function AdminPanelPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            disabled={syncing}
+            onClick={async () => {
+              setSyncing(true);
+              const res = await syncWithSupabase();
+              setSyncing(false);
+              notify(res.message);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
+            {syncing ? "در حال همگام‌سازی..." : "همگام‌سازی دیتابیس"}
+          </button>
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-amber-300 hover:bg-white/10"
@@ -347,6 +419,7 @@ export default function AdminPanelPage() {
             icon: ShoppingBag,
           },
           { id: "accounting", label: "حسابداری و سود", icon: Calculator },
+          { id: "customers", label: `مشتریان (${customerList.length})`, icon: Users },
           { id: "sms", label: "پیامک بانکی (آزادسازی خودکار)", icon: MessageSquareCode },
           { id: "ads", label: `تبلیغات (${ads.filter((a) => a.enabled).length})`, icon: Megaphone },
           { id: "products", label: "محصولات", icon: Package },
@@ -379,26 +452,35 @@ export default function AdminPanelPage() {
       {/* TAB 1: ORDERS & CARD-TO-CARD VERIFICATION */}
       {activeTab === "orders" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            {[
-              { id: "all", label: "همه سفارش‌ها" },
-              { id: "pending_verification", label: "در انتظار تایید" },
-              { id: "paid", label: "تاییدشده" },
-              { id: "rejected", label: "ردشده" },
-            ].map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setOrderFilter(f.id as "all" | OrderStatus)}
-                className={`rounded-lg px-3 py-1.5 font-semibold cursor-pointer ${
-                  orderFilter === f.id
-                    ? "bg-cyan-400 text-black"
-                    : "border border-white/10 bg-white/5 text-gray-300"
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { id: "all", label: "همه سفارش‌ها" },
+                { id: "pending_verification", label: "در انتظار تایید" },
+                { id: "paid", label: "تاییدشده" },
+                { id: "rejected", label: "ردشده" },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setOrderFilter(f.id as "all" | OrderStatus)}
+                  className={`rounded-lg px-3 py-1.5 font-semibold cursor-pointer ${
+                    orderFilter === f.id
+                      ? "bg-cyan-400 text-black"
+                      : "border border-white/10 bg-white/5 text-gray-300"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <input
+              type="text"
+              value={orderSearch}
+              onChange={(e) => setOrderSearch(e.target.value)}
+              placeholder="جستجوی کد سفارش، نام، موبایل یا پیگیری..."
+              className="w-full sm:w-64 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-cyan-400 focus:outline-none"
+            />
           </div>
 
           <div className="space-y-3">
@@ -562,6 +644,14 @@ export default function AdminPanelPage() {
               className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
               dir="ltr"
             />
+            <input
+              type="text"
+              value={newDxfFileUrl}
+              onChange={(e) => setNewDxfFileUrl(e.target.value)}
+              placeholder="لینک دانلود فایل اصلی DXF (اختیاری)"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+              dir="ltr"
+            />
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={newMachine}
@@ -593,58 +683,155 @@ export default function AdminPanelPage() {
             </button>
           </form>
 
-          <div className="lg:col-span-8 space-y-2.5">
-            {products.map((p) => (
+          <div className="lg:col-span-8 space-y-3">
+            {/* Search & Category Filter for Products */}
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={productSearch}
+                onChange={(e) => setProductSearch(e.target.value)}
+                placeholder={`جستجو در میان ${products.length} محصول...`}
+                className="flex-1 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs text-white placeholder:text-gray-500 focus:border-amber-500/50 focus:outline-none"
+              />
+              <select
+                value={productCatFilter}
+                onChange={(e) => setProductCatFilter(e.target.value)}
+                className="rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-[11px] text-gray-400">
+              نمایش {filteredProducts.length.toLocaleString("fa-IR")} از{" "}
+              {products.length.toLocaleString("fa-IR")} محصول
+            </p>
+
+            {filteredProducts.map((p) => (
               <div
                 key={p.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0b0e15] p-3.5"
+                className="rounded-2xl border border-white/10 bg-[#0b0e15] p-3.5 space-y-2.5"
               >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  {p.previewImage && (
-                    <img
-                      src={p.previewImage}
-                      alt={p.title}
-                      className="h-12 w-14 rounded-lg object-cover border border-white/10 shrink-0"
-                    />
-                  )}
-                  <div className="min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    {p.previewImage && (
+                      <img
+                        src={p.previewImage}
+                        alt={p.title}
+                        className="h-12 w-14 rounded-lg object-cover border border-white/10 shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <input
+                        type="text"
+                        value={p.title}
+                        onChange={(e) =>
+                          updateProduct(p.id, { title: e.target.value })
+                        }
+                        className="w-full bg-transparent text-sm font-bold text-white focus:outline-none focus:underline"
+                      />
+                      <p className="text-[11px] text-gray-400">
+                        {p.category} • کد: {p.id} • {p.downloads} دانلود
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
                     <input
-                      type="text"
-                      value={p.title}
+                      type="number"
+                      value={p.price}
                       onChange={(e) =>
-                        updateProduct(p.id, { title: e.target.value })
+                        updateProduct(p.id, { price: Number(e.target.value) || 0 })
                       }
-                      className="w-full bg-transparent text-sm font-bold text-white focus:outline-none focus:underline"
+                      className="w-28 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-amber-300 tabular-nums"
                     />
-                    <p className="text-[11px] text-gray-400">
-                      {p.category} • {p.downloads} دانلود
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(`آیا از حذف «${p.title}» مطمئن هستید؟`)) {
+                          deleteProduct(p.id);
+                          notify("محصول حذف شد.");
+                        }
+                      }}
+                      className="rounded-lg p-2 text-gray-400 hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer"
+                      title="حذف محصول"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    value={p.price}
-                    onChange={(e) =>
-                      updateProduct(p.id, { price: Number(e.target.value) || 0 })
-                    }
-                    className="w-28 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-amber-300 tabular-nums"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      deleteProduct(p.id);
-                      notify("محصول حذف شد.");
-                    }}
-                    className="rounded-lg p-2 text-gray-400 hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer"
-                    title="حذف محصول"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={p.dxfFileUrl || ""}
+                  onChange={(e) =>
+                    updateProduct(p.id, { dxfFileUrl: e.target.value })
+                  }
+                  placeholder="لینک دانلود فایل اصلی DXF (مثلاً از Supabase Storage)..."
+                  className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-1.5 text-[11px] text-cyan-200 placeholder:text-gray-600 focus:border-cyan-400 focus:outline-none"
+                />
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB: CUSTOMERS */}
+      {activeTab === "customers" && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-white/10 bg-[#0b0e15] overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-xs">
+                <thead className="border-b border-white/10 bg-white/[0.03] text-gray-400">
+                  <tr>
+                    <th className="px-4 py-3 font-bold">نام مشتری / کارگاه</th>
+                    <th className="px-4 py-3 font-bold">شماره تماس</th>
+                    <th className="px-4 py-3 font-bold">وضعیت حساب</th>
+                    <th className="px-4 py-3 font-bold">تعداد سفارش</th>
+                    <th className="px-4 py-3 font-bold">جمع خرید تاییدشده</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {customerList.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-gray-400">
+                        هنوز مشتری یا خریداری ثبت نشده است.
+                      </td>
+                    </tr>
+                  ) : (
+                    customerList.map((c) => (
+                      <tr key={c.phone || c.name} className="hover:bg-white/[0.02]">
+                        <td className="px-4 py-3 font-bold text-white">{c.name}</td>
+                        <td className="px-4 py-3 font-[family-name:var(--font-mono)] text-cyan-300" dir="ltr">
+                          {c.phone}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                              c.registered
+                                ? "bg-emerald-500/20 text-emerald-300"
+                                : "bg-white/10 text-gray-300"
+                            }`}
+                          >
+                            {c.registered ? "عضو ثبت‌نام‌شده" : "خریدار مهمان"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 tabular-nums text-gray-200">
+                          {c.ordersCount.toLocaleString("fa-IR")}
+                        </td>
+                        <td className="px-4 py-3 font-bold text-amber-300 tabular-nums">
+                          {formatToman(c.totalSpent)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

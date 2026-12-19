@@ -83,7 +83,20 @@ interface StoreContextValue {
   ) => void;
   updateProduct: (
     productId: string,
-    patch: Partial<Pick<DxfProduct, "title" | "price" | "category" | "dimensions" | "recommendedThickness">>
+    patch: Partial<
+      Pick<
+        DxfProduct,
+        | "title"
+        | "price"
+        | "originalPrice"
+        | "category"
+        | "catalogName"
+        | "dimensions"
+        | "recommendedThickness"
+        | "previewImage"
+        | "dxfFileUrl"
+      >
+    >
   ) => void;
   deleteProduct: (productId: string) => void;
   updateProductPrice: (productId: string, price: number) => void;
@@ -362,7 +375,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     patch: Partial<
       Pick<
         DxfProduct,
-        "title" | "price" | "category" | "dimensions" | "recommendedThickness"
+        | "title"
+        | "price"
+        | "originalPrice"
+        | "category"
+        | "catalogName"
+        | "dimensions"
+        | "recommendedThickness"
+        | "previewImage"
+        | "dxfFileUrl"
       >
     >
   ) => {
