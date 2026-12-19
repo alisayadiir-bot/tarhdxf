@@ -35,15 +35,18 @@ async function supabaseFetch<T>(
   options: RequestInit = {}
 ): Promise<{ ok: boolean; data?: T; error?: string }> {
   try {
+    const headers: Record<string, string> = {
+      apikey: cfg.anonKey,
+      "Content-Type": "application/json",
+      Prefer: "resolution=merge-duplicates,return=representation",
+      ...(options.headers as Record<string, string> | undefined),
+    };
+    if (cfg.anonKey.startsWith("eyJ")) {
+      headers.Authorization = `Bearer ${cfg.anonKey}`;
+    }
     const res = await fetch(`${cfg.url}/rest/v1/${path}`, {
       ...options,
-      headers: {
-        apikey: cfg.anonKey,
-        Authorization: `Bearer ${cfg.anonKey}`,
-        "Content-Type": "application/json",
-        Prefer: "resolution=merge-duplicates,return=representation",
-        ...(options.headers || {}),
-      },
+      headers,
     });
     if (!res.ok) {
       const txt = await res.text();

@@ -722,8 +722,8 @@ export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
   snappPayMerchantId: "",
   digipayEnabled: true,
   digipayMerchantId: "",
-  supabaseUrl: "",
-  supabaseAnonKey: "",
+  supabaseUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co",
+  supabaseAnonKey: "sb_publishable_T6F0sZFzjpl_FqF1V0AMaA_qJmINNYs",
   smsWebhookSecret: "tarh-sms-2026-secret",
 };
 
