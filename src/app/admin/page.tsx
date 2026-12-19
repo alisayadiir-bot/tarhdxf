@@ -236,9 +236,6 @@ export default function AdminPanelPage() {
               placeholder="رمز عبور را وارد کنید..."
               className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white focus:border-amber-500/50 focus:outline-none"
             />
-            <p className="mt-2 text-[11px] text-gray-500">
-              رمز پیش‌فرض برای تست: <span className="font-[family-name:var(--font-mono)] text-amber-300">tarh1405</span>
-            </p>
           </div>
 
           {authErr && <p className="text-xs text-rose-400">{authErr}</p>}
