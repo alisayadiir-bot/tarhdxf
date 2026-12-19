@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { DxfProduct } from "@/types";
 import { formatToman, useStore } from "@/lib/store";
 import DxfSvgThumb from "./DxfSvgThumb";
@@ -193,17 +194,26 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  addToCart(product, license);
-                  onClose();
-                }}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#ef394e] px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-[#d91e36] transition cursor-pointer"
-              >
-                <ShoppingCart className="h-4 w-4" />
-                افزودن به سبد خرید
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/product/${product.slug}`}
+                  onClick={onClose}
+                  className="rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-4 py-3 text-xs font-bold text-[#0c0c0c] hover:bg-[#e0e0e2] transition"
+                >
+                  صفحه کامل محصول
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    addToCart(product, license);
+                    onClose();
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#ef394e] px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-[#d91e36] transition cursor-pointer"
+                >
+                  <ShoppingCart className="h-4 w-4" />
+                  افزودن به سبد خرید
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { CATEGORIES } from "@/data/mockData";
 import { normalizeDigits } from "@/lib/smsParser";
 import {
@@ -276,14 +277,22 @@ export default function AdminPanelPage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={logoutAdmin}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-gray-300 hover:text-white cursor-pointer self-start sm:self-auto"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          خروج مدیر
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-amber-300 hover:bg-white/10"
+          >
+            مشاهده فروشگاه
+          </Link>
+          <button
+            type="button"
+            onClick={logoutAdmin}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-gray-300 hover:text-white cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            خروج مدیر
+          </button>
+        </div>
       </div>
 
       {/* KPI Cards */}
