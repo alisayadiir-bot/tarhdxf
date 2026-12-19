@@ -1710,7 +1710,7 @@ export const INITIAL_ADS: AdBanner[] = [
     title: "فروش ویژه سورس فایبر و نازل برش لیزر Raytools",
     subtitle: "ارسال فوری به سراسر کشور + گارانتی ۱۲ ماهه تعویض قطعات مصرفی کارگاه‌ها",
     ctaText: "مشاهده پیشنهاد",
-    linkUrl: "/panel?tab=new-request",
+    linkUrl: "/contact",
     imageUrl: "",
     gradient: "from-[#0f172a] via-[#1e293b] to-[#334155]",
     clicks: 42,
