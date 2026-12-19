@@ -66,6 +66,7 @@ function HomePageInner() {
   const [sortBy, setSortBy] = useState<"popular" | "newest" | "price-asc" | "price-desc">("popular");
   const [searchQuery, setSearchQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [previewProduct, setPreviewProduct] = useState<DxfProduct | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
   const [heroSlide, setHeroSlide] = useState(0);
@@ -460,169 +461,44 @@ function HomePageInner() {
       {/* MID-CATALOG AD SLOT */}
       <AdBannerSlot position="mid-catalog" />
 
-      {/* 4. WOOCOMMERCE / DIGIKALA SHOP ARCHIVE (SIDEBAR + GRID) */}
-      <section id="catalog" className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-        {/* Right Sidebar Filters (3 cols) */}
-        <aside className="lg:col-span-3 rounded-2xl border border-[#e0e0e2] bg-white p-5 space-y-5 shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#f0f0f1] pb-3">
-            <span className="flex items-center gap-1.5 text-sm font-extrabold text-[#0c0c0c]">
-              <SlidersHorizontal className="h-4 w-4 text-[#ef394e]" />
-              فیلترهای فروشگاه
-            </span>
+      {/* 4. WOOCOMMERCE / DIGIKALA SHOP ARCHIVE (COLLAPSIBLE FILTER BAR + FULL-WIDTH GRID) */}
+      <section id="catalog" className="space-y-4">
+        {/* Compact Toolbar: Filter Icon Button + Sort + Count */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e0e0e2] bg-white px-4 py-3 shadow-sm">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              aria-expanded={filtersOpen}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
+                filtersOpen || hasActiveFilters
+                  ? "border-[#ef394e] bg-[#ef394e] text-white shadow-sm"
+                  : "border-[#e0e0e2] bg-[#f5f5f7] text-[#0c0c0c] hover:border-[#ef394e]/50 hover:text-[#ef394e]"
+              }`}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              <span>فیلترها و دسته‌بندی</span>
+              {hasActiveFilters && (
+                <span className="rounded-md bg-white/25 px-1.5 py-0.5 text-[10px] font-black">
+                  فعال
+                </span>
+              )}
+            </button>
+
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="text-[11px] font-bold text-[#ef394e] cursor-pointer"
+                className="text-[11px] font-bold text-[#ef394e] hover:underline cursor-pointer"
               >
                 حذف فیلترها
               </button>
             )}
-          </div>
 
-          {/* Search inside catalog */}
-          <div className="relative">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#81858b]" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="جستجو در کاتالوگ..."
-              className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] pr-9 pl-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus:outline-none"
-            />
-          </div>
+            <span className="hidden sm:block h-5 w-px bg-[#e0e0e2]" />
 
-          {/* Categories with Persian product counts */}
-          <div className="space-y-2">
-            <p className="text-xs font-bold text-[#0c0c0c]">دسته‌بندی محصولات</p>
-            <div className="space-y-1">
-              {CATEGORIES.map((cat) => {
-                const count = categoryCounts[cat] ?? 0;
-                const active = selectedCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer ${
-                      active
-                        ? "bg-[#ef394e]/10 font-bold text-[#ef394e]"
-                        : "text-[#424750] hover:bg-[#f5f5f7]"
-                    }`}
-                  >
-                    <span>{cat}</span>
-                    <span
-                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                        active
-                          ? "bg-[#ef394e]/15 text-[#ef394e]"
-                          : "bg-[#f0f0f1] text-[#62666d]"
-                      }`}
-                    >
-                      {count.toLocaleString("fa-IR")}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Format Filter */}
-          <div className="space-y-2 border-t border-[#f0f0f1] pt-4">
-            <p className="text-xs font-bold text-[#0c0c0c]">فرمت فایل</p>
-            <div className="flex flex-wrap gap-1.5">
-              {(["همه", "DXF", "DWG", "CDR", "SVG"] as const).map((fmt) => (
-                <button
-                  key={fmt}
-                  type="button"
-                  onClick={() => setSelectedFormat(fmt)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
-                    fmt !== "همه" ? "font-[family-name:var(--font-mono)]" : ""
-                  } ${
-                    selectedFormat === fmt
-                      ? "border-[#ef394e] bg-[#ef394e] text-white"
-                      : "border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] hover:border-[#ef394e]/40"
-                  }`}
-                >
-                  {fmt}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Price Range Filter */}
-          <div className="space-y-2 border-t border-[#f0f0f1] pt-4">
-            <p className="text-xs font-bold text-[#0c0c0c]">محدوده قیمت</p>
-            <div className="space-y-1">
-              {[
-                { id: "همه", label: "همه قیمت‌ها" },
-                { id: "under150", label: "زیر ۱۵۰ هزار تومان" },
-                { id: "150to300", label: "۱۵۰ تا ۳۰۰ هزار تومان" },
-                { id: "over300", label: "بالای ۳۰۰ هزار تومان" },
-              ].map((pr) => (
-                <button
-                  key={pr.id}
-                  type="button"
-                  onClick={() =>
-                    setPriceRange(
-                      pr.id as "همه" | "under150" | "150to300" | "over300"
-                    )
-                  }
-                  className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                    priceRange === pr.id
-                      ? "bg-[#ef394e]/10 font-bold text-[#ef394e]"
-                      : "text-[#424750] hover:bg-[#f5f5f7]"
-                  }`}
-                >
-                  <span>{pr.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Machine Filter */}
-          <div className="space-y-2 border-t border-[#f0f0f1] pt-4">
-            <p className="text-xs font-bold text-[#0c0c0c]">نوع دستگاه برش</p>
-            <div className="flex flex-wrap gap-1.5">
-              {(["همه", "لیزر فایبر", "لیزر CO2", "CNC روتر", "پلاسما"] as const).map(
-                (m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setSelectedMachine(m)}
-                    className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
-                      selectedMachine === m
-                        ? "border-[#ef394e] bg-[#ef394e] text-white"
-                        : "border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] hover:border-[#ef394e]/40"
-                    }`}
-                  >
-                    {m}
-                  </button>
-                )
-              )}
-            </div>
-          </div>
-
-          {/* Discounted Toggle */}
-          <label className="flex items-center justify-between border-t border-[#f0f0f1] pt-4 cursor-pointer">
-            <span className="flex items-center gap-1.5 text-xs font-bold text-[#0c0c0c]">
-              <Percent className="h-4 w-4 text-[#ef394e]" />
-              فقط طرح‌های تخفیف‌دار
-            </span>
-            <input
-              type="checkbox"
-              checked={onlyDiscounted}
-              onChange={(e) => setOnlyDiscounted(e.target.checked)}
-              className="h-4 w-4 accent-[#ef394e] cursor-pointer"
-            />
-          </label>
-        </aside>
-
-        {/* Left Main Product Area (9 cols) */}
-        <div className="lg:col-span-9 space-y-4">
-          {/* Sort Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e0e0e2] bg-white px-4 py-3 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-bold text-[#0c0c0c]">مرتب‌سازی:</span>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="font-bold text-[#0c0c0c] hidden sm:inline">مرتب‌سازی:</span>
               {[
                 { id: "popular", label: "پرفروش‌ترین" },
                 { id: "newest", label: "جدیدترین" },
@@ -637,7 +513,7 @@ function HomePageInner() {
                       s.id as "popular" | "newest" | "price-asc" | "price-desc"
                     )
                   }
-                  className={`rounded-lg px-3 py-1.5 font-semibold transition cursor-pointer ${
+                  className={`rounded-lg px-2.5 py-1.5 font-semibold transition cursor-pointer ${
                     sortBy === s.id
                       ? "bg-[#ef394e]/10 text-[#ef394e]"
                       : "text-[#62666d] hover:text-[#0c0c0c]"
@@ -647,10 +523,170 @@ function HomePageInner() {
                 </button>
               ))}
             </div>
-            <span className="text-xs text-[#81858b] tabular-nums">
-              {filteredProducts.length.toLocaleString("fa-IR")} طرح آماده
-            </span>
           </div>
+
+          <span className="text-xs text-[#81858b] tabular-nums">
+            {filteredProducts.length.toLocaleString("fa-IR")} طرح آماده
+          </span>
+        </div>
+
+        {/* Collapsible Filter Panel (only shown when user clicks the Filter icon) */}
+        {filtersOpen && (
+          <div className="rounded-2xl border border-[#e0e0e2] bg-white p-5 shadow-md space-y-5">
+            {/* Search inside catalog */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f0f0f1] pb-4">
+              <div className="relative flex-1 max-w-md">
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#81858b]" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="جستجو در کاتالوگ..."
+                  className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] pr-9 pl-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus:outline-none"
+                />
+              </div>
+
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={onlyDiscounted}
+                  onChange={(e) => setOnlyDiscounted(e.target.checked)}
+                  className="h-4 w-4 accent-[#ef394e] cursor-pointer"
+                />
+                <span className="flex items-center gap-1 text-xs font-bold text-[#0c0c0c]">
+                  <Percent className="h-3.5 w-3.5 text-[#ef394e]" />
+                  فقط طرح‌های تخفیف‌دار
+                </span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+              {/* Categories with Persian product counts */}
+              <div className="space-y-2 lg:col-span-2">
+                <p className="text-xs font-bold text-[#0c0c0c]">دسته‌بندی محصولات</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {CATEGORIES.map((cat) => {
+                    const count = categoryCounts[cat] ?? 0;
+                    const active = selectedCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setSelectedCategory(cat)}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                          active
+                            ? "border-[#ef394e] bg-[#ef394e]/10 font-bold text-[#ef394e]"
+                            : "border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] hover:border-[#ef394e]/40"
+                        }`}
+                      >
+                        <span>{cat}</span>
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                            active
+                              ? "bg-[#ef394e]/15 text-[#ef394e]"
+                              : "bg-white text-[#62666d]"
+                          }`}
+                        >
+                          {count.toLocaleString("fa-IR")}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Format & Machine Filters */}
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-[#0c0c0c]">فرمت فایل</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["همه", "DXF", "DWG", "CDR", "SVG"] as const).map((fmt) => (
+                      <button
+                        key={fmt}
+                        type="button"
+                        onClick={() => setSelectedFormat(fmt)}
+                        className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                          fmt !== "همه" ? "font-[family-name:var(--font-mono)]" : ""
+                        } ${
+                          selectedFormat === fmt
+                            ? "border-[#ef394e] bg-[#ef394e] text-white"
+                            : "border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] hover:border-[#ef394e]/40"
+                        }`}
+                      >
+                        {fmt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-[#0c0c0c]">نوع دستگاه برش</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["همه", "لیزر فایبر", "لیزر CO2", "CNC روتر", "پلاسما"] as const).map(
+                      (m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setSelectedMachine(m)}
+                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                            selectedMachine === m
+                              ? "border-[#ef394e] bg-[#ef394e] text-white"
+                              : "border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] hover:border-[#ef394e]/40"
+                          }`}
+                        >
+                          {m}
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Price Range Filter */}
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-[#0c0c0c]">محدوده قیمت</p>
+                <div className="space-y-1">
+                  {[
+                    { id: "همه", label: "همه قیمت‌ها" },
+                    { id: "under150", label: "زیر ۱۵۰ هزار تومان" },
+                    { id: "150to300", label: "۱۵۰ تا ۳۰۰ هزار تومان" },
+                    { id: "over300", label: "بالای ۳۰۰ هزار تومان" },
+                  ].map((pr) => (
+                    <button
+                      key={pr.id}
+                      type="button"
+                      onClick={() =>
+                        setPriceRange(
+                          pr.id as "همه" | "under150" | "150to300" | "over300"
+                        )
+                      }
+                      className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                        priceRange === pr.id
+                          ? "bg-[#ef394e]/10 font-bold text-[#ef394e]"
+                          : "text-[#424750] hover:bg-[#f5f5f7]"
+                      }`}
+                    >
+                      <span>{pr.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end border-t border-[#f0f0f1] pt-3">
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                className="rounded-xl bg-[#ef394e] px-5 py-2 text-xs font-bold text-white hover:bg-[#d91e36] transition cursor-pointer"
+              >
+                مشاهده {filteredProducts.length.toLocaleString("fa-IR")} طرح
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Full-Width Product Area */}
+        <div className="space-y-4">
 
           {/* Product Grid */}
           {filteredProducts.length === 0 ? (
@@ -677,7 +713,7 @@ function HomePageInner() {
             </div>
           ) : (
             <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {visibleProducts.map((product) => {
                 const isWishlisted = wishlistIds.includes(product.id);
                 const discountPct =
