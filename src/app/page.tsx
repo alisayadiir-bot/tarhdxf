@@ -212,10 +212,9 @@ function HomePageInner() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-8">
-      {/* 1. DIGIKALA-STYLE HERO BENTO GRID */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Main Hero Slider (8 cols) */}
-        <div className="lg:col-span-8 relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#1e2235] via-[#282c42] to-[#171926] text-white shadow-sm">
+      {/* 1. FULL-WIDTH HERO SLIDER */}
+      <section>
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#1e2235] via-[#282c42] to-[#171926] text-white shadow-sm">
           {activeSlide && (
             <div className="grid grid-cols-1 sm:grid-cols-12 items-center min-h-[290px] sm:min-h-[340px]">
               <div className="sm:col-span-7 p-6 sm:p-8 space-y-4">
@@ -276,53 +275,6 @@ function HomePageInner() {
               </div>
             </div>
           )}
-        </div>
-
-        {/* 2 Side Promo Cards (4 cols) */}
-        <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
-          <div className="flex flex-col justify-between rounded-2xl border border-[#e0e0e2] bg-white p-5 shadow-sm">
-            <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                تست کیفیت رایگان
-              </span>
-              <h2 className="text-base font-extrabold text-[#0c0c0c]">
-                فایل نمونه DXF را رایگان تست کنید
-              </h2>
-              <p className="text-xs text-[#62666d] leading-6">
-                قبل از خرید، تمیزی خطوط را در AutoCAD و LightBurn امتحان کنید.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => downloadSampleDxf("tarhdxf-test-sample.dxf", "mandala")}
-              className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer"
-            >
-              <Download className="h-4 w-4" />
-              دانلود رایگان فایل تست
-            </button>
-          </div>
-
-          <div className="flex flex-col justify-between rounded-2xl border border-[#e0e0e2] bg-gradient-to-l from-[#fff5f6] to-white p-5 shadow-sm">
-            <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#ef394e]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#ef394e]">
-                <PenTool className="h-3.5 w-3.5" />
-                سرویس اختصاصی کارگاه‌ها
-              </span>
-              <h2 className="text-base font-extrabold text-[#0c0c0c]">
-                طراحی اختصاصی بر اساس ابعاد شما
-              </h2>
-              <p className="text-xs text-[#62666d] leading-6">
-                عکس یا نقشه درب و نرده دلخواهتان را بفرستید تا فایل DXF آماده کنیم.
-              </p>
-            </div>
-            <Link
-              href="/panel?tab=new-request"
-              className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#ef394e] py-2.5 text-xs font-bold text-[#ef394e] hover:bg-[#ef394e] hover:text-white transition"
-            >
-              ثبت سفارش طراحی اختصاصی
-            </Link>
-          </div>
         </div>
       </section>
 
