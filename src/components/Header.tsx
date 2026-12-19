@@ -1,10 +1,11 @@
 ﻿"use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useStore } from "@/lib/store";
+import { usePathname, useRouter } from "next/navigation";
+import { formatToman, useStore } from "@/lib/store";
 import { CATEGORIES } from "@/data/mockData";
+import DxfSvgThumb from "@/components/DxfSvgThumb";
 import {
   ShoppingCart,
   Search,
@@ -14,18 +15,66 @@ import {
   Sparkles,
   Download,
   Calculator,
+  ArrowLeft,
 } from "lucide-react";
 
 export default function Header() {
   const router = useRouter();
-  const { cart, setIsCartOpen, currentUser, siteConfig } = useStore();
+  const pathname = usePathname();
+  const { products, cart, setIsCartOpen, currentUser, siteConfig } = useStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [headerQuery, setHeaderQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchContainerRef = useRef<HTMLFormElement>(null);
+
+  const liveResults = useMemo(() => {
+    const q = headerQuery.trim().toLowerCase();
+    if (!q) return [];
+    return products
+      .filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          (p.catalogName && p.catalogName.toLowerCase().includes(q)) ||
+          (p.tags && p.tags.some((t) => t.toLowerCase().includes(q)))
+      )
+      .slice(0, 5);
+  }, [products, headerQuery]);
+
+  // Close search dropdown on route navigation
+  useEffect(() => {
+    setSearchOpen(false);
+    setMobileOpen(false);
+  }, [pathname]);
+
+  // Close search dropdown on Escape or outside click
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSearchOpen(false);
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setSearchOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onMouseDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onMouseDown);
+    };
+  }, [searchOpen]);
 
   const handleHeaderSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const q = headerQuery.trim();
     router.push(q ? `/?q=${encodeURIComponent(q)}#catalog` : "/#catalog");
+    setSearchOpen(false);
     setMobileOpen(false);
   };
 
@@ -62,19 +111,110 @@ export default function Header() {
             </div>
           </Link>
 
-          {/* Wide Digikala Search Box */}
+          {/* Wide Digikala Search Box + Live Dropdown */}
           <form
+            ref={searchContainerRef}
             onSubmit={handleHeaderSearch}
             className="hidden md:flex flex-1 max-w-xl relative"
           >
-            <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#81858b]" />
+            <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#81858b] pointer-events-none" />
             <input
               type="text"
               value={headerQuery}
-              onChange={(e) => setHeaderQuery(e.target.value)}
+              onFocus={() => {
+                if (headerQuery.trim()) setSearchOpen(true);
+              }}
+              onChange={(e) => {
+                const val = e.target.value;
+                setHeaderQuery(val);
+                setSearchOpen(Boolean(val.trim()));
+              }}
               placeholder="جستجو در میان طرح‌های آماده DXF (درب، نرده، ماندالا، آتشکده...)"
-              className="w-full rounded-xl bg-[#f0f0f1] pr-10 pl-4 py-2.5 text-xs text-[#0c0c0c] placeholder:text-[#81858b] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ef394e]/30 transition"
+              aria-label="جستجوی طرح‌های DXF"
+              className="w-full rounded-xl bg-[#f0f0f1] pr-10 pl-9 py-2.5 text-xs text-[#0c0c0c] placeholder:text-[#81858b] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ef394e]/30 transition"
             />
+            {headerQuery && (
+              <button
+                type="button"
+                aria-label="پاک کردن جستجو"
+                onClick={() => {
+                  setHeaderQuery("");
+                  setSearchOpen(false);
+                }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#81858b] hover:text-[#0c0c0c] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+
+            {searchOpen && headerQuery.trim() && (
+              <div
+                role="listbox"
+                aria-label="نتایج سریع جستجو"
+                className="absolute top-full right-0 left-0 mt-2 z-50 overflow-hidden rounded-2xl border border-[#e0e0e2] bg-white shadow-2xl"
+              >
+                {liveResults.length === 0 ? (
+                  <div className="px-4 py-6 text-center space-y-2">
+                    <p className="text-xs font-bold text-[#424750]">
+                      طرحی برای «{headerQuery.trim()}» پیدا نشد.
+                    </p>
+                    <Link
+                      href={`/?q=${encodeURIComponent(headerQuery.trim())}#catalog`}
+                      onClick={() => setSearchOpen(false)}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#ef394e] hover:underline"
+                    >
+                      جستجو در کل فروشگاه
+                      <ArrowLeft className="h-3 w-3" />
+                    </Link>
+                  </div>
+                ) : (
+                  <>
+                    <div className="divide-y divide-[#f0f0f1]">
+                      {liveResults.map((item) => (
+                        <Link
+                          key={item.id}
+                          href={`/product/${item.slug}`}
+                          onClick={() => setSearchOpen(false)}
+                          className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-[#f5f5f7] transition"
+                        >
+                          <div className="h-11 w-14 shrink-0 overflow-hidden rounded-lg border border-[#e0e0e2] bg-[#f5f5f7]">
+                            {item.previewImage ? (
+                              <img
+                                src={item.previewImage}
+                                alt={item.title}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <DxfSvgThumb pattern={item.pattern} />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-[#0c0c0c] truncate">
+                              {item.title}
+                            </p>
+                            <p className="text-[11px] text-[#62666d] truncate">
+                              {item.category}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-xs font-black text-[#ef394e] tabular-nums">
+                            {formatToman(item.price)}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+
+                    <Link
+                      href={`/?q=${encodeURIComponent(headerQuery.trim())}#catalog`}
+                      onClick={() => setSearchOpen(false)}
+                      className="flex items-center justify-center gap-1.5 border-t border-[#e0e0e2] bg-[#f5f5f7] px-4 py-2.5 text-xs font-bold text-[#ef394e] hover:bg-[#ef394e] hover:text-white transition"
+                    >
+                      مشاهده همه نتایج برای «{headerQuery.trim()}»
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                    </Link>
+                  </>
+                )}
+              </div>
+            )}
           </form>
         </div>
 

@@ -52,6 +52,9 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`پیش‌نمایش ${product.title}`}
         className="relative w-full max-w-4xl rounded-3xl border border-[#e0e0e2] bg-white p-4 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto text-[#0c0c0c]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -70,7 +73,7 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="بستن پیش‌نمایش"
+            aria-label="بستن"
             className="rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] p-2 text-[#424750] hover:bg-[#e0e0e2] transition cursor-pointer"
           >
             <X className="h-5 w-5" />

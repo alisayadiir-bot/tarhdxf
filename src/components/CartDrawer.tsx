@@ -137,6 +137,9 @@ export default function CartDrawer() {
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="سبد خرید و پرداخت کارت‌به‌کارت"
         className="relative flex h-full w-full max-w-md flex-col bg-white text-[#0c0c0c] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -147,11 +150,12 @@ export default function CartDrawer() {
           </div>
           <button
             type="button"
+            aria-label="بستن"
             onClick={() => {
               setCompletedOrderId(null);
               setIsCartOpen(false);
             }}
-            className="rounded-lg p-1.5 text-[#62666d] hover:bg-[#f5f5f7]"
+            className="rounded-lg p-1.5 text-[#62666d] hover:bg-[#f5f5f7] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>

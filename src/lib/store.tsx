@@ -12,6 +12,7 @@ import {
   OrderStatus,
   PaymentMethodType,
   PaymentSettings,
+  ProductReview,
   SiteConfig,
   SmsLogEntry,
   StoreOrder,
@@ -63,7 +64,13 @@ interface StoreContextValue {
   ads: AdBanner[];
   accountingEntries: AccountingEntry[];
   smsLogs: SmsLogEntry[];
+  wishlistIds: string[];
+  productReviews: ProductReview[];
   isSupabaseConnected: boolean;
+  toggleWishlist: (productId: string) => void;
+  addProductReview: (
+    review: Omit<ProductReview, "id" | "createdAt">
+  ) => ProductReview;
   addAd: (ad: Omit<AdBanner, "id" | "clicks" | "createdAt">) => void;
   toggleAd: (adId: string) => void;
   deleteAd: (adId: string) => void;
@@ -132,7 +139,7 @@ interface StoreContextValue {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-const STORAGE_KEY = "tarhdxf_state_v13";
+const STORAGE_KEY = "tarhdxf_state_v14";
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<DxfProduct[]>(INITIAL_PRODUCTS);
@@ -155,6 +162,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     INITIAL_ACCOUNTING_ENTRIES
   );
   const [smsLogs, setSmsLogs] = useState<SmsLogEntry[]>([]);
+  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
+  const [productReviews, setProductReviews] = useState<ProductReview[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
   const isSupabaseConnected = Boolean(getSupabaseConfig(paymentSettings));
@@ -182,6 +191,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (Array.isArray(parsed.accountingEntries))
           setAccountingEntries(parsed.accountingEntries);
         if (Array.isArray(parsed.smsLogs)) setSmsLogs(parsed.smsLogs);
+        if (Array.isArray(parsed.wishlistIds)) setWishlistIds(parsed.wishlistIds);
+        if (Array.isArray(parsed.productReviews))
+          setProductReviews(parsed.productReviews);
       }
     } catch {
       // ignore storage errors
@@ -214,6 +226,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           ads,
           accountingEntries,
           smsLogs,
+          wishlistIds,
+          productReviews,
         })
       );
     } catch {
@@ -234,6 +248,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     ads,
     accountingEntries,
     smsLogs,
+    wishlistIds,
+    productReviews,
   ]);
 
   const registerUser = (name: string, phone: string, password: string) => {
@@ -548,6 +564,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const toggleWishlist = (productId: string) => {
+    setWishlistIds((prev) =>
+      prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : [...prev, productId]
+    );
+  };
+
+  const addProductReview = (
+    review: Omit<ProductReview, "id" | "createdAt">
+  ): ProductReview => {
+    const safeRating = Math.min(5, Math.max(1, Math.round(review.rating)));
+    const created: ProductReview = {
+      ...review,
+      rating: safeRating,
+      authorName: review.authorName.trim(),
+      comment: review.comment.trim(),
+      id: `REV-${Date.now().toString(36).slice(-4).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`,
+      createdAt: new Date().toLocaleDateString("fa-IR"),
+    };
+    setProductReviews((prev) => [created, ...prev]);
+    return created;
+  };
+
   const processIncomingBankSms = (smsText: string): SmsMatchResult => {
     const result = matchSmsToOrder(smsText, orders);
     const nowLabel = new Date().toLocaleTimeString("fa-IR", {
@@ -720,7 +760,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ads,
         accountingEntries,
         smsLogs,
+        wishlistIds,
+        productReviews,
         isSupabaseConnected,
+        toggleWishlist,
+        addProductReview,
         registerUser,
         loginUser,
         logoutUser,

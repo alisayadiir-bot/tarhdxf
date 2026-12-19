@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CATEGORIES } from "@/data/mockData";
 import { formatToman, useStore } from "@/lib/store";
+import { normalizeDigits } from "@/lib/smsParser";
 import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import { DxfProduct, MachineType } from "@/types";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
@@ -30,7 +31,19 @@ import {
   Armchair,
   Percent,
   Clock,
+  ChevronDown,
+  Heart,
 } from "lucide-react";
+
+const PAGE_SIZE = 12;
+
+function getCreatedAtRank(value: string): number {
+  if (!value) return 0;
+  const norm = normalizeDigits(value).trim();
+  if (norm.includes("امروز")) return 99999999;
+  const digits = norm.replace(/[^\d]/g, "");
+  return digits ? Number(digits) : 0;
+}
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   "درب و ست ورودی": DoorOpen,
@@ -43,13 +56,16 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
 
 function HomePageInner() {
   const searchParams = useSearchParams();
-  const { products, addToCart, siteConfig } = useStore();
+  const { products, addToCart, siteConfig, wishlistIds, toggleWishlist } = useStore();
 
   const [selectedCategory, setSelectedCategory] = useState("همه طرح‌ها");
   const [selectedMachine, setSelectedMachine] = useState<MachineType | "همه">("همه");
+  const [selectedFormat, setSelectedFormat] = useState<"همه" | "DXF" | "DWG" | "CDR" | "SVG">("همه");
+  const [priceRange, setPriceRange] = useState<"همه" | "under150" | "150to300" | "over300">("همه");
   const [onlyDiscounted, setOnlyDiscounted] = useState(false);
-  const [sortBy, setSortBy] = useState<"popular" | "price-asc" | "price-desc">("popular");
+  const [sortBy, setSortBy] = useState<"popular" | "newest" | "price-asc" | "price-desc">("popular");
   const [searchQuery, setSearchQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [previewProduct, setPreviewProduct] = useState<DxfProduct | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
   const [heroSlide, setHeroSlide] = useState(0);
@@ -61,6 +77,19 @@ function HomePageInner() {
     if (cat && CATEGORIES.includes(cat)) setSelectedCategory(cat);
     if (q !== null) setSearchQuery(q);
   }, [searchParams]);
+
+  // Reset pagination when filters/sort change
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [
+    selectedCategory,
+    selectedMachine,
+    selectedFormat,
+    priceRange,
+    onlyDiscounted,
+    searchQuery,
+    sortBy,
+  ]);
 
   // Countdown timer for Digikala Amazing Offers
   const [secondsLeft, setSecondsLeft] = useState(14280);
@@ -94,6 +123,31 @@ function HomePageInner() {
     }, 1400);
   };
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { "همه طرح‌ها": products.length };
+    for (const p of products) {
+      counts[p.category] = (counts[p.category] || 0) + 1;
+    }
+    return counts;
+  }, [products]);
+
+  const hasActiveFilters =
+    selectedCategory !== "همه طرح‌ها" ||
+    selectedMachine !== "همه" ||
+    selectedFormat !== "همه" ||
+    priceRange !== "همه" ||
+    onlyDiscounted ||
+    Boolean(searchQuery);
+
+  const resetAllFilters = () => {
+    setSelectedCategory("همه طرح‌ها");
+    setSelectedMachine("همه");
+    setSelectedFormat("همه");
+    setPriceRange("همه");
+    setOnlyDiscounted(false);
+    setSearchQuery("");
+  };
+
   const filteredProducts = useMemo(() => {
     return products
       .filter((p) => {
@@ -101,6 +155,16 @@ function HomePageInner() {
           selectedCategory === "همه طرح‌ها" || p.category === selectedCategory;
         const matchMachine =
           selectedMachine === "همه" || p.machines.includes(selectedMachine);
+        const matchFormat =
+          selectedFormat === "همه" ||
+          p.formats.some((f) => f.toUpperCase() === selectedFormat);
+        const matchPrice =
+          priceRange === "همه" ||
+          (priceRange === "under150" && p.price < 150000) ||
+          (priceRange === "150to300" &&
+            p.price >= 150000 &&
+            p.price <= 300000) ||
+          (priceRange === "over300" && p.price > 300000);
         const matchDiscount =
           !onlyDiscounted || (p.originalPrice && p.originalPrice > p.price);
         const q = searchQuery.trim().toLowerCase();
@@ -111,14 +175,39 @@ function HomePageInner() {
           p.description.toLowerCase().includes(q) ||
           (p.catalogName && p.catalogName.toLowerCase().includes(q)) ||
           (p.tags && p.tags.some((t) => t.toLowerCase().includes(q)));
-        return matchCat && matchMachine && matchDiscount && matchSearch;
+        return (
+          matchCat &&
+          matchMachine &&
+          matchFormat &&
+          matchPrice &&
+          matchDiscount &&
+          matchSearch
+        );
       })
       .sort((a, b) => {
+        if (sortBy === "newest") {
+          const rankDiff =
+            getCreatedAtRank(b.createdAt) - getCreatedAtRank(a.createdAt);
+          if (rankDiff !== 0) return rankDiff;
+          return b.id.localeCompare(a.id);
+        }
         if (sortBy === "price-asc") return a.price - b.price;
         if (sortBy === "price-desc") return b.price - a.price;
         return b.downloads - a.downloads;
       });
-  }, [products, selectedCategory, selectedMachine, onlyDiscounted, searchQuery, sortBy]);
+  }, [
+    products,
+    selectedCategory,
+    selectedMachine,
+    selectedFormat,
+    priceRange,
+    onlyDiscounted,
+    searchQuery,
+    sortBy,
+  ]);
+
+  const visibleProducts = filteredProducts.slice(0, visibleCount);
+  const remainingCount = Math.max(0, filteredProducts.length - visibleCount);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-8">
@@ -380,18 +469,10 @@ function HomePageInner() {
               <SlidersHorizontal className="h-4 w-4 text-[#ef394e]" />
               فیلترهای فروشگاه
             </span>
-            {(selectedCategory !== "همه طرح‌ها" ||
-              selectedMachine !== "همه" ||
-              onlyDiscounted ||
-              searchQuery) && (
+            {hasActiveFilters && (
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedCategory("همه طرح‌ها");
-                  setSelectedMachine("همه");
-                  setOnlyDiscounted(false);
-                  setSearchQuery("");
-                }}
+                onClick={resetAllFilters}
                 className="text-[11px] font-bold text-[#ef394e] cursor-pointer"
               >
                 حذف فیلترها
@@ -411,22 +492,88 @@ function HomePageInner() {
             />
           </div>
 
-          {/* Categories */}
+          {/* Categories with Persian product counts */}
           <div className="space-y-2">
             <p className="text-xs font-bold text-[#0c0c0c]">دسته‌بندی محصولات</p>
             <div className="space-y-1">
-              {CATEGORIES.map((cat) => (
+              {CATEGORIES.map((cat) => {
+                const count = categoryCounts[cat] ?? 0;
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer ${
+                      active
+                        ? "bg-[#ef394e]/10 font-bold text-[#ef394e]"
+                        : "text-[#424750] hover:bg-[#f5f5f7]"
+                    }`}
+                  >
+                    <span>{cat}</span>
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                        active
+                          ? "bg-[#ef394e]/15 text-[#ef394e]"
+                          : "bg-[#f0f0f1] text-[#62666d]"
+                      }`}
+                    >
+                      {count.toLocaleString("fa-IR")}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Format Filter */}
+          <div className="space-y-2 border-t border-[#f0f0f1] pt-4">
+            <p className="text-xs font-bold text-[#0c0c0c]">فرمت فایل</p>
+            <div className="flex flex-wrap gap-1.5">
+              {(["همه", "DXF", "DWG", "CDR", "SVG"] as const).map((fmt) => (
                 <button
-                  key={cat}
+                  key={fmt}
                   type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer ${
-                    selectedCategory === cat
+                  onClick={() => setSelectedFormat(fmt)}
+                  className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                    fmt !== "همه" ? "font-[family-name:var(--font-mono)]" : ""
+                  } ${
+                    selectedFormat === fmt
+                      ? "border-[#ef394e] bg-[#ef394e] text-white"
+                      : "border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] hover:border-[#ef394e]/40"
+                  }`}
+                >
+                  {fmt}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Price Range Filter */}
+          <div className="space-y-2 border-t border-[#f0f0f1] pt-4">
+            <p className="text-xs font-bold text-[#0c0c0c]">محدوده قیمت</p>
+            <div className="space-y-1">
+              {[
+                { id: "همه", label: "همه قیمت‌ها" },
+                { id: "under150", label: "زیر ۱۵۰ هزار تومان" },
+                { id: "150to300", label: "۱۵۰ تا ۳۰۰ هزار تومان" },
+                { id: "over300", label: "بالای ۳۰۰ هزار تومان" },
+              ].map((pr) => (
+                <button
+                  key={pr.id}
+                  type="button"
+                  onClick={() =>
+                    setPriceRange(
+                      pr.id as "همه" | "under150" | "150to300" | "over300"
+                    )
+                  }
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                    priceRange === pr.id
                       ? "bg-[#ef394e]/10 font-bold text-[#ef394e]"
                       : "text-[#424750] hover:bg-[#f5f5f7]"
                   }`}
                 >
-                  <span>{cat}</span>
+                  <span>{pr.label}</span>
                 </button>
               ))}
             </div>
@@ -478,6 +625,7 @@ function HomePageInner() {
               <span className="font-bold text-[#0c0c0c]">مرتب‌سازی:</span>
               {[
                 { id: "popular", label: "پرفروش‌ترین" },
+                { id: "newest", label: "جدیدترین" },
                 { id: "price-asc", label: "ارزان‌ترین" },
                 { id: "price-desc", label: "گران‌ترین" },
               ].map((s) => (
@@ -485,7 +633,9 @@ function HomePageInner() {
                   key={s.id}
                   type="button"
                   onClick={() =>
-                    setSortBy(s.id as "popular" | "price-asc" | "price-desc")
+                    setSortBy(
+                      s.id as "popular" | "newest" | "price-asc" | "price-desc"
+                    )
                   }
                   className={`rounded-lg px-3 py-1.5 font-semibold transition cursor-pointer ${
                     sortBy === s.id
@@ -511,12 +661,7 @@ function HomePageInner() {
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedCategory("همه طرح‌ها");
-                    setSelectedMachine("همه");
-                    setOnlyDiscounted(false);
-                    setSearchQuery("");
-                  }}
+                  onClick={resetAllFilters}
                   className="rounded-xl bg-[#f0f0f1] px-4 py-2.5 text-xs font-bold text-[#0c0c0c] cursor-pointer"
                 >
                   نمایش همه طرح‌ها
@@ -531,8 +676,10 @@ function HomePageInner() {
               </div>
             </div>
           ) : (
+            <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredProducts.map((product) => {
+              {visibleProducts.map((product) => {
+                const isWishlisted = wishlistIds.includes(product.id);
                 const discountPct =
                   product.originalPrice && product.originalPrice > product.price
                     ? Math.round(
@@ -562,6 +709,30 @@ function HomePageInner() {
                         ) : (
                           <DxfSvgThumb pattern={product.pattern} />
                         )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleWishlist(product.id);
+                          }}
+                          aria-pressed={isWishlisted}
+                          aria-label={
+                            isWishlisted
+                              ? "حذف از علاقه‌مندی‌ها"
+                              : "افزودن به علاقه‌مندی‌ها"
+                          }
+                          className={`absolute top-2.5 left-2.5 flex h-8 w-8 items-center justify-center rounded-full border shadow-sm transition cursor-pointer ${
+                            isWishlisted
+                              ? "border-[#ef394e]/40 bg-white text-[#ef394e]"
+                              : "border-white/70 bg-white/90 text-[#62666d] hover:text-[#ef394e]"
+                          }`}
+                        >
+                          <Heart
+                            className={`h-4 w-4 ${
+                              isWishlisted ? "fill-[#ef394e]" : ""
+                            }`}
+                          />
+                        </button>
                         {product.catalogName && (
                           <span className="absolute top-2.5 right-2.5 rounded-lg bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[#0c0c0c] shadow-sm">
                             {product.catalogName}
@@ -650,6 +821,23 @@ function HomePageInner() {
                 );
               })}
             </div>
+
+            {remainingCount > 0 && (
+              <div className="flex flex-col items-center gap-2 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                  className="inline-flex items-center gap-2 rounded-2xl border border-[#e0e0e2] bg-white px-7 py-3 text-xs sm:text-sm font-extrabold text-[#0c0c0c] shadow-sm hover:border-[#ef394e] hover:text-[#ef394e] transition cursor-pointer"
+                >
+                  <ChevronDown className="h-4 w-4" />
+                  نمایش ۱۲ طرح بیشتر
+                  <span className="rounded-lg bg-[#f5f5f7] px-2 py-0.5 text-[11px] font-bold text-[#62666d] tabular-nums">
+                    {remainingCount.toLocaleString("fa-IR")} طرح باقی‌مانده
+                  </span>
+                </button>
+              </div>
+            )}
+            </>
           )}
         </div>
       </section>

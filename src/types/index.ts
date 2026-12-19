@@ -209,3 +209,13 @@ export interface BlogPost {
   }[];
   relatedProductSlugs: string[];
 }
+
+export interface ProductReview {
+  id: string;
+  productId: string;
+  authorName: string;
+  rating: number;
+  comment: string;
+  kind: "review" | "question";
+  createdAt: string;
+}

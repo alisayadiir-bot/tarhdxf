@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { DxfProduct } from "@/types";
 import { formatToman, useStore } from "@/lib/store";
+import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import {
   CheckCircle2,
@@ -15,6 +16,15 @@ import {
   Star,
   Check,
   ArrowRight,
+  Heart,
+  Share2,
+  Maximize2,
+  X,
+  Code2,
+  MessageSquare,
+  HelpCircle,
+  Send,
+  FileCode2,
 } from "lucide-react";
 
 interface Props {
@@ -23,9 +33,55 @@ interface Props {
 }
 
 export default function ProductDetailClient({ product, related }: Props) {
-  const { products, addToCart, setIsCartOpen } = useStore();
+  const {
+    products,
+    addToCart,
+    setIsCartOpen,
+    wishlistIds,
+    toggleWishlist,
+    productReviews,
+    addProductReview,
+    currentUser,
+  } = useStore();
+
   const [license, setLicense] = useState<"personal" | "commercial">("personal");
   const [added, setAdded] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Review / Q&A form state
+  const [reviewKind, setReviewKind] = useState<"review" | "question">("review");
+  const [authorName, setAuthorName] = useState("");
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [reviewError, setReviewError] = useState("");
+
+  useEffect(() => {
+    if (currentUser?.name) {
+      setAuthorName((prev) => prev || currentUser.name);
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [lightboxOpen]);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev));
+    }, 2400);
+  };
 
   const liveProduct =
     products.find((p) => p.id === product.id || p.slug === product.slug) ??
@@ -33,6 +89,16 @@ export default function ProductDetailClient({ product, related }: Props) {
   const liveRelated = related.map(
     (item) => products.find((p) => p.id === item.id) ?? item
   );
+
+  const isWishlisted = wishlistIds.includes(liveProduct.id);
+  const itemReviews = productReviews.filter(
+    (r) => r.productId === liveProduct.id
+  );
+  const ratedReviews = itemReviews.filter((r) => r.kind === "review");
+  const avgUserRating =
+    ratedReviews.length > 0
+      ? ratedReviews.reduce((sum, r) => sum + r.rating, 0) / ratedReviews.length
+      : null;
 
   const finalPrice = Math.round(
     liveProduct.price * (license === "commercial" ? 1.8 : 1)
@@ -45,8 +111,74 @@ export default function ProductDetailClient({ product, related }: Props) {
     setTimeout(() => setAdded(false), 1800);
   };
 
+  const handleShare = async () => {
+    const url =
+      typeof window !== "undefined" ? window.location.href : "";
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("لینک طرح کپی شد");
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = url;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("لینک طرح کپی شد");
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+  };
+
+  const handleToggleWishlist = () => {
+    toggleWishlist(liveProduct.id);
+    showToast(
+      isWishlisted
+        ? "طرح از علاقه‌مندی‌ها حذف شد"
+        : "طرح به علاقه‌مندی‌ها اضافه شد"
+    );
+  };
+
+  const handleReviewSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!authorName.trim() || !comment.trim()) {
+      setReviewError("لطفاً نام و متن دیدگاه یا سوال خود را وارد کنید.");
+      return;
+    }
+    setReviewError("");
+    addProductReview({
+      productId: liveProduct.id,
+      authorName: authorName.trim(),
+      rating,
+      comment: comment.trim(),
+      kind: reviewKind,
+    });
+    setComment("");
+    setRating(5);
+    showToast(
+      reviewKind === "review"
+        ? "دیدگاه شما با موفقیت ثبت شد"
+        : "سوال فنی شما با موفقیت ثبت شد"
+    );
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] inline-flex items-center gap-2 rounded-2xl bg-[#0c0c0c] px-5 py-3 text-xs font-bold text-white shadow-xl"
+        >
+          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+          <span>{toast}</span>
+        </div>
+      )}
+
+      {/* Breadcrumb */}
       <nav className="flex items-center gap-2 text-xs text-[#62666d]">
         <Link href="/" className="hover:text-[#ef394e]">
           فروشگاه tarhdxf
@@ -64,29 +196,75 @@ export default function ProductDetailClient({ product, related }: Props) {
         </span>
       </nav>
 
+      {/* Main Product Card */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 rounded-3xl border border-[#e0e0e2] bg-white p-5 sm:p-8 shadow-sm">
         {/* Image / Preview */}
         <div className="lg:col-span-6 space-y-3">
-          <div className="overflow-hidden rounded-2xl bg-[#f5f5f7] aspect-[4/3] border border-[#e0e0e2]">
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            aria-label="بزرگ‌نمایی تصویر پیش‌نمایش طرح"
+            className="group relative block w-full overflow-hidden rounded-2xl bg-[#f5f5f7] aspect-[4/3] border border-[#e0e0e2] cursor-zoom-in text-right"
+          >
             {liveProduct.previewImage ? (
               <img
                 src={liveProduct.previewImage}
                 alt={`پیش‌نمایش فایل DXF ${liveProduct.title}`}
-                className="h-full w-full object-contain bg-white p-2"
+                className="h-full w-full object-contain bg-white p-2 transition-transform duration-300 group-hover:scale-[1.03]"
               />
             ) : (
               <DxfSvgThumb pattern={liveProduct.pattern} />
             )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {liveProduct.formats.map((f) => (
-              <span
-                key={f}
-                className="font-[family-name:var(--font-mono)] rounded-lg border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-1 text-xs font-bold text-[#424750]"
+            <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-xl bg-black/70 px-3 py-1.5 text-[11px] font-bold text-white backdrop-blur-xs opacity-90 group-hover:opacity-100 transition">
+              <Maximize2 className="h-3.5 w-3.5" />
+              بزرگ‌نمایی تصویر
+            </span>
+          </button>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-2">
+              {liveProduct.formats.map((f) => (
+                <span
+                  key={f}
+                  className="font-[family-name:var(--font-mono)] rounded-lg border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-1 text-xs font-bold text-[#424750]"
+                >
+                  {f}
+                </span>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleToggleWishlist}
+                aria-pressed={isWishlisted}
+                aria-label={
+                  isWishlisted ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"
+                }
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  isWishlisted
+                    ? "border-[#ef394e]/40 bg-[#ef394e]/10 text-[#ef394e]"
+                    : "border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] hover:border-[#ef394e]/40 hover:text-[#ef394e]"
+                }`}
               >
-                {f}
-              </span>
-            ))}
+                <Heart
+                  className={`h-3.5 w-3.5 ${
+                    isWishlisted ? "fill-[#ef394e] text-[#ef394e]" : ""
+                  }`}
+                />
+                {isWishlisted ? "نشان‌شده" : "علاقه‌مندی"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label="اشتراک‌گذاری و کپی لینک طرح"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-1.5 text-xs font-bold text-[#424750] hover:border-[#ef394e]/40 hover:text-[#ef394e] transition cursor-pointer"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                اشتراک‌گذاری
+              </button>
+            </div>
           </div>
         </div>
 
@@ -97,13 +275,16 @@ export default function ProductDetailClient({ product, related }: Props) {
               <span className="rounded-full bg-[#ef394e]/10 px-3 py-1 font-bold text-[#ef394e]">
                 {liveProduct.category}
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 font-bold text-emerald-700">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 font-bold text-emerald-700 border border-emerald-200/70">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                خطوط بسته Cut-Ready
+                خطوط بسته تضمینی (Cut-Ready)
               </span>
               <span className="inline-flex items-center gap-1 font-bold text-[#424750] mr-auto">
                 <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                {liveProduct.rating.toLocaleString("fa-IR")} ({liveProduct.downloads.toLocaleString("fa-IR")} دانلود)
+                {(avgUserRating ?? liveProduct.rating).toLocaleString("fa-IR", {
+                  maximumFractionDigits: 1,
+                })}{" "}
+                ({liveProduct.downloads.toLocaleString("fa-IR")} دانلود)
               </span>
             </div>
 
@@ -115,36 +296,109 @@ export default function ProductDetailClient({ product, related }: Props) {
               {liveProduct.description}
             </p>
 
-            {/* Specs Grid */}
-            <div className="grid grid-cols-2 gap-3 rounded-2xl bg-[#f5f5f7] p-4 text-xs">
-              <div className="flex items-center gap-2">
-                <Ruler className="h-4 w-4 text-[#ef394e]" />
-                <div>
-                  <span className="block text-[10px] text-[#81858b]">ابعاد استاندارد</span>
-                  <strong dir="ltr" className="font-[family-name:var(--font-mono)] text-[#0c0c0c]">
-                    {liveProduct.dimensions}
-                  </strong>
+            {/* Upgraded Engineering Specs Table */}
+            <div className="rounded-2xl border border-[#e0e0e2] bg-[#f5f5f7] p-4 space-y-3">
+              <div className="flex items-center justify-between border-b border-[#e0e0e2] pb-2">
+                <span className="text-xs font-extrabold text-[#0c0c0c]">
+                  مشخصات فنی و مهندسی فایل
+                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  آماده برش صنعتی
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[#e0e0e2]/80">
+                  <Ruler className="h-4 w-4 text-[#ef394e] shrink-0" />
+                  <div>
+                    <span className="block text-[10px] text-[#81858b]">
+                      ابعاد استاندارد
+                    </span>
+                    <strong
+                      dir="ltr"
+                      className="font-[family-name:var(--font-mono)] text-[#0c0c0c]"
+                    >
+                      {liveProduct.dimensions}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[#e0e0e2]/80">
+                  <Layers className="h-4 w-4 text-[#ef394e] shrink-0" />
+                  <div>
+                    <span className="block text-[10px] text-[#81858b]">
+                      ضخامت پیشنهادی
+                    </span>
+                    <strong className="text-[#0c0c0c]">
+                      {liveProduct.recommendedThickness}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[#e0e0e2]/80">
+                  <FileCode2 className="h-4 w-4 text-[#ef394e] shrink-0" />
+                  <div>
+                    <span className="block text-[10px] text-[#81858b]">
+                      فرمت‌های موجود در پکیج
+                    </span>
+                    <strong
+                      dir="ltr"
+                      className="font-[family-name:var(--font-mono)] text-[#0c0c0c]"
+                    >
+                      {liveProduct.formats.join(" / ")}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[#e0e0e2]/80">
+                  <Cpu className="h-4 w-4 text-[#ef394e] shrink-0" />
+                  <div>
+                    <span className="block text-[10px] text-[#81858b]">
+                      دستگاه‌های برش سازگار
+                    </span>
+                    <strong className="text-[#0c0c0c]">
+                      {liveProduct.machines.join(" • ")}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2 flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[#e0e0e2]/80">
+                  <Code2 className="h-4 w-4 text-[#ef394e] shrink-0" />
+                  <div>
+                    <span className="block text-[10px] text-[#81858b]">
+                      نرم‌افزارهای سازگار
+                    </span>
+                    <strong
+                      dir="ltr"
+                      className="font-[family-name:var(--font-mono)] text-[#0c0c0c]"
+                    >
+                      AutoCAD / LightBurn / RDWorks / CorelDRAW
+                    </strong>
+                  </div>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[#ef394e]" />
-                <div>
-                  <span className="block text-[10px] text-[#81858b]">ضخامت پیشنهادی</span>
-                  <strong className="text-[#0c0c0c]">{liveProduct.recommendedThickness}</strong>
-                </div>
-              </div>
-              <div className="col-span-2 flex items-center gap-2">
-                <Cpu className="h-4 w-4 text-[#ef394e]" />
-                <div>
-                  <span className="block text-[10px] text-[#81858b]">دستگاه‌های سازگار</span>
-                  <strong className="text-[#0c0c0c]">{liveProduct.machines.join(" • ")}</strong>
-                </div>
-              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  downloadSampleDxf(
+                    `${liveProduct.slug}-sample.dxf`,
+                    liveProduct.pattern
+                  )
+                }
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-600/40 bg-emerald-50 py-2.5 text-xs font-extrabold text-emerald-700 hover:bg-emerald-600 hover:text-white transition cursor-pointer"
+              >
+                <Download className="h-4 w-4" />
+                دانلود نمونه تست رایگان DXF
+              </button>
             </div>
 
             {/* License selector */}
             <div className="space-y-2">
-              <span className="text-xs font-bold text-[#0c0c0c]">انتخاب نوع لایسنس:</span>
+              <span className="text-xs font-bold text-[#0c0c0c]">
+                انتخاب نوع لایسنس:
+              </span>
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
@@ -155,8 +409,12 @@ export default function ProductDetailClient({ product, related }: Props) {
                       : "border-[#e0e0e2] hover:border-[#ef394e]/40"
                   }`}
                 >
-                  <p className="text-xs font-bold text-[#0c0c0c]">لایسنس شخصی / تک‌کارگاه</p>
-                  <p className="text-[10px] text-[#62666d] mt-0.5">استفاده در یک کارگاه (فایل دانلودی آماده برش)</p>
+                  <p className="text-xs font-bold text-[#0c0c0c]">
+                    لایسنس شخصی / تک‌کارگاه
+                  </p>
+                  <p className="text-[10px] text-[#62666d] mt-0.5">
+                    استفاده در یک کارگاه (فایل دانلودی آماده برش)
+                  </p>
                 </button>
                 <button
                   type="button"
@@ -167,8 +425,12 @@ export default function ProductDetailClient({ product, related }: Props) {
                       : "border-[#e0e0e2] hover:border-[#ef394e]/40"
                   }`}
                 >
-                  <p className="text-xs font-bold text-[#0c0c0c]">لایسنس تجاری و تولید انبوه (۱.۸×)</p>
-                  <p className="text-[10px] text-[#62666d] mt-0.5">مجوز تولید انبوه و فروش محصول نهایی</p>
+                  <p className="text-xs font-bold text-[#0c0c0c]">
+                    لایسنس تجاری و تولید انبوه (۱.۸×)
+                  </p>
+                  <p className="text-[10px] text-[#62666d] mt-0.5">
+                    مجوز تولید انبوه و فروش محصول نهایی
+                  </p>
                 </button>
               </div>
             </div>
@@ -207,11 +469,207 @@ export default function ProductDetailClient({ product, related }: Props) {
         </div>
       </div>
 
+      {/* Reviews & Q&A Section (No fake/pre-seeded reviews) */}
+      <section className="rounded-3xl border border-[#e0e0e2] bg-white p-5 sm:p-8 shadow-sm space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f0f1] pb-4">
+          <div className="space-y-1">
+            <h2 className="text-base sm:text-lg font-black text-[#0c0c0c] flex items-center gap-2">
+              <MessageSquare className="h-5 w-5 text-[#ef394e]" />
+              دیدگاه کاربران و پرسش‌های فنی
+            </h2>
+            <p className="text-xs text-[#62666d]">
+              تجربه برش خود یا سوالات فنی درباره این طرح DXF را با دیگر کارگاه‌ها به اشتراک بگذارید.
+            </p>
+          </div>
+          <span className="rounded-full bg-[#f5f5f7] px-3 py-1 text-xs font-bold text-[#424750] tabular-nums">
+            {itemReviews.length.toLocaleString("fa-IR")} دیدگاه و پرسش
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Submission Form */}
+          <form
+            onSubmit={handleReviewSubmit}
+            className="lg:col-span-5 rounded-2xl border border-[#e0e0e2] bg-[#f5f5f7] p-4 sm:p-5 space-y-4 h-fit"
+          >
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-white p-1 border border-[#e0e0e2] text-xs">
+              <button
+                type="button"
+                onClick={() => setReviewKind("review")}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 font-bold transition cursor-pointer ${
+                  reviewKind === "review"
+                    ? "bg-[#ef394e] text-white"
+                    : "text-[#62666d] hover:text-[#0c0c0c]"
+                }`}
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                ثبت دیدگاه
+              </button>
+              <button
+                type="button"
+                onClick={() => setReviewKind("question")}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 font-bold transition cursor-pointer ${
+                  reviewKind === "question"
+                    ? "bg-[#ef394e] text-white"
+                    : "text-[#62666d] hover:text-[#0c0c0c]"
+                }`}
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                پرسش فنی
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#424750] mb-1.5">
+                نام و نام خانوادگی *
+              </label>
+              <input
+                type="text"
+                required
+                value={authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                placeholder="مثلاً علی رضایی"
+                className="w-full rounded-xl border border-[#e0e0e2] bg-white px-3.5 py-2.5 text-xs text-[#0c0c0c] focus:border-[#ef394e] focus:outline-none"
+              />
+            </div>
+
+            {reviewKind === "review" && (
+              <div>
+                <span className="block text-xs font-bold text-[#424750] mb-1.5">
+                  امتیاز شما به این طرح:
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setRating(star)}
+                      aria-label={`امتیاز ${star} از ۵`}
+                      className="rounded-lg p-1 hover:bg-white transition cursor-pointer"
+                    >
+                      <Star
+                        className={`h-6 w-6 transition ${
+                          star <= rating
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-[#c0c2c5]"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                  <span className="mr-2 text-xs font-bold text-[#424750] tabular-nums">
+                    {rating.toLocaleString("fa-IR")} از ۵
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold text-[#424750] mb-1.5">
+                {reviewKind === "review" ? "متن دیدگاه *" : "سوال فنی شما *"}
+              </label>
+              <textarea
+                rows={4}
+                required
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder={
+                  reviewKind === "review"
+                    ? "کیفیت خطوط، نتیجه برش روی ورق یا تجربه استفاده در نرم‌افزار..."
+                    : "مثلاً سوال درباره ضخامت ورق یا تغییر ابعاد..."
+                }
+                className="w-full rounded-xl border border-[#e0e0e2] bg-white px-3.5 py-2.5 text-xs text-[#0c0c0c] focus:border-[#ef394e] focus:outline-none"
+              />
+            </div>
+
+            {reviewError && (
+              <p className="text-xs font-semibold text-[#ef394e]">
+                {reviewError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ef394e] py-2.5 text-xs font-extrabold text-white hover:bg-[#d91e36] transition cursor-pointer"
+            >
+              <Send className="h-3.5 w-3.5" />
+              {reviewKind === "review" ? "ارسال دیدگاه" : "ارسال پرسش فنی"}
+            </button>
+          </form>
+
+          {/* Submitted Reviews / Questions List */}
+          <div className="lg:col-span-7 space-y-3">
+            {itemReviews.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#d0d0d5] bg-[#f9f9fa] py-14 px-6 text-center space-y-2">
+                <MessageSquare className="h-8 w-8 text-[#c0c2c5]" />
+                <p className="text-sm font-bold text-[#424750]">
+                  هنوز دیدگاه یا پرسشی برای این طرح ثبت نشده است.
+                </p>
+                <p className="text-xs text-[#81858b]">
+                  اولین نفری باشید که نظر یا سوال فنی خود را درباره این فایل DXF ثبت می‌کند.
+                </p>
+              </div>
+            ) : (
+              itemReviews.map((rev) => (
+                <article
+                  key={rev.id}
+                  className="rounded-2xl border border-[#e0e0e2] bg-[#f9f9fa] p-4 space-y-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-extrabold text-[#0c0c0c]">
+                        {rev.authorName}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          rev.kind === "question"
+                            ? "bg-blue-50 text-blue-700 border border-blue-200/70"
+                            : "bg-emerald-50 text-emerald-700 border border-emerald-200/70"
+                        }`}
+                      >
+                        {rev.kind === "question" ? "پرسش فنی" : "دیدگاه"}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-[#81858b]">
+                      {rev.createdAt}
+                    </span>
+                  </div>
+
+                  {rev.kind === "review" && (
+                    <div className="flex items-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          className={`h-3.5 w-3.5 ${
+                            star <= rev.rating
+                              ? "fill-amber-400 text-amber-400"
+                              : "text-[#d0d0d5]"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  <p className="text-xs leading-6 text-[#424750] whitespace-pre-line">
+                    {rev.comment}
+                  </p>
+                </article>
+              ))
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Related Products */}
       {related.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-extrabold text-[#0c0c0c]">طرح‌های مشابه در این دسته‌بندی</h2>
-            <Link href="/#catalog" className="inline-flex items-center gap-1 text-xs font-bold text-[#ef394e]">
+            <h2 className="text-base font-extrabold text-[#0c0c0c]">
+              طرح‌های مشابه در این دسته‌بندی
+            </h2>
+            <Link
+              href="/#catalog"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#ef394e]"
+            >
               <ArrowRight className="h-3.5 w-3.5" />
               همه طرح‌ها
             </Link>
@@ -225,14 +683,22 @@ export default function ProductDetailClient({ product, related }: Props) {
               >
                 <div className="aspect-[4/3] rounded-xl bg-[#f5f5f7] overflow-hidden">
                   {item.previewImage ? (
-                    <img src={item.previewImage} alt={item.title} className="h-full w-full object-cover" />
+                    <img
+                      src={item.previewImage}
+                      alt={item.title}
+                      className="h-full w-full object-cover"
+                    />
                   ) : (
                     <DxfSvgThumb pattern={item.pattern} />
                   )}
                 </div>
-                <p className="text-xs font-bold text-[#0c0c0c] line-clamp-1">{item.title}</p>
+                <p className="text-xs font-bold text-[#0c0c0c] line-clamp-1">
+                  {item.title}
+                </p>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-black text-[#ef394e]">{formatToman(item.price)}</span>
+                  <span className="font-black text-[#ef394e]">
+                    {formatToman(item.price)}
+                  </span>
                   <span className="inline-flex items-center gap-1 text-[11px] text-[#62666d]">
                     <Download className="h-3 w-3" />
                     {item.downloads.toLocaleString("fa-IR")}
@@ -242,6 +708,49 @@ export default function ProductDetailClient({ product, related }: Props) {
             ))}
           </div>
         </section>
+      )}
+
+      {/* Full-Screen Image Zoom / Lightbox Modal */}
+      {lightboxOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4 backdrop-blur-xs"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`بزرگ‌نمایی پیش‌نمایش ${liveProduct.title}`}
+            className="relative flex max-h-[92vh] w-full max-w-5xl flex-col rounded-3xl bg-white p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-[#f0f0f1] pb-3 mb-3">
+              <span className="text-xs sm:text-sm font-extrabold text-[#0c0c0c] line-clamp-1">
+                {liveProduct.title}
+              </span>
+              <button
+                type="button"
+                aria-label="بستن"
+                onClick={() => setLightboxOpen(false)}
+                className="rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] p-2 text-[#424750] hover:bg-[#e0e0e2] transition cursor-pointer shrink-0"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex flex-1 items-center justify-center overflow-auto rounded-2xl bg-[#f5f5f7] p-2 min-h-[300px]">
+              {liveProduct.previewImage ? (
+                <img
+                  src={liveProduct.previewImage}
+                  alt={`نمای بزرگ طرح ${liveProduct.title}`}
+                  className="max-h-[75vh] w-auto object-contain rounded-xl bg-white"
+                />
+              ) : (
+                <div className="w-full max-w-2xl p-6">
+                  <DxfSvgThumb pattern={liveProduct.pattern} />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
