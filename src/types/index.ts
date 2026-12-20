@@ -34,8 +34,11 @@ export interface DxfProduct {
   cutReady: boolean;
   previewImage?: string;
   dxfFileUrl?: string;
+  privateFilePath?: string;
   catalogName?: string;
   tags?: string[];
+  seoTitle?: string;
+  seoDescription?: string;
   description: string;
   createdAt: string;
 }
@@ -158,6 +161,12 @@ export interface SiteConfig {
   telegramUrl?: string;
   eitaaUrl?: string;
   instagramUrl?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string[];
+  ogImage?: string;
+  imageAltTemplate?: string;
+  keywordClusters?: string[];
 }
 
 export type AdSlotPosition = "hero" | "mid-catalog" | "footer";

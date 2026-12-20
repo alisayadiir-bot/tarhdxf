@@ -17,9 +17,12 @@ import {
   CustomPage,
   DxfProduct,
   MachineType,
+  MaterialPreset,
   OrderStatus,
   ShapePattern,
 } from "@/types";
+import BlogManagerTab from "@/components/admin/BlogManagerTab";
+import SeoManagerTab from "@/components/admin/SeoManagerTab";
 import {
   getSupabaseConfig,
   testSupabaseConnection,
@@ -52,6 +55,8 @@ import {
   RotateCcw,
   X,
   FileText,
+  BookOpen,
+  Search,
 } from "lucide-react";
 
 type AdminTab =
@@ -61,6 +66,8 @@ type AdminTab =
   | "ads"
   | "sms"
   | "products"
+  | "blog"
+  | "seo"
   | "pages"
   | "appearance"
   | "coupons"
@@ -80,7 +87,10 @@ export default function AdminPanelPage() {
     ads,
     accountingEntries,
     smsLogs,
+    blogPosts,
     isSupabaseConnected,
+    syncStatus,
+    lastSyncError,
     isAdminAuthenticated,
     loginAdmin,
     logoutAdmin,
@@ -421,6 +431,31 @@ export default function AdminPanelPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold border ${
+              syncStatus === "saving"
+                ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                : syncStatus === "saved"
+                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                  : syncStatus === "error"
+                    ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                    : isSupabaseConnected
+                      ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
+                      : "border-white/10 bg-white/5 text-gray-400"
+            }`}
+            title={lastSyncError || undefined}
+          >
+            <Database className="h-3.5 w-3.5" />
+            {syncStatus === "saving"
+              ? "در حال ذخیره در کلاد..."
+              : syncStatus === "saved"
+                ? "ذخیره شد در کلاد"
+                : syncStatus === "error"
+                  ? "خطا در ذخیره ابری"
+                  : isSupabaseConnected
+                    ? "اتصال ابری فعال"
+                    : "حالت آفلاین"}
+          </span>
           <button
             type="button"
             disabled={syncing}
@@ -508,6 +543,8 @@ export default function AdminPanelPage() {
           { id: "sms", label: "پیامک بانکی (آزادسازی خودکار)", icon: MessageSquareCode },
           { id: "ads", label: `تبلیغات (${ads.filter((a) => a.enabled).length})`, icon: Megaphone },
           { id: "products", label: "محصولات", icon: Package },
+          { id: "blog", label: `مقالات و بلاگ (${blogPosts.length})`, icon: BookOpen },
+          { id: "seo", label: "سئو، ترب و دیجی‌کالا", icon: Search },
           { id: "pages", label: `برگه‌ها و صفحات (${customPages.length})`, icon: FileText },
           { id: "appearance", label: "قالب، هدر و فوتر", icon: Palette },
           { id: "coupons", label: "کد تخفیف", icon: Tag },
@@ -974,6 +1011,36 @@ export default function AdminPanelPage() {
                 />
               </div>
               <div>
+                <label className="block text-[11px] text-gray-400 mb-1">اسلاگ (آدرس صفحه محصول)</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={editingProduct.slug}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, slug: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-gray-400 mb-1">کلمات کلیدی / برچسب‌ها (با کاما جدا کنید)</label>
+                <input
+                  type="text"
+                  value={(editingProduct.tags || []).join("، ")}
+                  onChange={(e) =>
+                    setEditingProduct({
+                      ...editingProduct,
+                      tags: e.target.value
+                        .split(/[,،]+/)
+                        .map((t) => t.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                  placeholder="طرح DXF، برش لیزر، ماندالا"
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div>
                 <label className="block text-[11px] text-gray-400 mb-1">قیمت فروش (تومان)</label>
                 <input
                   type="number"
@@ -1142,17 +1209,179 @@ export default function AdminPanelPage() {
                   className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-cyan-200"
                 />
               </div>
-              <label className="sm:col-span-2 flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={Boolean(editingProduct.featured)}
-                  onChange={(e) =>
-                    setEditingProduct({ ...editingProduct, featured: e.target.checked })
-                  }
-                  className="accent-amber-500"
-                />
-                نمایش در اسلایدر ویژه صفحه اصلی
-              </label>
+              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1.5">فرمت‌های موجود</label>
+                  <div className="flex flex-wrap gap-2">
+                    {["DXF", "DWG", "CDR", "SVG"].map((fmt) => {
+                      const checked = editingProduct.formats.includes(fmt);
+                      return (
+                        <label
+                          key={fmt}
+                          className="inline-flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              const next = e.target.checked
+                                ? [...editingProduct.formats, fmt]
+                                : editingProduct.formats.filter((f) => f !== fmt);
+                              setEditingProduct({ ...editingProduct, formats: next });
+                            }}
+                            className="accent-amber-500"
+                          />
+                          {fmt}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1.5">دستگاه‌های سازگار</label>
+                  <div className="flex flex-wrap gap-2">
+                    {(["لیزر فایبر", "لیزر CO2", "CNC روتر", "پلاسما"] as MachineType[]).map(
+                      (m) => {
+                        const checked = editingProduct.machines.includes(m);
+                        return (
+                          <label
+                            key={m}
+                            className="inline-flex items-center gap-1.5 text-xs text-gray-200 cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                const next = e.target.checked
+                                  ? [...editingProduct.machines, m]
+                                  : editingProduct.machines.filter((item) => item !== m);
+                                setEditingProduct({ ...editingProduct, machines: next });
+                              }}
+                              className="accent-amber-500"
+                            />
+                            {m}
+                          </label>
+                        );
+                      }
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1">الگوی پیش‌نمایش برداری (Pattern)</label>
+                  <select
+                    value={editingProduct.pattern}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        pattern: e.target.value as ShapePattern,
+                      })
+                    }
+                    className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
+                  >
+                    <option value="mandala">mandala (ماندالا)</option>
+                    <option value="islamic">islamic (اسلیمی)</option>
+                    <option value="geometric">geometric (هندسی)</option>
+                    <option value="mountain">mountain (مدرن / منظره)</option>
+                    <option value="gate">gate (درب و حفاظ)</option>
+                    <option value="clock">clock (ساعت دیواری)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1">متریال پیش‌فرض</label>
+                  <select
+                    value={editingProduct.defaultMaterial}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        defaultMaterial: e.target.value as MaterialPreset,
+                      })
+                    }
+                    className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
+                  >
+                    <option value="steel">steel (استیل)</option>
+                    <option value="blackIron">blackIron (آهن سیاه)</option>
+                    <option value="brass">brass (برنج / طلایی)</option>
+                    <option value="walnut">walnut (چوب گردو / MDF)</option>
+                    <option value="neonAcrylic">neonAcrylic (پلکسی / نئون)</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] text-gray-400 mb-1">
+                    مسیر فایل خصوصی در باکت dxf-private (اختیاری - برای دانلود امن)
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={editingProduct.privateFilePath || ""}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        privateFilePath: e.target.value,
+                      })
+                    }
+                    placeholder="مثلاً mandala-2418.zip"
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1">عنوان سئو اختصاصی (اختیاری)</label>
+                  <input
+                    type="text"
+                    value={editingProduct.seoTitle || ""}
+                    onChange={(e) =>
+                      setEditingProduct({ ...editingProduct, seoTitle: e.target.value })
+                    }
+                    placeholder="پیش‌فرض: عنوان محصول"
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1">توضیحات متا سئو (اختیاری)</label>
+                  <input
+                    type="text"
+                    value={editingProduct.seoDescription || ""}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        seoDescription: e.target.value,
+                      })
+                    }
+                    placeholder="توضیح مختصر برای گوگل"
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="sm:col-span-2 flex flex-wrap gap-5">
+                <label className="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editingProduct.featured)}
+                    onChange={(e) =>
+                      setEditingProduct({ ...editingProduct, featured: e.target.checked })
+                    }
+                    className="accent-amber-500"
+                  />
+                  نمایش در اسلایدر ویژه صفحه اصلی
+                </label>
+                <label className="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editingProduct.cutReady)}
+                    onChange={(e) =>
+                      setEditingProduct({ ...editingProduct, cutReady: e.target.checked })
+                    }
+                    className="accent-emerald-500"
+                  />
+                  خطوط بسته آماده برش (Cut-Ready)
+                </label>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-4">
@@ -1168,6 +1397,8 @@ export default function AdminPanelPage() {
                 onClick={() => {
                   updateProduct(editingProduct.id, {
                     title: editingProduct.title,
+                    slug: editingProduct.slug,
+                    tags: editingProduct.tags,
                     price: editingProduct.price,
                     originalPrice: editingProduct.originalPrice,
                     category: editingProduct.category,
@@ -1177,10 +1408,18 @@ export default function AdminPanelPage() {
                     description: editingProduct.description,
                     previewImage: editingProduct.previewImage,
                     dxfFileUrl: editingProduct.dxfFileUrl,
+                    privateFilePath: editingProduct.privateFilePath,
+                    formats: editingProduct.formats,
+                    machines: editingProduct.machines,
+                    pattern: editingProduct.pattern,
+                    defaultMaterial: editingProduct.defaultMaterial,
+                    cutReady: editingProduct.cutReady,
                     featured: editingProduct.featured,
+                    seoTitle: editingProduct.seoTitle,
+                    seoDescription: editingProduct.seoDescription,
                   });
                   setEditingProduct(null);
-                  notify("تمام تغییرات محصول ذخیره شد. برای انتشار ابری دکمه همگام‌سازی را بزنید.");
+                  notify("تمام تغییرات محصول ذخیره و به کلاد ارسال شد.");
                 }}
                 className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
               >
@@ -1190,6 +1429,12 @@ export default function AdminPanelPage() {
           </div>
         </div>
       )}
+
+      {/* TAB: BLOG MANAGER */}
+      {activeTab === "blog" && <BlogManagerTab onNotify={notify} />}
+
+      {/* TAB: SEO, TOROB & DIGIKALA MANAGER */}
+      {activeTab === "seo" && <SeoManagerTab onNotify={notify} />}
 
       {/* TAB: APPEARANCE, HEADER, FOOTER & COPY CMS */}
       {activeTab === "appearance" && (

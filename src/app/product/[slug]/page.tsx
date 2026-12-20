@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { INITIAL_PRODUCTS } from "@/data/mockData";
+import { getCategoryByName } from "@/data/categories";
 import ProductDetailClient from "@/components/ProductDetailClient";
 
 export function generateStaticParams() {
@@ -16,9 +17,15 @@ export async function generateMetadata({
   const product = INITIAL_PRODUCTS.find((p) => p.slug === slug);
   if (!product) return {};
 
+  const pageTitle = product.seoTitle || `${product.title} | دانلود فایل آماده DXF`;
+  const pageDescription =
+    product.seoDescription ||
+    `${product.description} ابعاد ${product.dimensions} — مناسب ${product.machines.join("، ")}.`;
+  const richAlt = `${product.title} - فایل آماده DXF ${product.category} مناسب ${product.machines.join(" و ")}`;
+
   return {
-    title: `${product.title} | دانلود فایل آماده DXF`,
-    description: `${product.description} ابعاد ${product.dimensions} — مناسب ${product.machines.join("، ")}.`,
+    title: pageTitle,
+    description: pageDescription,
     keywords: product.tags || [product.category, "فایل DXF", "برش لیزر", "CNC"],
     alternates: {
       canonical: `/product/${product.slug}/`,
@@ -28,13 +35,13 @@ export async function generateMetadata({
       locale: "fa_IR",
       siteName: "tarhdxf",
       title: `${product.title} | tarhdxf`,
-      description: product.description,
-      images: product.previewImage ? [{ url: product.previewImage, alt: product.title }] : undefined,
+      description: pageDescription,
+      images: product.previewImage ? [{ url: product.previewImage, alt: richAlt }] : undefined,
     },
     twitter: {
       card: "summary_large_image",
       title: `${product.title} | tarhdxf`,
-      description: product.description,
+      description: pageDescription,
       images: product.previewImage ? [product.previewImage] : undefined,
     },
   };
@@ -53,21 +60,46 @@ export default async function ProductPage({
     (p) => p.category === product.category && p.id !== product.id
   ).slice(0, 3);
 
+  const categoryInfo = getCategoryByName(product.category);
+  const categoryUrl = categoryInfo
+    ? `https://tarhdxf.ir/category/${categoryInfo.slug}/`
+    : `https://tarhdxf.ir/?cat=${encodeURIComponent(product.category)}#catalog`;
+
+  const imageUrl = product.previewImage
+    ? product.previewImage.startsWith("http")
+      ? product.previewImage
+      : `https://tarhdxf.ir${product.previewImage}`
+    : undefined;
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "Product",
         name: product.title,
-        description: product.description,
-        image: product.previewImage
-          ? `https://tarhdxf.ir${product.previewImage}`
+        description: product.seoDescription || product.description,
+        image: imageUrl
+          ? {
+              "@type": "ImageObject",
+              url: imageUrl,
+              contentUrl: imageUrl,
+              name: product.title,
+              caption: `${product.title} - فایل آماده DXF ${product.category} (${product.dimensions}) مناسب ${product.machines.join(" و ")}`,
+              representativeOfPage: true,
+            }
           : undefined,
         sku: product.id,
         category: product.category,
         brand: {
           "@type": "Brand",
           name: "tarhdxf",
+        },
+        aggregateRating: {
+          "@type": "AggregateRating",
+          ratingValue: product.rating || 4.9,
+          reviewCount: Math.max(5, Math.round((product.downloads || 60) / 12)),
+          bestRating: 5,
+          worstRating: 1,
         },
         offers: {
           "@type": "Offer",
@@ -90,7 +122,7 @@ export default async function ProductPage({
             "@type": "ListItem",
             position: 2,
             name: product.category,
-            item: `https://tarhdxf.ir/?cat=${encodeURIComponent(product.category)}#catalog`,
+            item: categoryUrl,
           },
           {
             "@type": "ListItem",

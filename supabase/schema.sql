@@ -86,6 +86,13 @@ create table if not exists public.sms_logs (
   received_at timestamptz not null default now()
 );
 
+create table if not exists public.blog_posts (
+  slug text primary key,
+  data jsonb not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- Enable Row Level Security (RLS)
 alter table public.products enable row level security;
 alter table public.orders enable row level security;
@@ -96,6 +103,7 @@ alter table public.accounting_entries enable row level security;
 alter table public.custom_requests enable row level security;
 alter table public.settings enable row level security;
 alter table public.sms_logs enable row level security;
+alter table public.blog_posts enable row level security;
 
 -- Starter policies for REST API access (tighten with Auth JWT in production)
 create policy "Allow REST read/write products" on public.products for all using (true) with check (true);
@@ -107,3 +115,4 @@ create policy "Allow REST read/write accounting" on public.accounting_entries fo
 create policy "Allow REST read/write custom_requests" on public.custom_requests for all using (true) with check (true);
 create policy "Allow REST read/write settings" on public.settings for all using (true) with check (true);
 create policy "Allow REST read/write sms_logs" on public.sms_logs for all using (true) with check (true);
+create policy "Allow REST read/write blog_posts" on public.blog_posts for all using (true) with check (true);

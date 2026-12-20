@@ -1,6 +1,7 @@
 import {
   AccountingEntry,
   AdBanner,
+  BlogPost,
   Coupon,
   CustomDesignRequest,
   CustomPage,
@@ -95,6 +96,7 @@ export interface CloudSyncPayload {
   paymentSettings: PaymentSettings;
   siteConfig?: SiteConfig;
   customPages?: CustomPage[];
+  blogPosts?: BlogPost[];
 }
 
 export async function pushStateToSupabase(
@@ -210,6 +212,19 @@ export async function pushStateToSupabase(
         ...(state.customPages ? [{ id: "custom_pages", data: { pages: state.customPages } }] : []),
       ]),
     }),
+    ...(state.blogPosts && state.blogPosts.length > 0
+      ? [
+          supabaseFetch(cfg, "blog_posts", {
+            method: "POST",
+            body: JSON.stringify(
+              state.blogPosts.map((post) => ({
+                slug: post.slug,
+                data: post,
+              }))
+            ),
+          }),
+        ]
+      : []),
   ];
 
   const results = await Promise.all(tasks);
@@ -221,6 +236,40 @@ export async function pushStateToSupabase(
     return { ok: false, message: "خطا در همگام‌سازی" };
   }
   return { ok: true, message: "همگام‌سازی کامل با دیتابیس ابری Supabase انجام شد." };
+}
+
+export async function upsertProductToSupabase(
+  cfg: SupabaseConfig,
+  product: DxfProduct
+): Promise<{ ok: boolean; error?: string }> {
+  const res = await supabaseFetch(cfg, "products", {
+    method: "POST",
+    body: JSON.stringify([{ id: product.id, data: product }]),
+  });
+  return { ok: res.ok, error: res.error };
+}
+
+export async function upsertBlogPostToSupabase(
+  cfg: SupabaseConfig,
+  post: BlogPost
+): Promise<{ ok: boolean; error?: string }> {
+  const res = await supabaseFetch(cfg, "blog_posts", {
+    method: "POST",
+    body: JSON.stringify([{ slug: post.slug, data: post }]),
+  });
+  return { ok: res.ok, error: res.error };
+}
+
+export async function upsertSettingToSupabase(
+  cfg: SupabaseConfig,
+  id: string,
+  data: unknown
+): Promise<{ ok: boolean; error?: string }> {
+  const res = await supabaseFetch(cfg, "settings", {
+    method: "POST",
+    body: JSON.stringify([{ id, data }]),
+  });
+  return { ok: res.ok, error: res.error };
 }
 
 export async function upsertOrderToSupabase(
@@ -268,6 +317,7 @@ export interface StoreSnapshot {
   paymentSettings?: PaymentSettings;
   siteConfig?: SiteConfig;
   customPages?: CustomPage[];
+  blogPosts?: BlogPost[];
 }
 
 export async function deleteRowFromSupabase(
@@ -284,7 +334,7 @@ export async function deleteRowFromSupabase(
 export async function pullStoreSnapshotFromSupabase(
   cfg: SupabaseConfig
 ): Promise<StoreSnapshot | null> {
-  const [productsRes, couponsRes, adsRes, accRes, reqRes, settingsRes] =
+  const [productsRes, couponsRes, adsRes, accRes, reqRes, settingsRes, blogRes] =
     await Promise.all([
       supabaseFetch<{ id: string; data: DxfProduct }[]>(
         cfg,
@@ -316,6 +366,11 @@ export async function pullStoreSnapshotFromSupabase(
         "settings?select=id,data",
         { method: "GET" }
       ),
+      supabaseFetch<{ slug: string; data: BlogPost }[]>(
+        cfg,
+        "blog_posts?select=slug,data",
+        { method: "GET" }
+      ),
     ]);
 
   if (
@@ -324,7 +379,8 @@ export async function pullStoreSnapshotFromSupabase(
     !adsRes.ok &&
     !accRes.ok &&
     !reqRes.ok &&
-    !settingsRes.ok
+    !settingsRes.ok &&
+    !blogRes.ok
   ) {
     return null;
   }
@@ -369,6 +425,9 @@ export async function pullStoreSnapshotFromSupabase(
         snapshot.customPages = (row.data as { pages: CustomPage[] }).pages;
       }
     }
+  }
+  if (blogRes.ok && Array.isArray(blogRes.data) && blogRes.data.length > 0) {
+    snapshot.blogPosts = blogRes.data.map((row) => row.data);
   }
 
   return snapshot;

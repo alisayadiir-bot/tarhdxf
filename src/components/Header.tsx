@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { formatToman, useStore } from "@/lib/store";
 import { CATEGORIES } from "@/data/mockData";
+import { getCategoryByName } from "@/data/categories";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import {
   ShoppingCart,
@@ -264,15 +265,21 @@ export default function Header() {
       <div className="hidden md:block border-t border-[#f0f0f1] bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 sm:px-6 lg:px-8 min-h-10 py-1 text-[11px] lg:text-xs">
           <nav className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1 xl:gap-x-5">
-            {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((cat) => (
-              <Link
-                key={cat}
-                href={`/?cat=${encodeURIComponent(cat)}#catalog`}
-                className="shrink-0 whitespace-nowrap font-medium text-[#424750] hover:text-[#ef394e] transition py-1.5"
-              >
-                {cat}
-              </Link>
-            ))}
+            {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((cat) => {
+              const catInfo = getCategoryByName(cat);
+              const href = catInfo
+                ? `/category/${catInfo.slug}`
+                : `/?cat=${encodeURIComponent(cat)}#catalog`;
+              return (
+                <Link
+                  key={cat}
+                  href={href}
+                  className="shrink-0 whitespace-nowrap font-medium text-[#424750] hover:text-[#ef394e] transition py-1.5"
+                >
+                  {cat}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0 whitespace-nowrap">
@@ -331,16 +338,22 @@ export default function Header() {
           </form>
 
           <div className="grid grid-cols-2 gap-2">
-            {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((cat) => (
-              <Link
-                key={cat}
-                href={`/?cat=${encodeURIComponent(cat)}#catalog`}
-                onClick={() => setMobileOpen(false)}
-                className="rounded-xl bg-[#f5f5f7] px-3 py-2 text-xs font-medium text-[#424750] hover:text-[#ef394e]"
-              >
-                {cat}
-              </Link>
-            ))}
+            {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((cat) => {
+              const catInfo = getCategoryByName(cat);
+              const href = catInfo
+                ? `/category/${catInfo.slug}`
+                : `/?cat=${encodeURIComponent(cat)}#catalog`;
+              return (
+                <Link
+                  key={cat}
+                  href={href}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-xl bg-[#f5f5f7] px-3 py-2 text-xs font-medium text-[#424750] hover:text-[#ef394e]"
+                >
+                  {cat}
+                </Link>
+              );
+            })}
           </div>
 
           <div className="grid grid-cols-2 gap-2 border-t border-[#f0f0f1] pt-3">

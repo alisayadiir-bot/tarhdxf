@@ -1,0 +1,102 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { CATEGORY_SEO_LIST, getCategoryBySlug } from "@/data/categories";
+import { INITIAL_PRODUCTS } from "@/data/mockData";
+import CategoryLandingClient from "@/components/CategoryLandingClient";
+
+export function generateStaticParams() {
+  return CATEGORY_SEO_LIST.map((c) => ({ slug: c.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const category = getCategoryBySlug(slug);
+  if (!category) return {};
+
+  return {
+    title: category.seoTitle,
+    description: category.seoDescription,
+    keywords: category.keywords,
+    alternates: {
+      canonical: `/category/${category.slug}/`,
+    },
+    openGraph: {
+      type: "website",
+      locale: "fa_IR",
+      siteName: "tarhdxf",
+      title: category.seoTitle,
+      description: category.seoDescription,
+    },
+  };
+}
+
+export default async function CategoryPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const category = getCategoryBySlug(slug);
+  if (!category) notFound();
+
+  const initialProducts = INITIAL_PRODUCTS.filter(
+    (p) => p.category === category.name
+  );
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: category.seoTitle,
+        description: category.seoDescription,
+        url: `https://tarhdxf.ir/category/${category.slug}/`,
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "فروشگاه tarhdxf",
+            item: "https://tarhdxf.ir/",
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: category.name,
+            item: `https://tarhdxf.ir/category/${category.slug}/`,
+          },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: category.faqs.map((faq) => ({
+          "@type": "Question",
+          name: faq.q,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: faq.a,
+          },
+        })),
+      },
+    ],
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <CategoryLandingClient
+        category={category}
+        initialProducts={initialProducts}
+      />
+    </>
+  );
+}

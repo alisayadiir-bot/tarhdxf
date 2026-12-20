@@ -1,9 +1,11 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import {
   AccountingEntry,
   AdBanner,
+  BlogPost,
   CartItem,
   Coupon,
   CustomDesignRequest,
@@ -29,6 +31,7 @@ import {
   INITIAL_ORDERS,
   INITIAL_PRODUCTS,
 } from "@/data/mockData";
+import { BLOG_POSTS } from "@/data/blogPosts";
 import { matchSmsToOrder, normalizeDigits, SmsMatchResult } from "@/lib/smsParser";
 import {
   deleteRowFromSupabase,
@@ -36,7 +39,11 @@ import {
   pullOrdersFromSupabase,
   pullStoreSnapshotFromSupabase,
   pushStateToSupabase,
+  SupabaseConfig,
+  upsertBlogPostToSupabase,
   upsertOrderToSupabase,
+  upsertProductToSupabase,
+  upsertSettingToSupabase,
 } from "@/lib/db";
 
 export interface CardCheckoutPayload {
@@ -68,7 +75,10 @@ interface StoreContextValue {
   smsLogs: SmsLogEntry[];
   wishlistIds: string[];
   productReviews: ProductReview[];
+  blogPosts: BlogPost[];
   isSupabaseConnected: boolean;
+  syncStatus: "idle" | "saving" | "saved" | "error";
+  lastSyncError: string | null;
   toggleWishlist: (productId: string) => void;
   addProductReview: (
     review: Omit<ProductReview, "id" | "createdAt">
@@ -97,28 +107,13 @@ interface StoreContextValue {
   ) => void;
   updateProduct: (
     productId: string,
-    patch: Partial<
-      Pick<
-        DxfProduct,
-        | "title"
-        | "price"
-        | "originalPrice"
-        | "category"
-        | "catalogName"
-        | "dimensions"
-        | "recommendedThickness"
-        | "previewImage"
-        | "dxfFileUrl"
-        | "description"
-        | "formats"
-        | "machines"
-        | "featured"
-        | "tags"
-      >
-    >
+    patch: Partial<Omit<DxfProduct, "id" | "createdAt">>
   ) => void;
   deleteProduct: (productId: string) => void;
   updateProductPrice: (productId: string, price: number) => void;
+  addBlogPost: (post: BlogPost) => void;
+  updateBlogPost: (slug: string, patch: Partial<BlogPost>) => void;
+  deleteBlogPost: (slug: string) => void;
   addCoupon: (code: string, percent: number) => void;
   toggleCoupon: (code: string) => void;
   deleteCoupon: (code: string) => void;
@@ -147,6 +142,7 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 const STORAGE_KEY = "tarhdxf_state_v16";
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [products, setProducts] = useState<DxfProduct[]>(INITIAL_PRODUCTS);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -160,6 +156,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
   const [customPages, setCustomPages] = useState<CustomPage[]>([]);
+  const [blogPosts, setBlogPosts] = useState<BlogPost[]>(BLOG_POSTS);
   const [users, setUsers] = useState<UserAccount[]>([]);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
@@ -171,8 +168,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [productReviews, setProductReviews] = useState<ProductReview[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [lastSyncError, setLastSyncError] = useState<string | null>(null);
 
   const isSupabaseConnected = Boolean(getSupabaseConfig(paymentSettings));
+
+  const runCloudSave = (
+    task: (cfg: SupabaseConfig) => Promise<{ ok: boolean; error?: string }>,
+    overrideSettings?: PaymentSettings
+  ) => {
+    const cfg = getSupabaseConfig(overrideSettings ?? paymentSettings);
+    if (!cfg) return;
+    setSyncStatus("saving");
+    setLastSyncError(null);
+    void task(cfg).then((res) => {
+      if (res.ok) {
+        setSyncStatus("saved");
+      } else {
+        setSyncStatus("error");
+        setLastSyncError(res.error || "خطا در ذخیره خودکار ابری");
+      }
+    });
+  };
 
   useEffect(() => {
     try {
@@ -191,6 +208,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           setSiteConfig({ ...DEFAULT_SITE_CONFIG, ...parsed.siteConfig });
         if (Array.isArray(parsed.customPages))
           setCustomPages(parsed.customPages);
+        if (Array.isArray(parsed.blogPosts) && parsed.blogPosts.length > 0)
+          setBlogPosts(parsed.blogPosts);
         if (Array.isArray(parsed.users)) setUsers(parsed.users);
         if (parsed.currentUser) setCurrentUser(parsed.currentUser);
         if (typeof parsed.isAdminAuthenticated === "boolean")
@@ -229,6 +248,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           paymentSettings,
           siteConfig,
           customPages,
+          blogPosts,
           users,
           currentUser,
           isAdminAuthenticated,
@@ -252,6 +272,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     paymentSettings,
     siteConfig,
     customPages,
+    blogPosts,
     users,
     currentUser,
     isAdminAuthenticated,
@@ -423,47 +444,71 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       createdAt: "امروز",
     };
     setProducts((prev) => [newProd, ...prev]);
+    runCloudSave((cfg) => upsertProductToSupabase(cfg, newProd));
   };
 
   const updateProduct = (
     productId: string,
-    patch: Partial<
-      Pick<
-        DxfProduct,
-        | "title"
-        | "price"
-        | "originalPrice"
-        | "category"
-        | "catalogName"
-        | "dimensions"
-        | "recommendedThickness"
-        | "previewImage"
-        | "dxfFileUrl"
-        | "description"
-        | "formats"
-        | "machines"
-        | "featured"
-        | "tags"
-      >
-    >
+    patch: Partial<Omit<DxfProduct, "id" | "createdAt">>
   ) => {
+    const existing = products.find((p) => p.id === productId);
+    const updated = existing ? { ...existing, ...patch } : null;
     setProducts((prev) =>
       prev.map((p) => (p.id === productId ? { ...p, ...patch } : p))
     );
+    if (updated) {
+      runCloudSave((cfg) => upsertProductToSupabase(cfg, updated));
+    }
   };
 
   const deleteProduct = (productId: string) => {
     setProducts((prev) => prev.filter((p) => p.id !== productId));
-    const cfg = getSupabaseConfig(paymentSettings);
-    if (cfg) {
-      void deleteRowFromSupabase(cfg, "products", "id", productId);
-    }
+    runCloudSave(async (cfg) => {
+      const ok = await deleteRowFromSupabase(cfg, "products", "id", productId);
+      return { ok, error: ok ? undefined : "خطا در حذف محصول از کلاد" };
+    });
   };
 
   const updateProductPrice = (productId: string, price: number) => {
+    const existing = products.find((p) => p.id === productId);
+    const updated = existing ? { ...existing, price } : null;
     setProducts((prev) =>
       prev.map((p) => (p.id === productId ? { ...p, price } : p))
     );
+    if (updated) {
+      runCloudSave((cfg) => upsertProductToSupabase(cfg, updated));
+    }
+  };
+
+  const addBlogPost = (post: BlogPost) => {
+    const cleanSlug =
+      post.slug
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9\u0600-\u06FF_-]/g, "") || `post-${Date.now()}`;
+    const created: BlogPost = { ...post, slug: cleanSlug };
+    setBlogPosts((prev) => [created, ...prev.filter((b) => b.slug !== cleanSlug)]);
+    runCloudSave((cfg) => upsertBlogPostToSupabase(cfg, created));
+  };
+
+  const updateBlogPost = (slug: string, patch: Partial<BlogPost>) => {
+    const existing = blogPosts.find((b) => b.slug === slug);
+    const updated = existing ? { ...existing, ...patch } : null;
+    setBlogPosts((prev) =>
+      prev.map((b) => (b.slug === slug ? { ...b, ...patch } : b))
+    );
+    if (updated) {
+      runCloudSave((cfg) => upsertBlogPostToSupabase(cfg, updated));
+    }
+  };
+
+  const deleteBlogPost = (slug: string) => {
+    setBlogPosts((prev) => prev.filter((b) => b.slug !== slug));
+    runCloudSave(async (cfg) => {
+      const ok = await deleteRowFromSupabase(cfg, "blog_posts", "slug", slug);
+      return { ok, error: ok ? undefined : "خطا در حذف مقاله از کلاد" };
+    });
   };
 
   const addCoupon = (code: string, percent: number) => {
@@ -491,14 +536,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const updatePaymentSettings = (settings: PaymentSettings) => {
     setPaymentSettings(settings);
+    runCloudSave((cfg) => upsertSettingToSupabase(cfg, "global", settings), settings);
   };
 
   const updateSiteConfig = (patch: Partial<SiteConfig>) => {
-    setSiteConfig((prev) => ({ ...prev, ...patch }));
+    const nextConfig = { ...siteConfig, ...patch };
+    setSiteConfig(nextConfig);
+    runCloudSave((cfg) => upsertSettingToSupabase(cfg, "site_config", nextConfig));
   };
 
   const resetSiteConfig = () => {
     setSiteConfig(DEFAULT_SITE_CONFIG);
+    runCloudSave((cfg) =>
+      upsertSettingToSupabase(cfg, "site_config", DEFAULT_SITE_CONFIG)
+    );
   };
 
   const addCustomPage = (page: Omit<CustomPage, "id" | "updatedAt">): CustomPage => {
@@ -514,26 +565,36 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       slug: cleanSlug,
       updatedAt: new Date().toLocaleDateString("fa-IR"),
     };
-    setCustomPages((prev) => [created, ...prev]);
+    const nextPages = [created, ...customPages];
+    setCustomPages(nextPages);
+    runCloudSave((cfg) =>
+      upsertSettingToSupabase(cfg, "custom_pages", { pages: nextPages })
+    );
     return created;
   };
 
   const updateCustomPage = (id: string, patch: Partial<Omit<CustomPage, "id">>) => {
-    setCustomPages((prev) =>
-      prev.map((p) =>
-        p.id === id
-          ? {
-              ...p,
-              ...patch,
-              updatedAt: new Date().toLocaleDateString("fa-IR"),
-            }
-          : p
-      )
+    const nextPages = customPages.map((p) =>
+      p.id === id
+        ? {
+            ...p,
+            ...patch,
+            updatedAt: new Date().toLocaleDateString("fa-IR"),
+          }
+        : p
+    );
+    setCustomPages(nextPages);
+    runCloudSave((cfg) =>
+      upsertSettingToSupabase(cfg, "custom_pages", { pages: nextPages })
     );
   };
 
   const deleteCustomPage = (id: string) => {
-    setCustomPages((prev) => prev.filter((p) => p.id !== id));
+    const nextPages = customPages.filter((p) => p.id !== id);
+    setCustomPages(nextPages);
+    runCloudSave((cfg) =>
+      upsertSettingToSupabase(cfg, "custom_pages", { pages: nextPages })
+    );
   };
 
   const submitCustomRequest = (
@@ -747,14 +808,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (snapshot.customPages) {
       setCustomPages(snapshot.customPages);
     }
+    if (snapshot.blogPosts && snapshot.blogPosts.length > 0) {
+      setBlogPosts(snapshot.blogPosts);
+    }
   };
 
   useEffect(() => {
     if (!hydrated || !isSupabaseConnected) return;
-    void refreshOrdersFromSupabase();
     void refreshSnapshotFromSupabase();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, isSupabaseConnected]);
+
+  useEffect(() => {
+    if (!hydrated || !isSupabaseConnected) return;
+    const isPrivateArea =
+      pathname?.startsWith("/panel") || pathname?.startsWith("/admin");
+    if (isPrivateArea) {
+      void refreshOrdersFromSupabase();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, isSupabaseConnected, pathname]);
 
   const syncWithSupabase = async (): Promise<{ ok: boolean; message: string }> => {
     const cfg = getSupabaseConfig(paymentSettings);
@@ -764,6 +837,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         message: "ابتدا آدرس پروژه (Supabase URL) و Anon Key را در تنظیمات وارد و ذخیره کنید.",
       };
     }
+
+    setSyncStatus("saving");
+    setLastSyncError(null);
 
     // Pull remote orders first so webhook-unlocked 'paid' orders are never clobbered
     const remoteOrders = await pullOrdersFromSupabase(cfg);
@@ -776,7 +852,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setOrders(mergedOrders);
     }
 
-    return pushStateToSupabase(cfg, {
+    const res = await pushStateToSupabase(cfg, {
       products,
       orders: mergedOrders,
       customRequests,
@@ -788,7 +864,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       paymentSettings,
       siteConfig,
       customPages,
+      blogPosts,
     });
+    if (res.ok) {
+      setSyncStatus("saved");
+    } else {
+      setSyncStatus("error");
+      setLastSyncError(res.message);
+    }
+    return res;
   };
 
   return (
@@ -812,7 +896,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         smsLogs,
         wishlistIds,
         productReviews,
+        blogPosts,
         isSupabaseConnected,
+        syncStatus,
+        lastSyncError,
         toggleWishlist,
         addProductReview,
         registerUser,
@@ -829,6 +916,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         updateProduct,
         deleteProduct,
         updateProductPrice,
+        addBlogPost,
+        updateBlogPost,
+        deleteBlogPost,
         addCoupon,
         toggleCoupon,
         deleteCoupon,

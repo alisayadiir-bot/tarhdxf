@@ -1626,6 +1626,33 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   telegramUrl: "",
   eitaaUrl: "",
   instagramUrl: "",
+  seoTitle: "tarhdxf | مرجع خرید فایل آماده DXF برش لیزر، پلاسما و CNC",
+  seoDescription:
+    "خرید و دانلود آنی طرح DXF و فایل آماده برش لیزر، CNC و پلاسما (خطوط بسته Cut-Ready) با پیش‌نمایش واقعی JPEG. کاتالوگ درب، نرده، پارتیشن، آتشکده، ماندالا و تابلو دکوراتیو.",
+  seoKeywords: [
+    "طرح DXF",
+    "دانلود طرح DXF",
+    "خرید فایل DXF",
+    "طرح آماده برش لیزر",
+    "فایل برش لیزر",
+    "طرح CNC فلز",
+    "فایل پلاسما",
+    "طرح درب لیزری",
+    "طرح نرده پیچ",
+    "طرح ماندالا DXF",
+    "طرح تابلو دکوراتیو لیزر",
+    "tarhdxf",
+  ],
+  ogImage: "/previews/new-001.jpg",
+  imageAltTemplate: "{title} - فایل آماده DXF {category} مناسب {machines}",
+  keywordClusters: [
+    "فایل آماده برش لیزر فایبر فلزات",
+    "طرح DXF درب حیاط تک‌لت و ماشین‌رو",
+    "نقشه برش لیزری نرده پله و حفاظ تراس",
+    "فایل CNC روتر و پلاسما پارتیشن فلزی و چوبی",
+    "طرح ماندالا و تابلو دکوراتیو دیواری Cut-Ready",
+    "دانلود نقشه اتوکد DWG و CorelDRAW برش لیزر CO2",
+  ],
 };
 
 export const INITIAL_COUPONS: Coupon[] = [

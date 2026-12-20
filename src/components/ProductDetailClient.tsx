@@ -209,7 +209,10 @@ export default function ProductDetailClient({ product, related }: Props) {
             {liveProduct.previewImage ? (
               <img
                 src={liveProduct.previewImage}
-                alt={`پیش‌نمایش فایل DXF ${liveProduct.title}`}
+                alt={`${liveProduct.title} - فایل آماده DXF ${liveProduct.category} (${liveProduct.dimensions}) مناسب ${liveProduct.machines.join(" و ")}`}
+                width={800}
+                height={600}
+                fetchPriority="high"
                 className="h-full w-full object-contain bg-white p-2 transition-transform duration-300 group-hover:scale-[1.03]"
               />
             ) : (
@@ -685,7 +688,10 @@ export default function ProductDetailClient({ product, related }: Props) {
                   {item.previewImage ? (
                     <img
                       src={item.previewImage}
-                      alt={item.title}
+                      alt={`${item.title} - فایل آماده DXF ${item.category} مناسب ${item.machines.join(" و ")}`}
+                      width={400}
+                      height={300}
+                      loading="lazy"
                       className="h-full w-full object-cover"
                     />
                   ) : (
@@ -740,7 +746,9 @@ export default function ProductDetailClient({ product, related }: Props) {
               {liveProduct.previewImage ? (
                 <img
                   src={liveProduct.previewImage}
-                  alt={`نمای بزرگ طرح ${liveProduct.title}`}
+                  alt={`نمای بزرگ ${liveProduct.title} - فایل آماده DXF ${liveProduct.category}`}
+                  width={1200}
+                  height={900}
                   className="max-h-[75vh] w-auto object-contain rounded-xl bg-white"
                 />
               ) : (

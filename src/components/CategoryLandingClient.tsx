@@ -1,0 +1,279 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { CategorySeoInfo, CATEGORY_SEO_LIST } from "@/data/categories";
+import { formatToman, useStore } from "@/lib/store";
+import { DxfProduct } from "@/types";
+import DxfSvgThumb from "@/components/DxfSvgThumb";
+import ProductPreviewModal from "@/components/ProductPreviewModal";
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ShoppingCart,
+  Star,
+  Tag,
+} from "lucide-react";
+
+interface Props {
+  category: CategorySeoInfo;
+  initialProducts: DxfProduct[];
+}
+
+export default function CategoryLandingClient({
+  category,
+  initialProducts,
+}: Props) {
+  const { products, addToCart } = useStore();
+  const [previewProduct, setPreviewProduct] = useState<DxfProduct | null>(null);
+  const [addedId, setAddedId] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<"popular" | "price-asc" | "price-desc">(
+    "popular"
+  );
+
+  const categoryProducts = useMemo(() => {
+    const source = products.length > 0 ? products : initialProducts;
+    return source
+      .filter((p) => p.category === category.name)
+      .sort((a, b) => {
+        if (sortBy === "price-asc") return a.price - b.price;
+        if (sortBy === "price-desc") return b.price - a.price;
+        return b.downloads - a.downloads;
+      });
+  }, [products, initialProducts, category.name, sortBy]);
+
+  const handleQuickBuy = (product: DxfProduct) => {
+    addToCart(product, "personal");
+    setAddedId(product.id);
+    setTimeout(() => {
+      setAddedId((prev) => (prev === product.id ? null : prev));
+    }, 1400);
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+      {/* Breadcrumb */}
+      <nav className="flex items-center gap-2 text-xs text-[#62666d]">
+        <Link href="/" className="hover:text-[#ef394e]">
+          فروشگاه tarhdxf
+        </Link>
+        <span>/</span>
+        <span className="text-[#0c0c0c] font-semibold">{category.name}</span>
+      </nav>
+
+      {/* Hero Header */}
+      <header className="rounded-3xl bg-gradient-to-l from-[#1e2235] via-[#282c42] to-[#171926] p-6 sm:p-9 text-white shadow-sm space-y-4">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ef394e] px-3 py-1 text-[11px] font-bold">
+          <Tag className="h-3.5 w-3.5" />
+          دسته‌بندی تخصصی: {category.name}
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-black leading-snug">
+          {category.h1}
+        </h1>
+        <p className="max-w-3xl text-xs sm:text-sm text-gray-300 leading-7">
+          {category.intro}
+        </p>
+        <div className="flex flex-wrap gap-2 pt-1">
+          {category.keywords.map((kw) => (
+            <span
+              key={kw}
+              className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] text-gray-200"
+            >
+              #{kw}
+            </span>
+          ))}
+        </div>
+      </header>
+
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e0e0e2] bg-white px-4 py-3 shadow-sm">
+        <span className="text-xs font-bold text-[#0c0c0c] tabular-nums">
+          {categoryProducts.length.toLocaleString("fa-IR")} طرح آماده برش در این دسته
+        </span>
+        <div className="flex items-center gap-2 text-xs">
+          <span className="text-[#62666d]">مرتب‌سازی:</span>
+          {[
+            { id: "popular", label: "پرفروش‌ترین" },
+            { id: "price-asc", label: "ارزان‌ترین" },
+            { id: "price-desc", label: "گران‌ترین" },
+          ].map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() =>
+                setSortBy(s.id as "popular" | "price-asc" | "price-desc")
+              }
+              className={`rounded-lg px-2.5 py-1.5 font-semibold transition cursor-pointer ${
+                sortBy === s.id
+                  ? "bg-[#ef394e]/10 text-[#ef394e]"
+                  : "text-[#62666d] hover:text-[#0c0c0c]"
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Products Grid */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {categoryProducts.map((product) => {
+          const discountPct =
+            product.originalPrice && product.originalPrice > product.price
+              ? Math.round(
+                  ((product.originalPrice - product.price) /
+                    product.originalPrice) *
+                    100
+                )
+              : 0;
+
+          return (
+            <div
+              key={product.id}
+              className="group flex flex-col justify-between rounded-2xl border border-[#e0e0e2] bg-white p-4 hover:shadow-xl hover:border-[#ef394e]/40 transition"
+            >
+              <div className="space-y-3">
+                <div
+                  onClick={() => setPreviewProduct(product)}
+                  className="relative cursor-pointer overflow-hidden rounded-xl bg-[#f5f5f7] aspect-[4/3]"
+                >
+                  {product.previewImage ? (
+                    <img
+                      src={product.previewImage}
+                      alt={`${product.title} - فایل آماده DXF ${product.category} مناسب ${product.machines.join(" و ")}`}
+                      width={400}
+                      height={300}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <DxfSvgThumb pattern={product.pattern} />
+                  )}
+                  {discountPct > 0 && (
+                    <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[#ef394e] px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm tabular-nums">
+                      {discountPct.toLocaleString("fa-IR")}٪
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      آماده برش (DXF)
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-bold text-[#424750]">
+                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                      {product.rating.toLocaleString("fa-IR")}
+                    </span>
+                  </div>
+
+                  <h2 className="text-sm font-extrabold text-[#0c0c0c] group-hover:text-[#ef394e] transition line-clamp-2 leading-6">
+                    <Link href={`/product/${product.slug}`}>{product.title}</Link>
+                  </h2>
+
+                  <div className="flex flex-wrap gap-1">
+                    {product.formats.slice(0, 3).map((fmt) => (
+                      <span
+                        key={fmt}
+                        className="font-[family-name:var(--font-mono)] rounded bg-[#f5f5f7] px-1.5 py-0.5 text-[10px] font-semibold text-[#62666d]"
+                      >
+                        {fmt}
+                      </span>
+                    ))}
+                    <span
+                      dir="ltr"
+                      className="font-[family-name:var(--font-mono)] rounded bg-[#f5f5f7] px-1.5 py-0.5 text-[10px] font-semibold text-[#424750] tabular-nums"
+                    >
+                      {product.dimensions}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between border-t border-[#f0f0f1] pt-3">
+                <div>
+                  {product.originalPrice && (
+                    <span className="block text-[11px] text-[#a1a3a8] line-through tabular-nums">
+                      {formatToman(product.originalPrice)}
+                    </span>
+                  )}
+                  <span className="text-sm font-black text-[#0c0c0c] tabular-nums">
+                    {formatToman(product.price)}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleQuickBuy(product)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                    addedId === product.id
+                      ? "bg-emerald-600 text-white"
+                      : "bg-[#ef394e]/10 text-[#ef394e] hover:bg-[#ef394e] hover:text-white"
+                  }`}
+                >
+                  {addedId === product.id ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      اضافه شد
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingCart className="h-3.5 w-3.5" />
+                      افزودن به سبد
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Category FAQ */}
+      <section className="rounded-2xl border border-[#e0e0e2] bg-white p-6 sm:p-8 shadow-sm space-y-4">
+        <h2 className="text-lg font-black text-[#0c0c0c]">
+          سوالات متداول درباره {category.name}
+        </h2>
+        <div className="space-y-3">
+          {category.faqs.map((faq) => (
+            <div
+              key={faq.q}
+              className="rounded-xl border border-[#f0f0f1] bg-[#f9f9fa] p-4 space-y-1.5"
+            >
+              <h3 className="text-sm font-extrabold text-[#0c0c0c] flex items-center gap-1.5">
+                <ChevronDown className="h-4 w-4 text-[#ef394e]" />
+                {faq.q}
+              </h3>
+              <p className="text-xs text-[#424750] leading-7 pr-5">{faq.a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Other Categories */}
+      <section className="rounded-2xl border border-[#e0e0e2] bg-white p-5 shadow-sm space-y-3">
+        <h2 className="text-sm font-extrabold text-[#0c0c0c]">
+          سایر دسته‌بندی‌های فایل آماده DXF
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {CATEGORY_SEO_LIST.filter((c) => c.slug !== category.slug).map((c) => (
+            <Link
+              key={c.slug}
+              href={`/category/${c.slug}`}
+              className="rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3.5 py-2 text-xs font-bold text-[#424750] hover:border-[#ef394e]/50 hover:text-[#ef394e] transition"
+            >
+              {c.name}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <ProductPreviewModal
+        product={previewProduct}
+        onClose={() => setPreviewProduct(null)}
+      />
+    </div>
+  );
+}

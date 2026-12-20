@@ -1,6 +1,7 @@
 ﻿import type { MetadataRoute } from "next";
 import { INITIAL_PRODUCTS } from "@/data/mockData";
 import { BLOG_POSTS } from "@/data/blogPosts";
+import { CATEGORY_SEO_LIST } from "@/data/categories";
 
 export const dynamic = "force-static";
 
@@ -65,11 +66,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
+  const categoryRoutes: MetadataRoute.Sitemap = CATEGORY_SEO_LIST.map((c) => ({
+    url: `${base}/category/${c.slug}/`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.9,
+  }));
+
   const productRoutes: MetadataRoute.Sitemap = INITIAL_PRODUCTS.map((p) => ({
     url: `${base}/product/${p.slug}/`,
     lastModified: now,
     changeFrequency: "monthly",
     priority: 0.85,
+    images: p.previewImage
+      ? [p.previewImage.startsWith("http") ? p.previewImage : `${base}${p.previewImage}`]
+      : undefined,
   }));
 
   const blogRoutes: MetadataRoute.Sitemap = BLOG_POSTS.map((post) => ({
@@ -77,7 +88,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified: new Date(post.updatedAt),
     changeFrequency: "monthly",
     priority: 0.8,
+    images: post.coverImage
+      ? [post.coverImage.startsWith("http") ? post.coverImage : `${base}${post.coverImage}`]
+      : undefined,
   }));
 
-  return [...staticRoutes, ...productRoutes, ...blogRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...productRoutes, ...blogRoutes];
 }

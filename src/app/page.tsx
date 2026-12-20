@@ -254,7 +254,10 @@ function HomePageInner() {
                 {activeSlide.previewImage && (
                   <img
                     src={activeSlide.previewImage}
-                    alt={activeSlide.title}
+                    alt={`${activeSlide.title} - فایل آماده DXF ${activeSlide.category} مناسب ${activeSlide.machines.join(" و ")}`}
+                    width={600}
+                    height={450}
+                    fetchPriority="high"
                     onClick={() => setPreviewProduct(activeSlide)}
                     className="h-48 sm:h-56 w-full object-contain rounded-xl bg-white/95 p-2 cursor-pointer shadow-lg"
                   />
@@ -374,7 +377,10 @@ function HomePageInner() {
                       {p.previewImage ? (
                         <img
                           src={p.previewImage}
-                          alt={p.title}
+                          alt={`${p.title} - فایل آماده DXF ${p.category} مناسب ${p.machines.join(" و ")}`}
+                          width={200}
+                          height={128}
+                          loading="lazy"
                           className="h-full w-full object-cover"
                         />
                       ) : (
@@ -690,7 +696,9 @@ function HomePageInner() {
                         {product.previewImage ? (
                           <img
                             src={product.previewImage}
-                            alt={`پیش‌نمایش طرح ${product.title}`}
+                            alt={`${product.title} - فایل آماده DXF ${product.category} (${product.dimensions}) مناسب ${product.machines.join(" و ")}`}
+                            width={400}
+                            height={300}
                             loading="lazy"
                             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
