@@ -21,7 +21,8 @@ import {
 export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
-  const { products, cart, setIsCartOpen, currentUser, siteConfig } = useStore();
+  const { products, cart, setIsCartOpen, currentUser, siteConfig, customPages } = useStore();
+  const headerPages = customPages.filter((p) => p.enabled && p.showInHeader);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [headerQuery, setHeaderQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -302,6 +303,15 @@ export default function Header() {
               <Sparkles className="h-3.5 w-3.5" />
               طراحی اختصاصی
             </Link>
+            {headerPages.map((pg) => (
+              <Link
+                key={pg.id}
+                href={`/page-view?slug=${encodeURIComponent(pg.slug)}`}
+                className="shrink-0 whitespace-nowrap font-semibold text-[#424750] hover:text-[#ef394e] transition"
+              >
+                {pg.title}
+              </Link>
+            ))}
           </div>
         </div>
       </div>

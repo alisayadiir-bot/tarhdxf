@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" dir="rtl">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="450" fill="url(#bg)"/>
+  <g stroke="#38bdf8" stroke-width="1" opacity="0.15">
+    <path d="M0 75H600M0 150H600M0 225H600M0 300H600M0 375H600M75 0V450M150 0V450M225 0V450M300 0V450M375 0V450M450 0V450M525 0V450"/>
+  </g>
+  <rect x="40" y="40" width="520" height="370" rx="24" fill="none" stroke="url(#acc)" stroke-width="2" opacity="0.5"/>
+  <rect x="190" y="78" width="220" height="38" rx="19" fill="url(#acc)"/>
+  <text x="300" y="103" text-anchor="middle" fill="#0f172a" font-family="Vazirmatn, Tahoma, sans-serif" font-size="16" font-weight="800">پکیج کارگاهی TX-WRK</text>
+  <text x="300" y="188" text-anchor="middle" fill="#fff" font-family="Vazirmatn, Tahoma, sans-serif" font-size="52" font-weight="900">۶۳ فایل DXF</text>
+  <text x="300" y="235" text-anchor="middle" fill="#bae6fd" font-family="Vazirmatn, Tahoma, sans-serif" font-size="22" font-weight="700">نرده، درب و پنل‌های کارگاهی</text>
+  <text x="300" y="275" text-anchor="middle" fill="#cbd5e1" font-family="Vazirmatn, Tahoma, sans-serif" font-size="16">مخصوص ضخامت ۲ تا ۶ میلی‌متر (فایبر و پلاسما)</text>
+  <g transform="translate(160, 318)" font-family="monospace" font-size="16" font-weight="700">
+    <rect x="0" y="0" width="82" height="36" rx="10" fill="#ffffff18" stroke="#38bdf866"/>
+    <text x="41" y="24" text-anchor="middle" fill="#7dd3fc">DXF</text>
+    <rect x="98" y="0" width="82" height="36" rx="10" fill="#ffffff18" stroke="#38bdf866"/>
+    <text x="139" y="24" text-anchor="middle" fill="#7dd3fc">CDR</text>
+    <rect x="196" y="0" width="82" height="36" rx="10" fill="#ffffff18" stroke="#38bdf866"/>
+    <text x="237" y="24" text-anchor="middle" fill="#7dd3fc">DWG</text>
+  </g>
+</svg>

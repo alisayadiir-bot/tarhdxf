@@ -701,6 +701,7 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
     slug: "workshop-cdr-archive-2636",
     category: "مبلمان و سازه فلزی",
     catalogName: "آرشیو TX-CDR",
+    previewImage: `${BASE_PATH}/previews/pack-cdr-archive.svg`,
     tags: ["پکیج آرشیو", "TX-CDR", "قابل تفکیک", "CDR کارگاهی"],
     price: 890000,
     originalPrice: 1450000,
@@ -724,6 +725,7 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
     slug: "islamic-masjed-pack-13",
     category: "نرده و حفاظ نما",
     catalogName: "پکیج TX-ISL",
+    previewImage: `${BASE_PATH}/previews/pack-masjed.svg`,
     tags: ["اسلیمی", "کتیبه", "مسجدی", "TX-ISL", "قابل تفکیک"],
     price: 390000,
     originalPrice: 520000,
@@ -746,6 +748,7 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
     slug: "workshop-railing-door-pack-63",
     category: "درب و ست ورودی",
     catalogName: "پکیج TX-WRK",
+    previewImage: `${BASE_PATH}/previews/pack-workshop.svg`,
     tags: ["نرده", "درب", "کارگاهی", "TX-WRK", "قابل تفکیک"],
     price: 540000,
     originalPrice: 750000,
@@ -768,6 +771,7 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
     slug: "fantasy-cafe-pack-18",
     category: "دکوراتیو و تابلو دیواری",
     catalogName: "پکیج TX-FAN",
+    previewImage: `${BASE_PATH}/previews/pack-cafe.svg`,
     tags: ["کافه", "فانتزی", "موزیک", "TX-FAN", "قابل تفکیک"],
     price: 220000,
     originalPrice: 310000,
@@ -1580,45 +1584,7 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
 ];
 
-export const INITIAL_CUSTOM_REQUESTS: CustomDesignRequest[] = [
-  {
-    id: "REQ-4012",
-    customerName: "کارگاه فلزکاری آرمان",
-    customerPhone: "09123456789",
-    title: "طراحی سردر ویلا با لوگوی اختصاصی و نور مخفی",
-    machine: "لیزر فایبر",
-    material: "ورق آهن سیاه ST37",
-    thickness: "3 میلی‌متر",
-    dimensions: "2400 × 1200 mm",
-    budget: 850000,
-    description:
-      "نیاز به یک سردر مدرن با تایپوگرافی نام ویلا و خطوط هندسی دور تا دور برای نورپردازی SMD از پشت.",
-    attachmentName: "villa-facade-sketch.jpg",
-    status: "review",
-    quotedPrice: 780000,
-    designerNote:
-      "نسخه اولیه با حاشیه خم ۵ سانتی‌متری آماده شد. لطفاً پیش‌نمایش را بررسی و تایید نهایی کنید.",
-    readyFileName: "villa-gate-final-v2.dxf",
-    createdAt: "1405/09/26",
-  },
-  {
-    id: "REQ-4015",
-    customerName: "دکوراسیون چوب نگار",
-    customerPhone: "09359876543",
-    title: "پارتیشن گره‌چینی ۶ ضلعی برای سالن کنفرانس",
-    machine: "CNC روتر",
-    material: "MDF خام با روکش گردو",
-    thickness: "16 میلی‌متر",
-    dimensions: "1830 × 2440 mm",
-    budget: 650000,
-    description:
-      "برش با ابزار فرز ۶ میل انجام می‌شود؛ لطفاً شعاع گوشه‌های داخلی کمتر از ۳.۲ میلی‌متر نباشد.",
-    status: "designing",
-    quotedPrice: 600000,
-    designerNote: "در حال بهینه‌سازی مسیرهای فرز ۶ میلی‌متری (Fillet) هستیم.",
-    createdAt: "1405/09/27",
-  },
-];
+export const INITIAL_CUSTOM_REQUESTS: CustomDesignRequest[] = [];
 
 export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
   cardNumber: "5022-2915-0487-5012",
@@ -1628,6 +1594,13 @@ export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
   snappPayMerchantId: "",
   digipayEnabled: false,
   digipayMerchantId: "",
+  zarinpalEnabled: false,
+  zarinpalMerchantId: "",
+  zibalEnabled: false,
+  zibalMerchant: "",
+  paypingEnabled: false,
+  paypingToken: "",
+  gatewaySandbox: true,
   supabaseUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co",
   supabaseAnonKey: "sb_publishable_T6F0sZFzjpl_FqF1V0AMaA_qJmINNYs",
   smsWebhookSecret: "tarh-sms-2026-secret",
@@ -1650,6 +1623,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   supportEmail: "support@tarhdxf.ir",
   copyrightText: "طراحی شده توسط علی صیاد",
   footerTagline: "مهندسی‌شده برای دستگاه‌های لیزر فایبر، CO2، پلاسما و CNC کارگاهی",
+  telegramUrl: "",
+  eitaaUrl: "",
+  instagramUrl: "",
 };
 
 export const INITIAL_COUPONS: Coupon[] = [
@@ -1657,115 +1633,8 @@ export const INITIAL_COUPONS: Coupon[] = [
   { code: "WORKSHOP20", percent: 20, active: true },
 ];
 
-export const INITIAL_ORDERS: StoreOrder[] = [
-  {
-    id: "ORD-8821",
-    customerName: "کارگاه فلزکاری آرمان",
-    customerPhone: "09123456789",
-    items: [
-      {
-        productId: "dxf-m-2418",
-        title: "ماندالای هندسی ۱۲ پر کد ۲۴۱۸",
-        price: 165000,
-        license: "personal",
-        pattern: "mandala",
-      },
-    ],
-    total: 165000,
-    paymentMethod: "card_to_card",
-    trackingCode: "884129",
-    cardLast4: "4421",
-    createdAt: "1405/09/27",
-    status: "paid",
-  },
-  {
-    id: "ORD-8894",
-    customerName: "صنایع فلزی پارسه",
-    customerPhone: "09128887766",
-    items: [
-      {
-        productId: "dxf-m-2430",
-        title: "ماندالای لوکس پرجزئیات کد ۲۴۳۰",
-        price: 210000,
-        license: "personal",
-        pattern: "mandala",
-      },
-    ],
-    total: 210000,
-    paymentMethod: "card_to_card",
-    trackingCode: "592041",
-    cardLast4: "6319",
-    createdAt: "1405/09/28",
-    status: "pending_verification",
-  },
-];
+export const INITIAL_ORDERS: StoreOrder[] = [];
 
-export const INITIAL_ADS: AdBanner[] = [
-  {
-    id: "ad-hero-1",
-    position: "hero",
-    enabled: false,
-    sponsorName: "فروشگاه تجهیزات لیزر پرشیا",
-    badge: "تبلیغ اسپانسر",
-    title: "فروش ویژه سورس فایبر و نازل برش لیزر Raytools",
-    subtitle: "ارسال فوری به سراسر کشور + گارانتی ۱۲ ماهه تعویض قطعات مصرفی کارگاه‌ها",
-    ctaText: "مشاهده پیشنهاد",
-    linkUrl: "/contact",
-    imageUrl: "",
-    gradient: "from-[#0f172a] via-[#1e293b] to-[#334155]",
-    clicks: 42,
-    createdAt: "1405/09/25",
-  },
-  {
-    id: "ad-mid-1",
-    position: "mid-catalog",
-    enabled: false,
-    sponsorName: "مرکز خدمات برش لیزر فلزات و MDF",
-    badge: "آگهی ویژه همکاران",
-    title: "جایگاه تبلیغاتی بنر میانی کاتالوگ (کسب درآمد از تبلیغات)",
-    subtitle: "معرفی دستگاه‌های CNC، فروش ورق استیل و آهن، و خدمات برش لیزر کارگاهی در معرض دید هزاران خریدار",
-    ctaText: "رزرو این جایگاه",
-    linkUrl: "/contact",
-    imageUrl: "",
-    gradient: "from-[#7c2d12] via-[#c2410c] to-[#ea580c]",
-    clicks: 19,
-    createdAt: "1405/09/26",
-  },
-  {
-    id: "ad-footer-1",
-    position: "footer",
-    enabled: false,
-    sponsorName: "پخش عمده رنگ کوره‌ای الکترواستاتیک",
-    badge: "اسپانسر بخش فوتر",
-    title: "رنگ الکترواستاتیک سوپرمات و چکشی مخصوص درب و نرده CNC",
-    subtitle: "مقاومت بالا در برابر آفتاب و رطوبت — تحویل مستقیم از کارخانه برای همکاران",
-    ctaText: "تماس و مشاوره",
-    linkUrl: "/contact",
-    imageUrl: "",
-    gradient: "from-[#064e3b] via-[#047857] to-[#059669]",
-    clicks: 11,
-    createdAt: "1405/09/27",
-  },
-];
+export const INITIAL_ADS: AdBanner[] = [];
 
-export const INITIAL_ACCOUNTING_ENTRIES: AccountingEntry[] = [
-  {
-    id: "ACC-101",
-    type: "income",
-    category: "تبلیغات و اسپانسرینگ",
-    title: "درآمد رپورتاژ و بنر تبلیغاتی کارگاه لیزر پرشیا",
-    amount: 1500000,
-    date: "1405/09/25",
-    paymentMethod: "bank_transfer",
-    note: "قرارداد ماهانه بنر بالای صفحه",
-  },
-  {
-    id: "ACC-102",
-    type: "expense",
-    category: "طراحی و تولید محتوا",
-    title: "هزینه طراحی و بستن خطوط ۱۰ طرح جدید درب و نرده",
-    amount: 450000,
-    date: "1405/09/26",
-    paymentMethod: "bank_transfer",
-  },
-];
+export const INITIAL_ACCOUNTING_ENTRIES: AccountingEntry[] = [];

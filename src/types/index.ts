@@ -117,9 +117,27 @@ export interface PaymentSettings {
   snappPayMerchantId?: string;
   digipayEnabled: boolean;
   digipayMerchantId?: string;
+  zarinpalEnabled?: boolean;
+  zarinpalMerchantId?: string;
+  zibalEnabled?: boolean;
+  zibalMerchant?: string;
+  paypingEnabled?: boolean;
+  paypingToken?: string;
+  gatewaySandbox?: boolean;
   supabaseUrl?: string;
   supabaseAnonKey?: string;
   smsWebhookSecret?: string;
+}
+
+export interface CustomPage {
+  id: string;
+  title: string;
+  slug: string;
+  content: string;
+  showInHeader: boolean;
+  showInFooter: boolean;
+  enabled: boolean;
+  updatedAt: string;
 }
 
 export interface SiteConfig {
@@ -137,6 +155,9 @@ export interface SiteConfig {
   supportEmail: string;
   copyrightText: string;
   footerTagline: string;
+  telegramUrl?: string;
+  eitaaUrl?: string;
+  instagramUrl?: string;
 }
 
 export type AdSlotPosition = "hero" | "mid-catalog" | "footer";

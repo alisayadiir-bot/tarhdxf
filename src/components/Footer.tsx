@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 
 export default function Footer() {
-  const { siteConfig } = useStore();
+  const { siteConfig, customPages } = useStore();
+  const footerPages = customPages.filter((p) => p.enabled && p.showInFooter);
   return (
     <footer className="border-t border-[#e0e0e2] bg-white text-[#424750]">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -146,6 +147,16 @@ export default function Footer() {
                   تماس با ما
                 </Link>
               </li>
+              {footerPages.map((pg) => (
+                <li key={pg.id}>
+                  <Link
+                    href={`/page-view?slug=${encodeURIComponent(pg.slug)}`}
+                    className="hover:text-[#ef394e] transition"
+                  >
+                    {pg.title}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -166,13 +177,6 @@ export default function Footer() {
                 </span>
               </li>
             </ul>
-            <div className="rounded-xl border border-dashed border-[#c0c2c5] bg-[#f9f9fa] p-3 text-center space-y-1">
-              <ShieldCheck className="mx-auto h-5 w-5 text-[#81858b]" />
-              <p className="text-[10px] font-bold text-[#424750]">
-                محل درج نماد اعتماد الکترونیکی (اینماد)
-              </p>
-              <p className="text-[10px] text-[#81858b]">در دست اخذ اینماد</p>
-            </div>
           </div>
         </div>
 

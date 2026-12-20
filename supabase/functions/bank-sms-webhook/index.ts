@@ -296,7 +296,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!matched) {
-      await supabase.from("sms_logs").insert({
+      const { error: logErr } = await supabase.from("sms_logs").insert({
         id: `SMS-${Date.now()}`,
         raw_text: smsText,
         amount_toman: parsed.amountToman,
@@ -306,9 +306,15 @@ Deno.serve(async (req: Request) => {
         status: "unmatched",
         message: "سفارش در انتظار تایید منطبق پیدا نشد.",
       });
-      return new Response(JSON.stringify({ ok: true, unlocked: false, reason: "No matching pending order" }), {
-        headers: { "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          unlocked: false,
+          reason: "No matching pending order",
+          ...(logErr ? { logError: logErr.message } : {}),
+        }),
+        { headers: { "Content-Type": "application/json" } }
+      );
     }
 
     const updatedData = {

@@ -8,6 +8,7 @@ import {
   Coupon,
   CustomDesignRequest,
   CustomOrderStatus,
+  CustomPage,
   DxfProduct,
   OrderStatus,
   PaymentMethodType,
@@ -58,6 +59,7 @@ interface StoreContextValue {
   coupons: Coupon[];
   paymentSettings: PaymentSettings;
   siteConfig: SiteConfig;
+  customPages: CustomPage[];
   users: UserAccount[];
   currentUser: UserAccount | null;
   isAdminAuthenticated: boolean;
@@ -123,6 +125,9 @@ interface StoreContextValue {
   updatePaymentSettings: (settings: PaymentSettings) => void;
   updateSiteConfig: (patch: Partial<SiteConfig>) => void;
   resetSiteConfig: () => void;
+  addCustomPage: (page: Omit<CustomPage, "id" | "updatedAt">) => CustomPage;
+  updateCustomPage: (id: string, patch: Partial<Omit<CustomPage, "id">>) => void;
+  deleteCustomPage: (id: string) => void;
   submitCustomRequest: (
     req: Omit<CustomDesignRequest, "id" | "status" | "createdAt">
   ) => CustomDesignRequest;
@@ -139,7 +144,7 @@ interface StoreContextValue {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-const STORAGE_KEY = "tarhdxf_state_v15";
+const STORAGE_KEY = "tarhdxf_state_v16";
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<DxfProduct[]>(INITIAL_PRODUCTS);
@@ -154,6 +159,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     DEFAULT_PAYMENT_SETTINGS
   );
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
+  const [customPages, setCustomPages] = useState<CustomPage[]>([]);
   const [users, setUsers] = useState<UserAccount[]>([]);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
@@ -183,6 +189,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           setPaymentSettings({ ...DEFAULT_PAYMENT_SETTINGS, ...parsed.paymentSettings });
         if (parsed.siteConfig)
           setSiteConfig({ ...DEFAULT_SITE_CONFIG, ...parsed.siteConfig });
+        if (Array.isArray(parsed.customPages))
+          setCustomPages(parsed.customPages);
         if (Array.isArray(parsed.users)) setUsers(parsed.users);
         if (parsed.currentUser) setCurrentUser(parsed.currentUser);
         if (typeof parsed.isAdminAuthenticated === "boolean")
@@ -220,6 +228,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           coupons,
           paymentSettings,
           siteConfig,
+          customPages,
           users,
           currentUser,
           isAdminAuthenticated,
@@ -242,6 +251,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     coupons,
     paymentSettings,
     siteConfig,
+    customPages,
     users,
     currentUser,
     isAdminAuthenticated,
@@ -491,6 +501,41 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setSiteConfig(DEFAULT_SITE_CONFIG);
   };
 
+  const addCustomPage = (page: Omit<CustomPage, "id" | "updatedAt">): CustomPage => {
+    const cleanSlug =
+      page.slug
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9\u0600-\u06FF_-]/g, "") || `page-${Date.now()}`;
+    const created: CustomPage = {
+      ...page,
+      id: `PG-${Date.now().toString(36)}`,
+      slug: cleanSlug,
+      updatedAt: new Date().toLocaleDateString("fa-IR"),
+    };
+    setCustomPages((prev) => [created, ...prev]);
+    return created;
+  };
+
+  const updateCustomPage = (id: string, patch: Partial<Omit<CustomPage, "id">>) => {
+    setCustomPages((prev) =>
+      prev.map((p) =>
+        p.id === id
+          ? {
+              ...p,
+              ...patch,
+              updatedAt: new Date().toLocaleDateString("fa-IR"),
+            }
+          : p
+      )
+    );
+  };
+
+  const deleteCustomPage = (id: string) => {
+    setCustomPages((prev) => prev.filter((p) => p.id !== id));
+  };
+
   const submitCustomRequest = (
     req: Omit<CustomDesignRequest, "id" | "status" | "createdAt">
   ): CustomDesignRequest => {
@@ -699,6 +744,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ...snapshot.siteConfig,
       }));
     }
+    if (snapshot.customPages) {
+      setCustomPages(snapshot.customPages);
+    }
   };
 
   useEffect(() => {
@@ -739,6 +787,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       users,
       paymentSettings,
       siteConfig,
+      customPages,
     });
   };
 
@@ -754,6 +803,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         coupons,
         paymentSettings,
         siteConfig,
+        customPages,
         users,
         currentUser,
         isAdminAuthenticated,
@@ -785,6 +835,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         updatePaymentSettings,
         updateSiteConfig,
         resetSiteConfig,
+        addCustomPage,
+        updateCustomPage,
+        deleteCustomPage,
         submitCustomRequest,
         updateCustomRequest,
         addAd,

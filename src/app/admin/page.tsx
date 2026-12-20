@@ -14,6 +14,7 @@ import {
   AccountingEntryType,
   AdSlotPosition,
   CustomOrderStatus,
+  CustomPage,
   DxfProduct,
   MachineType,
   OrderStatus,
@@ -50,6 +51,7 @@ import {
   Pencil,
   RotateCcw,
   X,
+  FileText,
 } from "lucide-react";
 
 type AdminTab =
@@ -59,6 +61,7 @@ type AdminTab =
   | "ads"
   | "sms"
   | "products"
+  | "pages"
   | "appearance"
   | "coupons"
   | "custom-orders"
@@ -72,6 +75,7 @@ export default function AdminPanelPage() {
     coupons,
     paymentSettings,
     siteConfig,
+    customPages,
     users,
     ads,
     accountingEntries,
@@ -90,6 +94,9 @@ export default function AdminPanelPage() {
     updatePaymentSettings,
     updateSiteConfig,
     resetSiteConfig,
+    addCustomPage,
+    updateCustomPage,
+    deleteCustomPage,
     updateCustomRequest,
     addAd,
     toggleAd,
@@ -148,6 +155,28 @@ export default function AdminPanelPage() {
   const [digipayMerchantId, setDigipayMerchantId] = useState(
     paymentSettings.digipayMerchantId || ""
   );
+  const [zarinpalEnabled, setZarinpalEnabled] = useState(
+    Boolean(paymentSettings.zarinpalEnabled)
+  );
+  const [zarinpalMerchantId, setZarinpalMerchantId] = useState(
+    paymentSettings.zarinpalMerchantId || ""
+  );
+  const [zibalEnabled, setZibalEnabled] = useState(Boolean(paymentSettings.zibalEnabled));
+  const [zibalMerchant, setZibalMerchant] = useState(paymentSettings.zibalMerchant || "");
+  const [paypingEnabled, setPaypingEnabled] = useState(
+    Boolean(paymentSettings.paypingEnabled)
+  );
+  const [paypingToken, setPaypingToken] = useState(paymentSettings.paypingToken || "");
+  const [gatewaySandbox, setGatewaySandbox] = useState(
+    paymentSettings.gatewaySandbox !== false
+  );
+  // Custom Pages CMS State
+  const [pageTitle, setPageTitle] = useState("");
+  const [pageSlug, setPageSlug] = useState("");
+  const [pageContent, setPageContent] = useState("");
+  const [pageShowHeader, setPageShowHeader] = useState(true);
+  const [pageShowFooter, setPageShowFooter] = useState(true);
+  const [editingPageId, setEditingPageId] = useState<string | null>(null);
   const [supabaseUrl, setSupabaseUrl] = useState(paymentSettings.supabaseUrl || "");
   const [supabaseAnonKey, setSupabaseAnonKey] = useState(
     paymentSettings.supabaseAnonKey || ""
@@ -165,6 +194,13 @@ export default function AdminPanelPage() {
     setSnappPayMerchantId(paymentSettings.snappPayMerchantId || "");
     setDigipayEnabled(paymentSettings.digipayEnabled);
     setDigipayMerchantId(paymentSettings.digipayMerchantId || "");
+    setZarinpalEnabled(Boolean(paymentSettings.zarinpalEnabled));
+    setZarinpalMerchantId(paymentSettings.zarinpalMerchantId || "");
+    setZibalEnabled(Boolean(paymentSettings.zibalEnabled));
+    setZibalMerchant(paymentSettings.zibalMerchant || "");
+    setPaypingEnabled(Boolean(paymentSettings.paypingEnabled));
+    setPaypingToken(paymentSettings.paypingToken || "");
+    setGatewaySandbox(paymentSettings.gatewaySandbox !== false);
     setSupabaseUrl(paymentSettings.supabaseUrl || "");
     setSupabaseAnonKey(paymentSettings.supabaseAnonKey || "");
     setSmsWebhookSecret(paymentSettings.smsWebhookSecret || "tarh-sms-2026-secret");
@@ -472,6 +508,7 @@ export default function AdminPanelPage() {
           { id: "sms", label: "پیامک بانکی (آزادسازی خودکار)", icon: MessageSquareCode },
           { id: "ads", label: `تبلیغات (${ads.filter((a) => a.enabled).length})`, icon: Megaphone },
           { id: "products", label: "محصولات", icon: Package },
+          { id: "pages", label: `برگه‌ها و صفحات (${customPages.length})`, icon: FileText },
           { id: "appearance", label: "قالب، هدر و فوتر", icon: Palette },
           { id: "coupons", label: "کد تخفیف", icon: Tag },
           { id: "custom-orders", label: "طراحی اختصاصی", icon: PenTool },
@@ -1364,6 +1401,41 @@ export default function AdminPanelPage() {
                   />
                 </div>
               </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-white/10">
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1">لینک تلگرام (اختیاری)</label>
+                  <input
+                    type="url"
+                    dir="ltr"
+                    value={siteConfig.telegramUrl || ""}
+                    onChange={(e) => updateSiteConfig({ telegramUrl: e.target.value })}
+                    placeholder="https://t.me/tarhdxf"
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1">لینک ایتا (اختیاری)</label>
+                  <input
+                    type="url"
+                    dir="ltr"
+                    value={siteConfig.eitaaUrl || ""}
+                    onChange={(e) => updateSiteConfig({ eitaaUrl: e.target.value })}
+                    placeholder="https://eitaa.com/tarhdxf"
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-gray-400 mb-1">لینک اینستاگرام (اختیاری)</label>
+                  <input
+                    type="url"
+                    dir="ltr"
+                    value={siteConfig.instagramUrl || ""}
+                    onChange={(e) => updateSiteConfig({ instagramUrl: e.target.value })}
+                    placeholder="https://instagram.com/tarhdxf"
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1387,6 +1459,194 @@ export default function AdminPanelPage() {
               <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
               ذخیره و همگام‌سازی قالب در دیتابیس
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: CUSTOM PAGES MANAGER */}
+      {activeTab === "pages" && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!pageTitle.trim() || !pageContent.trim()) return;
+              const slugVal = pageSlug.trim() || pageTitle.trim().toLowerCase().replace(/\s+/g, "-");
+              if (editingPageId) {
+                updateCustomPage(editingPageId, {
+                  title: pageTitle.trim(),
+                  slug: slugVal,
+                  content: pageContent.trim(),
+                  showInHeader: pageShowHeader,
+                  showInFooter: pageShowFooter,
+                });
+                notify("برگه ویرایش شد. برای ذخیره ابری دکمه همگام‌سازی را بزنید.");
+              } else {
+                addCustomPage({
+                  title: pageTitle.trim(),
+                  slug: slugVal,
+                  content: pageContent.trim(),
+                  showInHeader: pageShowHeader,
+                  showInFooter: pageShowFooter,
+                  enabled: true,
+                });
+                notify("برگه جدید ساخته شد و بلافاصله قابل مشاهده است.");
+              }
+              setEditingPageId(null);
+              setPageTitle("");
+              setPageSlug("");
+              setPageContent("");
+              setPageShowHeader(true);
+              setPageShowFooter(true);
+            }}
+            className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#0b0e15] p-5 space-y-3 h-fit"
+          >
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <FileText className="h-4 w-4 text-amber-400" />
+              {editingPageId ? "ویرایش برگه" : "ساخت برگه / صفحه جدید"}
+            </h2>
+            <input
+              type="text"
+              required
+              value={pageTitle}
+              onChange={(e) => setPageTitle(e.target.value)}
+              placeholder="عنوان برگه (مثلاً همکاری با ما، تعرفه خدمات...)"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+            />
+            <input
+              type="text"
+              dir="ltr"
+              value={pageSlug}
+              onChange={(e) => setPageSlug(e.target.value)}
+              placeholder="slug (مثلاً cooperation)"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
+            />
+            <textarea
+              rows={7}
+              required
+              value={pageContent}
+              onChange={(e) => setPageContent(e.target.value)}
+              placeholder="متن کامل برگه را اینجا بنویسید..."
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white leading-6"
+            />
+            <div className="flex flex-wrap gap-4 text-xs text-gray-300">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pageShowHeader}
+                  onChange={(e) => setPageShowHeader(e.target.checked)}
+                  className="accent-amber-500"
+                />
+                نمایش در هدر سایت
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pageShowFooter}
+                  onChange={(e) => setPageShowFooter(e.target.checked)}
+                  className="accent-amber-500"
+                />
+                نمایش در فوتر سایت
+              </label>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                className="flex-1 rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
+              >
+                {editingPageId ? "ذخیره تغییرات برگه" : "انتشار برگه جدید"}
+              </button>
+              {editingPageId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingPageId(null);
+                    setPageTitle("");
+                    setPageSlug("");
+                    setPageContent("");
+                  }}
+                  className="rounded-xl border border-white/15 px-4 py-2 text-xs text-gray-300 cursor-pointer"
+                >
+                  لغو
+                </button>
+              )}
+            </div>
+          </form>
+
+          <div className="lg:col-span-7 space-y-3">
+            <div className="rounded-2xl border border-cyan-500/20 bg-cyan-500/[0.04] p-4 text-xs text-cyan-200 leading-6">
+              صفحات پیش‌فرض فروشگاه (<strong>درباره ما</strong>، <strong>تماس با ما</strong>، <strong>سوالات متداول</strong>، <strong>راهنمای خرید</strong>، <strong>قوانین</strong>، <strong>طرح‌های رایگان</strong> و <strong>ماشین‌حساب برش</strong>) ثابت و سئو‌شده هستند. هر برگه جدیدی که اینجا بسازید بدون نیاز به بیلد مجدد، روی آدرس <code className="font-[family-name:var(--font-mono)]" dir="ltr">/page-view?slug=...</code> فعال می‌شود.
+            </div>
+            {customPages.length === 0 ? (
+              <div className="rounded-2xl border border-white/10 bg-[#0b0e15] p-8 text-center text-xs text-gray-400">
+                هنوز برگه اختصاصی نساخته‌اید. از فرم سمت راست اولین برگه را اضافه کنید.
+              </div>
+            ) : (
+              customPages.map((pg) => (
+                <div
+                  key={pg.id}
+                  className="rounded-2xl border border-white/10 bg-[#0b0e15] p-4 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-white">{pg.title}</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          pg.enabled
+                            ? "bg-emerald-500/20 text-emerald-300"
+                            : "bg-white/10 text-gray-400"
+                        }`}
+                      >
+                        {pg.enabled ? "فعال" : "پیش‌نویس"}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-gray-400 font-[family-name:var(--font-mono)]" dir="ltr">
+                      /page-view?slug={pg.slug}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/page-view?slug=${encodeURIComponent(pg.slug)}`}
+                      className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] text-cyan-300 hover:bg-white/10"
+                    >
+                      مشاهده
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => updateCustomPage(pg.id, { enabled: !pg.enabled })}
+                      className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] text-gray-200 hover:bg-white/10 cursor-pointer"
+                    >
+                      {pg.enabled ? "مخفی" : "فعال"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPageId(pg.id);
+                        setPageTitle(pg.title);
+                        setPageSlug(pg.slug);
+                        setPageContent(pg.content);
+                        setPageShowHeader(pg.showInHeader);
+                        setPageShowFooter(pg.showInFooter);
+                      }}
+                      className="rounded-lg bg-cyan-500/15 px-2.5 py-1.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
+                    >
+                      ویرایش
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(`حذف برگه «${pg.title}»؟`)) {
+                          deleteCustomPage(pg.id);
+                          notify("برگه حذف شد.");
+                        }
+                      }}
+                      className="rounded-lg p-1.5 text-gray-400 hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}
@@ -2181,6 +2441,13 @@ export default function AdminPanelPage() {
                 snappPayMerchantId,
                 digipayEnabled,
                 digipayMerchantId,
+                zarinpalEnabled,
+                zarinpalMerchantId,
+                zibalEnabled,
+                zibalMerchant,
+                paypingEnabled,
+                paypingToken,
+                gatewaySandbox,
                 supabaseUrl,
                 supabaseAnonKey,
                 smsWebhookSecret,
@@ -2264,6 +2531,86 @@ export default function AdminPanelPage() {
                 placeholder="DigiPay Merchant / API Key (پس از دریافت از دیجی‌پی)"
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs text-white"
               />
+            </div>
+
+            <div className="border-t border-white/10 pt-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-black text-emerald-300">
+                  درگاه‌های پرداخت اینترنتی شتابی (معادل افزونه ووکامرس)
+                </h3>
+                <label className="flex items-center gap-1.5 text-[11px] text-gray-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={gatewaySandbox}
+                    onChange={(e) => setGatewaySandbox(e.target.checked)}
+                    className="accent-amber-500"
+                  />
+                  حالت تست (Sandbox)
+                </label>
+              </div>
+              <p className="text-[11px] text-gray-400 leading-6">
+                به‌دلیل اینکه سایت با Next.js است (نه وردپرس)، افزونه زیپ وردپرس نصب نمی‌شود؛ اما همین تنظیمات دقیقاً جایگزین افزونه‌های درگاه پرداخت است. هرگاه اینماد و مرچنت‌کد را گرفتید، فقط کد را اینجا وارد و ذخیره کنید.
+              </p>
+
+              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
+                <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
+                  <span>درگاه زرین‌پال (ZarinPal)</span>
+                  <input
+                    type="checkbox"
+                    checked={zarinpalEnabled}
+                    onChange={(e) => setZarinpalEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-amber-500"
+                  />
+                </label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={zarinpalMerchantId}
+                  onChange={(e) => setZarinpalMerchantId(e.target.value)}
+                  placeholder="ZarinPal Merchant ID (36-char UUID)"
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
+                />
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
+                <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
+                  <span>درگاه زیبال (Zibal)</span>
+                  <input
+                    type="checkbox"
+                    checked={zibalEnabled}
+                    onChange={(e) => setZibalEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-amber-500"
+                  />
+                </label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={zibalMerchant}
+                  onChange={(e) => setZibalMerchant(e.target.value)}
+                  placeholder="Zibal Merchant Code"
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
+                />
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
+                <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
+                  <span>درگاه پی‌پینگ (PayPing)</span>
+                  <input
+                    type="checkbox"
+                    checked={paypingEnabled}
+                    onChange={(e) => setPaypingEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-amber-500"
+                  />
+                </label>
+                <input
+                  type="password"
+                  dir="ltr"
+                  value={paypingToken}
+                  onChange={(e) => setPaypingToken(e.target.value)}
+                  placeholder="PayPing Bearer API Token"
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
+                />
+              </div>
             </div>
 
             <div className="border-t border-white/10 pt-4 space-y-3">

@@ -117,6 +117,41 @@ export default function FloatingSupport() {
               ارسال پیامک
             </a>
 
+            {(siteConfig.telegramUrl || siteConfig.eitaaUrl || siteConfig.instagramUrl) && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {siteConfig.telegramUrl && (
+                  <a
+                    href={siteConfig.telegramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 text-center rounded-xl border border-sky-200 bg-sky-50/70 px-2.5 py-1.5 text-[11px] font-bold text-sky-700 hover:bg-sky-100 transition"
+                  >
+                    تلگرام
+                  </a>
+                )}
+                {siteConfig.eitaaUrl && (
+                  <a
+                    href={siteConfig.eitaaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 text-center rounded-xl border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-[11px] font-bold text-amber-700 hover:bg-amber-100 transition"
+                  >
+                    ایتا
+                  </a>
+                )}
+                {siteConfig.instagramUrl && (
+                  <a
+                    href={siteConfig.instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 text-center rounded-xl border border-pink-200 bg-pink-50/70 px-2.5 py-1.5 text-[11px] font-bold text-pink-700 hover:bg-pink-100 transition"
+                  >
+                    اینستاگرام
+                  </a>
+                )}
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-2 border-t border-[#f0f0f1] pt-2">
               <Link
                 href="/guide"

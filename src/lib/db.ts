@@ -3,6 +3,7 @@ import {
   AdBanner,
   Coupon,
   CustomDesignRequest,
+  CustomPage,
   DxfProduct,
   PaymentSettings,
   SiteConfig,
@@ -93,6 +94,7 @@ export interface CloudSyncPayload {
   users: UserAccount[];
   paymentSettings: PaymentSettings;
   siteConfig?: SiteConfig;
+  customPages?: CustomPage[];
 }
 
 export async function pushStateToSupabase(
@@ -205,6 +207,7 @@ export async function pushStateToSupabase(
       body: JSON.stringify([
         { id: "global", data: state.paymentSettings },
         ...(state.siteConfig ? [{ id: "site_config", data: state.siteConfig }] : []),
+        ...(state.customPages ? [{ id: "custom_pages", data: { pages: state.customPages } }] : []),
       ]),
     }),
   ];
@@ -264,6 +267,7 @@ export interface StoreSnapshot {
   customRequests?: CustomDesignRequest[];
   paymentSettings?: PaymentSettings;
   siteConfig?: SiteConfig;
+  customPages?: CustomPage[];
 }
 
 export async function deleteRowFromSupabase(
@@ -360,6 +364,9 @@ export async function pullStoreSnapshotFromSupabase(
       }
       if (row.id === "site_config" && row.data) {
         snapshot.siteConfig = row.data as unknown as SiteConfig;
+      }
+      if (row.id === "custom_pages" && row.data && Array.isArray((row.data as { pages?: unknown }).pages)) {
+        snapshot.customPages = (row.data as { pages: CustomPage[] }).pages;
       }
     }
   }

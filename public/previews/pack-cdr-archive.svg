@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" dir="rtl">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ef394e"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="450" fill="url(#bg)"/>
+  <g stroke="#334155" stroke-width="1" opacity="0.4">
+    <path d="M0 90H600M0 180H600M0 270H600M0 360H600M100 0V450M200 0V450M300 0V450M400 0V450M500 0V450"/>
+  </g>
+  <rect x="40" y="40" width="520" height="370" rx="24" fill="none" stroke="url(#acc)" stroke-width="2" opacity="0.5"/>
+  <rect x="195" y="78" width="210" height="38" rx="19" fill="url(#acc)"/>
+  <text x="300" y="103" text-anchor="middle" fill="#fff" font-family="Vazirmatn, Tahoma, sans-serif" font-size="16" font-weight="700">پکیج آرشیوی TX-CDR</text>
+  <text x="300" y="185" text-anchor="middle" fill="#fff" font-family="Vazirmatn, Tahoma, sans-serif" font-size="52" font-weight="900">۲,۶۳۶ طرح</text>
+  <text x="300" y="232" text-anchor="middle" fill="#cbd5e1" font-family="Vazirmatn, Tahoma, sans-serif" font-size="22" font-weight="700">آرشیو جامع کورل، DXF و لیزر</text>
+  <text x="300" y="272" text-anchor="middle" fill="#94a3b8" font-family="Vazirmatn, Tahoma, sans-serif" font-size="16">مناسب کارگاه‌های برش فلز، چوب و پلکسی</text>
+  <g transform="translate(150, 315)" font-family="monospace" font-size="16" font-weight="700">
+    <rect x="0" y="0" width="66" height="36" rx="10" fill="#ffffff18" stroke="#ffffff33"/>
+    <text x="33" y="24" text-anchor="middle" fill="#fda4af">CDR</text>
+    <rect x="78" y="0" width="66" height="36" rx="10" fill="#ffffff18" stroke="#ffffff33"/>
+    <text x="111" y="24" text-anchor="middle" fill="#fda4af">DXF</text>
+    <rect x="156" y="0" width="66" height="36" rx="10" fill="#ffffff18" stroke="#ffffff33"/>
+    <text x="189" y="24" text-anchor="middle" fill="#fda4af">DWG</text>
+    <rect x="234" y="0" width="66" height="36" rx="10" fill="#ffffff18" stroke="#ffffff33"/>
+    <text x="267" y="24" text-anchor="middle" fill="#fda4af">SVG</text>
+  </g>
+</svg>
