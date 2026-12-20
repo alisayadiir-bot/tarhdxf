@@ -417,3 +417,92 @@ export async function uploadFileToSupabaseStorage(
     };
   }
 }
+
+export async function requestZarinpalPayment(
+  cfg: SupabaseConfig,
+  payload: { orderId: string; callbackUrl: string }
+): Promise<{ ok: boolean; paymentUrl?: string; authority?: string; error?: string }> {
+  try {
+    const headers: Record<string, string> = {
+      apikey: cfg.anonKey,
+      "Content-Type": "application/json",
+    };
+    if (cfg.anonKey.startsWith("eyJ")) {
+      headers.Authorization = `Bearer ${cfg.anonKey}`;
+    }
+    const res = await fetch(`${cfg.url}/functions/v1/zarinpal-payment`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        action: "request",
+        orderId: payload.orderId,
+        callbackUrl: payload.callbackUrl,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.ok || !data?.paymentUrl) {
+      return {
+        ok: false,
+        error: data?.error || `HTTP ${res.status}: خطا در اتصال به درگاه زرین‌پال`,
+      };
+    }
+    return {
+      ok: true,
+      paymentUrl: String(data.paymentUrl),
+      authority: data.authority ? String(data.authority) : undefined,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "خطا در ارتباط با سرور پرداخت",
+    };
+  }
+}
+
+export async function verifyZarinpalPayment(
+  cfg: SupabaseConfig,
+  payload: { orderId: string; authority: string }
+): Promise<{
+  ok: boolean;
+  paid?: boolean;
+  refId?: string | number | null;
+  error?: string;
+}> {
+  try {
+    const headers: Record<string, string> = {
+      apikey: cfg.anonKey,
+      "Content-Type": "application/json",
+    };
+    if (cfg.anonKey.startsWith("eyJ")) {
+      headers.Authorization = `Bearer ${cfg.anonKey}`;
+    }
+    const res = await fetch(`${cfg.url}/functions/v1/zarinpal-payment`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        action: "verify",
+        orderId: payload.orderId,
+        authority: payload.authority,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.ok || !data?.paid) {
+      return {
+        ok: false,
+        paid: false,
+        error: data?.error || `HTTP ${res.status}: تایید پرداخت ناموفق بود`,
+      };
+    }
+    return {
+      ok: true,
+      paid: true,
+      refId: data.refId ?? null,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      paid: false,
+      error: err instanceof Error ? err.message : "خطا در تایید پرداخت",
+    };
+  }
+}

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore, formatToman } from "@/lib/store";
+import { getSupabaseConfig, requestZarinpalPayment, upsertOrderToSupabase } from "@/lib/db";
 import { normalizeDigits } from "@/lib/smsParser";
 import { PaymentMethodType } from "@/types";
 import {
@@ -40,6 +41,7 @@ export default function CartDrawer() {
   const [appliedPercent, setAppliedPercent] = useState(0);
   const [couponError, setCouponError] = useState("");
   const [formError, setFormError] = useState("");
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [copiedCard, setCopiedCard] = useState(false);
   const [completedOrderId, setCompletedOrderId] = useState<string | null>(null);
 
@@ -92,9 +94,9 @@ export default function CartDrawer() {
     setTimeout(() => setCopiedCard(false), 2000);
   };
 
-  const handleCheckout = (e: React.FormEvent) => {
+  const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cart.length === 0) return;
+    if (cart.length === 0 || isRedirecting) return;
     const normalizedPhone = normalizeDigits(customerPhone).trim();
     const normalizedTracking = normalizeDigits(trackingCode).trim();
     const normalizedCardLast4 = normalizeDigits(cardLast4).trim();
@@ -118,14 +120,48 @@ export default function CartDrawer() {
         paymentMethod === "card_to_card"
           ? normalizedTracking
           : `${paymentMethod.toUpperCase()}-${Date.now().toString().slice(-5)}`,
-      cardLast4: paymentMethod === "card_to_card" ? normalizedCardLast4 : "BNPL",
+      cardLast4:
+        paymentMethod === "card_to_card"
+          ? normalizedCardLast4
+          : paymentMethod === "zarinpal"
+            ? "ZPAL"
+            : "BNPL",
       discountPercent: appliedPercent,
     });
-    setCompletedOrderId(order.id);
     setAppliedPercent(0);
     setCoupon("");
     setTrackingCode("");
     setCardLast4("");
+
+    if (paymentMethod === "zarinpal") {
+      const cfg = getSupabaseConfig(paymentSettings);
+      if (!cfg) {
+        setCompletedOrderId(order.id);
+        setFormError(
+          "اتصال Supabase برای پرداخت آنلاین تنظیم نشده است؛ سفارش ثبت شد."
+        );
+        return;
+      }
+      setIsRedirecting(true);
+      await upsertOrderToSupabase(cfg, order);
+      const callbackUrl = `${window.location.origin}/panel?gateway=zarinpal&orderId=${encodeURIComponent(order.id)}`;
+      const res = await requestZarinpalPayment(cfg, {
+        orderId: order.id,
+        callbackUrl,
+      });
+      setIsRedirecting(false);
+      if (res.ok && res.paymentUrl) {
+        window.location.href = res.paymentUrl;
+        return;
+      }
+      setCompletedOrderId(order.id);
+      setFormError(
+        `سفارش ثبت شد اما اتصال به درگاه زرین‌پال برقرار نشد: ${res.error || "خطای نامشخص"}`
+      );
+      return;
+    }
+
+    setCompletedOrderId(order.id);
   };
 
   return (
@@ -271,7 +307,20 @@ export default function CartDrawer() {
                   <Wallet className="h-4 w-4 text-[#ef394e]" />
                   انتخاب روش پرداخت:
                 </p>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  {paymentSettings.zarinpalEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod("zarinpal")}
+                      className={`rounded-xl border px-2 py-2 font-bold transition cursor-pointer ${
+                        paymentMethod === "zarinpal"
+                          ? "border-amber-500 bg-amber-50 text-amber-800"
+                          : "border-[#e0e0e2] text-[#62666d]"
+                      }`}
+                    >
+                      زرین‌پال (آنلاین)
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setPaymentMethod("card_to_card")}
@@ -336,6 +385,13 @@ export default function CartDrawer() {
                   </div>
                   <p className="text-[#424750]">
                     به نام: <strong className="text-[#0c0c0c]">{paymentSettings.cardHolder}</strong>
+                  </p>
+                </div>
+              ) : paymentMethod === "zarinpal" ? (
+                <div className="rounded-2xl border border-amber-300 bg-amber-50/80 p-4 space-y-2 text-xs text-amber-950">
+                  <p className="font-bold">پرداخت آنلاین امن با زرین‌پال (شاپرک)</p>
+                  <p className="text-[11px] text-amber-900/80 leading-6">
+                    پس از کلیک روی دکمه پرداخت، به صفحه امن زرین‌پال منتقل می‌شوید و بلافاصله پس از پرداخت موفق، لینک دانلود فایل‌ها در پنل کاربری به صورت خودکار فعال می‌شود.
                   </p>
                 </div>
               ) : (
@@ -445,10 +501,15 @@ export default function CartDrawer() {
 
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ef394e] py-3 text-sm font-bold text-white hover:bg-[#d91e36] transition cursor-pointer"
+              disabled={isRedirecting}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ef394e] py-3 text-sm font-bold text-white hover:bg-[#d91e36] disabled:opacity-60 transition cursor-pointer"
             >
               <CreditCard className="h-4 w-4" />
-              ثبت فیش و ارسال برای تایید مدیر
+              {isRedirecting
+                ? "در حال انتقال به درگاه زرین‌پال..."
+                : paymentMethod === "zarinpal"
+                  ? "پرداخت آنلاین با زرین‌پال"
+                  : "ثبت فیش و ارسال برای تایید مدیر"}
             </button>
           </form>
         )}

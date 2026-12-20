@@ -71,7 +71,7 @@ export interface CustomDesignRequest {
 }
 
 export type OrderStatus = "pending_verification" | "paid" | "rejected";
-export type PaymentMethodType = "card_to_card" | "snapp_pay" | "digipay";
+export type PaymentMethodType = "card_to_card" | "zarinpal" | "snapp_pay" | "digipay";
 
 export interface StoreOrder {
   id: string;

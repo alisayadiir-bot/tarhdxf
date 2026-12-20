@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { formatToman, useStore } from "@/lib/store";
+import { getSupabaseConfig, verifyZarinpalPayment } from "@/lib/db";
 import { normalizeDigits } from "@/lib/smsParser";
 import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import { CustomOrderStatus, MachineType, OrderStatus } from "@/types";
@@ -82,6 +83,7 @@ function CustomerPanelInner() {
   const {
     products,
     orders,
+    paymentSettings,
     customRequests,
     submitCustomRequest,
     currentUser,
@@ -98,6 +100,13 @@ function CustomerPanelInner() {
 
   const [activeTab, setActiveTab] = useState<PanelTab>("downloads");
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const [gatewayBanner, setGatewayBanner] = useState<{
+    type: "verifying" | "success" | "error";
+    message: string;
+    refId?: string | number | null;
+    orderId?: string;
+  } | null>(null);
+  const [verifiedAuthority, setVerifiedAuthority] = useState<string | null>(null);
 
   // Auth form state
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
@@ -129,6 +138,61 @@ function CustomerPanelInner() {
       setActiveTab(tab);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    const gateway = searchParams.get("gateway");
+    if (gateway !== "zarinpal") return;
+
+    const orderId = searchParams.get("orderId") || "";
+    const authority = searchParams.get("Authority") || "";
+    const status = searchParams.get("Status") || "";
+    const key = `${orderId}:${authority}:${status}`;
+    if (verifiedAuthority === key) return;
+    setVerifiedAuthority(key);
+
+    if (status !== "OK") {
+      setGatewayBanner({
+        type: "error",
+        orderId,
+        message: "پرداخت در درگاه زرین‌پال لغو شد یا ناموفق بود.",
+      });
+      return;
+    }
+
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg || !orderId || !authority) {
+      setGatewayBanner({
+        type: "error",
+        orderId,
+        message: "اطلاعات بازگشت از درگاه کامل نیست یا اتصال Supabase فعال نیست.",
+      });
+      return;
+    }
+
+    setGatewayBanner({
+      type: "verifying",
+      orderId,
+      message: "در حال تایید پرداخت از طریق زرین‌پال...",
+    });
+
+    void verifyZarinpalPayment(cfg, { orderId, authority }).then(async (res) => {
+      if (res.ok && res.paid) {
+        await refreshOrdersFromSupabase();
+        setGatewayBanner({
+          type: "success",
+          orderId,
+          refId: res.refId,
+          message: "پرداخت شما با موفقیت تایید شد و لینک دانلود فایل‌ها فعال است.",
+        });
+      } else {
+        setGatewayBanner({
+          type: "error",
+          orderId,
+          message: res.error || "تایید پرداخت ناموفق بود.",
+        });
+      }
+    });
+  }, [searchParams, paymentSettings, verifiedAuthority, refreshOrdersFromSupabase]);
 
   useEffect(() => {
     if (currentUser) {
@@ -203,6 +267,40 @@ function CustomerPanelInner() {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 my-6">
       <div className="rounded-3xl border border-[#e0e0e2] bg-white text-[#0c0c0c] p-5 sm:p-8 shadow-sm space-y-6">
+        {gatewayBanner && (
+          <div
+            className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border p-4 text-xs sm:text-sm font-semibold ${
+              gatewayBanner.type === "success"
+                ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                : gatewayBanner.type === "error"
+                  ? "border-rose-300 bg-rose-50 text-rose-900"
+                  : "border-amber-300 bg-amber-50 text-amber-900"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {gatewayBanner.type === "success" ? (
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+              ) : gatewayBanner.type === "error" ? (
+                <XCircle className="h-5 w-5 shrink-0 text-rose-600" />
+              ) : (
+                <RefreshCw className="h-5 w-5 shrink-0 animate-spin text-amber-600" />
+              )}
+              <span>{gatewayBanner.message}</span>
+            </div>
+            <div className="flex items-center gap-3 text-xs font-bold shrink-0">
+              {gatewayBanner.orderId && (
+                <span className="font-[family-name:var(--font-mono)]">
+                  سفارش: {gatewayBanner.orderId}
+                </span>
+              )}
+              {gatewayBanner.refId && (
+                <span className="font-[family-name:var(--font-mono)]">
+                  کد پیگیری: {String(gatewayBanner.refId)}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
         {/* Header + Navigation Tabs */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-[#f0f0f1] pb-5">
           <div>
