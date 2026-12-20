@@ -66,7 +66,7 @@ export default function ContactPage() {
         </a>
 
         <a
-          href="mailto:support@tarhdxf.ir"
+          href="mailto:info@tarhdxf.ir"
           className="group rounded-2xl border border-[#e0e0e2] bg-white p-5 shadow-sm hover:border-[#ef394e]/50 transition space-y-2.5"
         >
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
@@ -74,7 +74,7 @@ export default function ContactPage() {
           </div>
           <p className="text-xs font-bold text-[#62666d]">ایمیل پشتیبانی</p>
           <p className="text-base font-black text-[#0c0c0c] font-[family-name:var(--font-mono)] group-hover:text-[#ef394e] transition">
-            support@tarhdxf.ir
+            info@tarhdxf.ir
           </p>
           <p className="text-[11px] text-[#81858b]">مناسب ارسال فایل‌های نمونه و مکاتبات رسمی</p>
         </a>

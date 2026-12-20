@@ -1620,7 +1620,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   footerAbout:
     "فروشگاه تخصصی فایل‌های آماده برش لیزر، CNC و پلاسما. تمامی نقشه‌ها شامل درب تک‌لت و ماشین‌رو، نرده رمپ و پیچ، پارتیشن، آتشکده، تابلو و ماندالا با استاندارد کارگاهی آماده دانلود هستند.",
   supportPhone: "0939 577 5806",
-  supportEmail: "support@tarhdxf.ir",
+  supportEmail: "info@tarhdxf.ir",
   copyrightText: "طراحی شده توسط علی صیاد",
   footerTagline: "مهندسی‌شده برای دستگاه‌های لیزر فایبر، CO2، پلاسما و CNC کارگاهی",
   telegramUrl: "",
