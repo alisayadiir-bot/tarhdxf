@@ -26,9 +26,16 @@ export async function generateMetadata({
     openGraph: {
       type: "website",
       locale: "fa_IR",
+      siteName: "tarhdxf",
       title: `${product.title} | tarhdxf`,
       description: product.description,
       images: product.previewImage ? [{ url: product.previewImage, alt: product.title }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${product.title} | tarhdxf`,
+      description: product.description,
+      images: product.previewImage ? [product.previewImage] : undefined,
     },
   };
 }
