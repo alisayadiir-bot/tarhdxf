@@ -3,7 +3,12 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore, formatToman } from "@/lib/store";
-import { getSupabaseConfig, requestZarinpalPayment, upsertOrderToSupabase } from "@/lib/db";
+import {
+  getSupabaseConfig,
+  requestBitpayPayment,
+  requestZarinpalPayment,
+  upsertOrderToSupabase,
+} from "@/lib/db";
 import { normalizeDigits } from "@/lib/smsParser";
 import { PaymentMethodType } from "@/types";
 import {
@@ -125,7 +130,9 @@ export default function CartDrawer() {
           ? normalizedCardLast4
           : paymentMethod === "zarinpal"
             ? "ZPAL"
-            : "BNPL",
+            : paymentMethod === "bitpay"
+              ? "BPAY"
+              : "BNPL",
       discountPercent: appliedPercent,
     });
     setAppliedPercent(0);
@@ -133,7 +140,7 @@ export default function CartDrawer() {
     setTrackingCode("");
     setCardLast4("");
 
-    if (paymentMethod === "zarinpal") {
+    if (paymentMethod === "zarinpal" || paymentMethod === "bitpay") {
       const cfg = getSupabaseConfig(paymentSettings);
       if (!cfg) {
         setCompletedOrderId(order.id);
@@ -144,11 +151,11 @@ export default function CartDrawer() {
       }
       setIsRedirecting(true);
       await upsertOrderToSupabase(cfg, order);
-      const callbackUrl = `${window.location.origin}/panel?gateway=zarinpal&orderId=${encodeURIComponent(order.id)}`;
-      const res = await requestZarinpalPayment(cfg, {
-        orderId: order.id,
-        callbackUrl,
-      });
+      const callbackUrl = `${window.location.origin}/panel?gateway=${paymentMethod}&orderId=${encodeURIComponent(order.id)}`;
+      const res =
+        paymentMethod === "zarinpal"
+          ? await requestZarinpalPayment(cfg, { orderId: order.id, callbackUrl })
+          : await requestBitpayPayment(cfg, { orderId: order.id, callbackUrl });
       setIsRedirecting(false);
       if (res.ok && res.paymentUrl) {
         window.location.href = res.paymentUrl;
@@ -156,7 +163,7 @@ export default function CartDrawer() {
       }
       setCompletedOrderId(order.id);
       setFormError(
-        `سفارش ثبت شد اما اتصال به درگاه زرین‌پال برقرار نشد: ${res.error || "خطای نامشخص"}`
+        `سفارش ثبت شد اما اتصال به درگاه برقرار نشد: ${res.error || "خطای نامشخص"}`
       );
       return;
     }
@@ -321,6 +328,19 @@ export default function CartDrawer() {
                       زرین‌پال (آنلاین)
                     </button>
                   )}
+                  {paymentSettings.bitpayEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod("bitpay")}
+                      className={`rounded-xl border px-2 py-2 font-bold transition cursor-pointer ${
+                        paymentMethod === "bitpay"
+                          ? "border-sky-500 bg-sky-50 text-sky-800"
+                          : "border-[#e0e0e2] text-[#62666d]"
+                      }`}
+                    >
+                      بیت‌پی (آنلاین)
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setPaymentMethod("card_to_card")}
@@ -387,11 +407,15 @@ export default function CartDrawer() {
                     به نام: <strong className="text-[#0c0c0c]">{paymentSettings.cardHolder}</strong>
                   </p>
                 </div>
-              ) : paymentMethod === "zarinpal" ? (
+              ) : paymentMethod === "zarinpal" || paymentMethod === "bitpay" ? (
                 <div className="rounded-2xl border border-amber-300 bg-amber-50/80 p-4 space-y-2 text-xs text-amber-950">
-                  <p className="font-bold">پرداخت آنلاین امن با زرین‌پال (شاپرک)</p>
+                  <p className="font-bold">
+                    {paymentMethod === "bitpay"
+                      ? "پرداخت آنلاین امن با درگاه بیت‌پی (شاپرک)"
+                      : "پرداخت آنلاین امن با زرین‌پال (شاپرک)"}
+                  </p>
                   <p className="text-[11px] text-amber-900/80 leading-6">
-                    پس از کلیک روی دکمه پرداخت، به صفحه امن زرین‌پال منتقل می‌شوید و بلافاصله پس از پرداخت موفق، لینک دانلود فایل‌ها در پنل کاربری به صورت خودکار فعال می‌شود.
+                    پس از کلیک روی دکمه پرداخت، به صفحه امن درگاه منتقل می‌شوید و بلافاصله پس از پرداخت موفق، لینک دانلود فایل‌ها در پنل کاربری به صورت خودکار فعال می‌شود.
                   </p>
                 </div>
               ) : (
@@ -506,10 +530,12 @@ export default function CartDrawer() {
             >
               <CreditCard className="h-4 w-4" />
               {isRedirecting
-                ? "در حال انتقال به درگاه زرین‌پال..."
+                ? "در حال انتقال به درگاه پرداخت..."
                 : paymentMethod === "zarinpal"
                   ? "پرداخت آنلاین با زرین‌پال"
-                  : "ثبت فیش و ارسال برای تایید مدیر"}
+                  : paymentMethod === "bitpay"
+                    ? "پرداخت آنلاین با بیت‌پی"
+                    : "ثبت فیش و ارسال برای تایید مدیر"}
             </button>
           </form>
         )}

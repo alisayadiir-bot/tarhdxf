@@ -4,7 +4,7 @@ import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { formatToman, useStore } from "@/lib/store";
-import { getSupabaseConfig, verifyZarinpalPayment } from "@/lib/db";
+import { getSupabaseConfig, verifyBitpayPayment, verifyZarinpalPayment } from "@/lib/db";
 import { normalizeDigits } from "@/lib/smsParser";
 import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import { CustomOrderStatus, MachineType, OrderStatus } from "@/types";
@@ -141,12 +141,56 @@ function CustomerPanelInner() {
 
   useEffect(() => {
     const gateway = searchParams.get("gateway");
-    if (gateway !== "zarinpal") return;
+    if (gateway !== "zarinpal" && gateway !== "bitpay") return;
 
     const orderId = searchParams.get("orderId") || "";
+    const cfg = getSupabaseConfig(paymentSettings);
+
+    if (gateway === "bitpay") {
+      const transId = searchParams.get("trans_id") || "";
+      const idGet = searchParams.get("id_get") || "";
+      const key = `bitpay:${orderId}:${transId}:${idGet}`;
+      if (verifiedAuthority === key) return;
+      setVerifiedAuthority(key);
+
+      if (!cfg || !orderId || !transId || !idGet) {
+        setGatewayBanner({
+          type: "error",
+          orderId,
+          message: "اطلاعات بازگشت از درگاه بیت‌پی کامل نیست یا پرداخت لغو شده است.",
+        });
+        return;
+      }
+
+      setGatewayBanner({
+        type: "verifying",
+        orderId,
+        message: "در حال تایید پرداخت از طریق بیت‌پی...",
+      });
+
+      void verifyBitpayPayment(cfg, { orderId, transId, idGet }).then(async (res) => {
+        if (res.ok && res.paid) {
+          await refreshOrdersFromSupabase();
+          setGatewayBanner({
+            type: "success",
+            orderId,
+            refId: res.refId,
+            message: "پرداخت شما با موفقیت در بیت‌پی تایید شد و لینک دانلود فایل‌ها فعال است.",
+          });
+        } else {
+          setGatewayBanner({
+            type: "error",
+            orderId,
+            message: res.error || "تایید پرداخت بیت‌پی ناموفق بود.",
+          });
+        }
+      });
+      return;
+    }
+
     const authority = searchParams.get("Authority") || "";
     const status = searchParams.get("Status") || "";
-    const key = `${orderId}:${authority}:${status}`;
+    const key = `zarinpal:${orderId}:${authority}:${status}`;
     if (verifiedAuthority === key) return;
     setVerifiedAuthority(key);
 
@@ -159,7 +203,6 @@ function CustomerPanelInner() {
       return;
     }
 
-    const cfg = getSupabaseConfig(paymentSettings);
     if (!cfg || !orderId || !authority) {
       setGatewayBanner({
         type: "error",

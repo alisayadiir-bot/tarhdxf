@@ -171,6 +171,12 @@ export default function AdminPanelPage() {
   const [zarinpalMerchantId, setZarinpalMerchantId] = useState(
     paymentSettings.zarinpalMerchantId || ""
   );
+  const [bitpayEnabled, setBitpayEnabled] = useState(
+    Boolean(paymentSettings.bitpayEnabled)
+  );
+  const [bitpayApiKey, setBitpayApiKey] = useState(
+    paymentSettings.bitpayApiKey || ""
+  );
   const [zibalEnabled, setZibalEnabled] = useState(Boolean(paymentSettings.zibalEnabled));
   const [zibalMerchant, setZibalMerchant] = useState(paymentSettings.zibalMerchant || "");
   const [paypingEnabled, setPaypingEnabled] = useState(
@@ -206,6 +212,8 @@ export default function AdminPanelPage() {
     setDigipayMerchantId(paymentSettings.digipayMerchantId || "");
     setZarinpalEnabled(Boolean(paymentSettings.zarinpalEnabled));
     setZarinpalMerchantId(paymentSettings.zarinpalMerchantId || "");
+    setBitpayEnabled(Boolean(paymentSettings.bitpayEnabled));
+    setBitpayApiKey(paymentSettings.bitpayApiKey || "");
     setZibalEnabled(Boolean(paymentSettings.zibalEnabled));
     setZibalMerchant(paymentSettings.zibalMerchant || "");
     setPaypingEnabled(Boolean(paymentSettings.paypingEnabled));
@@ -2688,6 +2696,8 @@ export default function AdminPanelPage() {
                 digipayMerchantId,
                 zarinpalEnabled,
                 zarinpalMerchantId,
+                bitpayEnabled,
+                bitpayApiKey,
                 zibalEnabled,
                 zibalMerchant,
                 paypingEnabled,
@@ -2813,6 +2823,26 @@ export default function AdminPanelPage() {
                   value={zarinpalMerchantId}
                   onChange={(e) => setZarinpalMerchantId(e.target.value)}
                   placeholder="ZarinPal Merchant ID (36-char UUID)"
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
+                />
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
+                <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
+                  <span>درگاه بیت‌پی (BitPay)</span>
+                  <input
+                    type="checkbox"
+                    checked={bitpayEnabled}
+                    onChange={(e) => setBitpayEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-sky-500"
+                  />
+                </label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={bitpayApiKey}
+                  onChange={(e) => setBitpayApiKey(e.target.value)}
+                  placeholder="BitPay API Key (52-char)"
                   className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
                 />
               </div>

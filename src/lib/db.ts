@@ -477,10 +477,11 @@ export async function uploadFileToSupabaseStorage(
   }
 }
 
-export async function requestZarinpalPayment(
+async function callEdgeFunction<T>(
   cfg: SupabaseConfig,
-  payload: { orderId: string; callbackUrl: string }
-): Promise<{ ok: boolean; paymentUrl?: string; authority?: string; error?: string }> {
+  functionName: string,
+  body: Record<string, unknown>
+): Promise<{ ok: boolean; status: number; data?: T; error?: string }> {
   try {
     const headers: Record<string, string> = {
       apikey: cfg.anonKey,
@@ -489,81 +490,115 @@ export async function requestZarinpalPayment(
     if (cfg.anonKey.startsWith("eyJ")) {
       headers.Authorization = `Bearer ${cfg.anonKey}`;
     }
-    const res = await fetch(`${cfg.url}/functions/v1/zarinpal-payment`, {
+    const res = await fetch(`${cfg.url}/functions/v1/${functionName}`, {
       method: "POST",
       headers,
-      body: JSON.stringify({
-        action: "request",
-        orderId: payload.orderId,
-        callbackUrl: payload.callbackUrl,
-      }),
+      body: JSON.stringify(body),
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data?.ok || !data?.paymentUrl) {
-      return {
-        ok: false,
-        error: data?.error || `HTTP ${res.status}: خطا در اتصال به درگاه زرین‌پال`,
-      };
-    }
+    const data = (await res.json().catch(() => ({}))) as T & { error?: string };
     return {
-      ok: true,
-      paymentUrl: String(data.paymentUrl),
-      authority: data.authority ? String(data.authority) : undefined,
+      ok: res.ok,
+      status: res.status,
+      data,
+      error: data?.error,
     };
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "خطا در ارتباط با سرور پرداخت",
+      status: 0,
+      error: err instanceof Error ? err.message : "خطا در ارتباط با سرور",
     };
   }
+}
+
+export async function requestZarinpalPayment(
+  cfg: SupabaseConfig,
+  payload: { orderId: string; callbackUrl: string }
+): Promise<{ ok: boolean; paymentUrl?: string; authority?: string; error?: string }> {
+  const res = await callEdgeFunction<{ ok?: boolean; paymentUrl?: string; authority?: string }>(
+    cfg,
+    "zarinpal-payment",
+    { action: "request", orderId: payload.orderId, callbackUrl: payload.callbackUrl }
+  );
+  if (!res.ok || !res.data?.ok || !res.data?.paymentUrl) {
+    return {
+      ok: false,
+      error: res.error || `HTTP ${res.status}: خطا در اتصال به درگاه زرین‌پال`,
+    };
+  }
+  return {
+    ok: true,
+    paymentUrl: String(res.data.paymentUrl),
+    authority: res.data.authority ? String(res.data.authority) : undefined,
+  };
 }
 
 export async function verifyZarinpalPayment(
   cfg: SupabaseConfig,
   payload: { orderId: string; authority: string }
-): Promise<{
-  ok: boolean;
-  paid?: boolean;
-  refId?: string | number | null;
-  error?: string;
-}> {
-  try {
-    const headers: Record<string, string> = {
-      apikey: cfg.anonKey,
-      "Content-Type": "application/json",
-    };
-    if (cfg.anonKey.startsWith("eyJ")) {
-      headers.Authorization = `Bearer ${cfg.anonKey}`;
-    }
-    const res = await fetch(`${cfg.url}/functions/v1/zarinpal-payment`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        action: "verify",
-        orderId: payload.orderId,
-        authority: payload.authority,
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data?.ok || !data?.paid) {
-      return {
-        ok: false,
-        paid: false,
-        error: data?.error || `HTTP ${res.status}: تایید پرداخت ناموفق بود`,
-      };
-    }
-    return {
-      ok: true,
-      paid: true,
-      refId: data.refId ?? null,
-    };
-  } catch (err) {
+): Promise<{ ok: boolean; paid?: boolean; refId?: string | number | null; error?: string }> {
+  const res = await callEdgeFunction<{ ok?: boolean; paid?: boolean; refId?: string | number | null }>(
+    cfg,
+    "zarinpal-payment",
+    { action: "verify", orderId: payload.orderId, authority: payload.authority }
+  );
+  if (!res.ok || !res.data?.ok || !res.data?.paid) {
     return {
       ok: false,
       paid: false,
-      error: err instanceof Error ? err.message : "خطا در تایید پرداخت",
+      error: res.error || `HTTP ${res.status}: تایید پرداخت ناموفق بود`,
     };
   }
+  return {
+    ok: true,
+    paid: true,
+    refId: res.data.refId ?? null,
+  };
+}
+
+export async function requestBitpayPayment(
+  cfg: SupabaseConfig,
+  payload: { orderId: string; callbackUrl: string }
+): Promise<{ ok: boolean; paymentUrl?: string; idGet?: number; error?: string }> {
+  const res = await callEdgeFunction<{ ok?: boolean; paymentUrl?: string; idGet?: number }>(
+    cfg,
+    "bitpay-payment",
+    { action: "request", orderId: payload.orderId, callbackUrl: payload.callbackUrl }
+  );
+  if (!res.ok || !res.data?.ok || !res.data?.paymentUrl) {
+    return {
+      ok: false,
+      error: res.error || `HTTP ${res.status}: خطا در اتصال به درگاه بیت‌پی`,
+    };
+  }
+  return {
+    ok: true,
+    paymentUrl: String(res.data.paymentUrl),
+    idGet: res.data.idGet,
+  };
+}
+
+export async function verifyBitpayPayment(
+  cfg: SupabaseConfig,
+  payload: { orderId: string; transId: string; idGet: string }
+): Promise<{ ok: boolean; paid?: boolean; refId?: string | number | null; error?: string }> {
+  const res = await callEdgeFunction<{ ok?: boolean; paid?: boolean; refId?: string | number | null }>(
+    cfg,
+    "bitpay-payment",
+    { action: "verify", orderId: payload.orderId, transId: payload.transId, idGet: payload.idGet }
+  );
+  if (!res.ok || !res.data?.ok || !res.data?.paid) {
+    return {
+      ok: false,
+      paid: false,
+      error: res.error || `HTTP ${res.status}: تایید پرداخت بیت‌پی ناموفق بود`,
+    };
+  }
+  return {
+    ok: true,
+    paid: true,
+    refId: res.data.refId ?? null,
+  };
 }
 
 export async function getSignedDxfDownloadUrl(

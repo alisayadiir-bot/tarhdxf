@@ -74,7 +74,7 @@ export interface CustomDesignRequest {
 }
 
 export type OrderStatus = "pending_verification" | "paid" | "rejected";
-export type PaymentMethodType = "card_to_card" | "zarinpal" | "snapp_pay" | "digipay";
+export type PaymentMethodType = "card_to_card" | "zarinpal" | "bitpay" | "snapp_pay" | "digipay";
 
 export interface StoreOrder {
   id: string;
@@ -122,6 +122,8 @@ export interface PaymentSettings {
   digipayMerchantId?: string;
   zarinpalEnabled?: boolean;
   zarinpalMerchantId?: string;
+  bitpayEnabled?: boolean;
+  bitpayApiKey?: string;
   zibalEnabled?: boolean;
   zibalMerchant?: string;
   paypingEnabled?: boolean;
