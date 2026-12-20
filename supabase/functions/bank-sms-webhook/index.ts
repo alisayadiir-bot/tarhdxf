@@ -119,7 +119,13 @@ Deno.serve(async (req: Request) => {
     const smsText = String(body.text || body.message || body.sms || "");
     const secret = String(body.secret || req.headers.get("x-sms-secret") || "");
 
-    const expectedSecret = Deno.env.get("SMS_WEBHOOK_SECRET") || "tarh-sms-2026-secret";
+    const expectedSecret = Deno.env.get("SMS_WEBHOOK_SECRET")?.trim();
+    if (!expectedSecret) {
+      return new Response(
+        JSON.stringify({ ok: false, error: "SMS_WEBHOOK_SECRET is not configured on server" }),
+        { status: 500, headers: { "Content-Type": "application/json" } }
+      );
+    }
     if (secret !== expectedSecret) {
       return new Response(JSON.stringify({ ok: false, error: "Unauthorized webhook secret" }), {
         status: 401,

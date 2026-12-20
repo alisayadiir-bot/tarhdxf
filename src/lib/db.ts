@@ -506,3 +506,40 @@ export async function verifyZarinpalPayment(
     };
   }
 }
+
+export async function getSignedDxfDownloadUrl(
+  cfg: SupabaseConfig,
+  payload: { orderId: string; productId: string; customerPhone?: string }
+): Promise<{ ok: boolean; signedUrl?: string; expiresIn?: number; error?: string }> {
+  try {
+    const headers: Record<string, string> = {
+      apikey: cfg.anonKey,
+      "Content-Type": "application/json",
+    };
+    if (cfg.anonKey.startsWith("eyJ")) {
+      headers.Authorization = `Bearer ${cfg.anonKey}`;
+    }
+    const res = await fetch(`${cfg.url}/functions/v1/download-dxf`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.ok || !data?.signedUrl) {
+      return {
+        ok: false,
+        error: data?.error || `HTTP ${res.status}: خطا در دریافت لینک دانلود امن`,
+      };
+    }
+    return {
+      ok: true,
+      signedUrl: String(data.signedUrl),
+      expiresIn: typeof data.expiresIn === "number" ? data.expiresIn : 600,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "خطا در ارتباط با سرور دانلود",
+    };
+  }
+}
