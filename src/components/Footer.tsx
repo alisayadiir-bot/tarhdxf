@@ -28,8 +28,8 @@ export default function Footer() {
             },
             {
               icon: CheckCircle2,
-              title: "تضمین خطوط بسته",
-              sub: "تست‌شده در AutoCAD و LightBurn",
+              title: "مشخصات روشن محصول",
+              sub: "فرمت و وضعیت آماده‌برش در صفحهٔ طرح",
             },
             {
               icon: CreditCard,
@@ -39,7 +39,7 @@ export default function Footer() {
             {
               icon: ShieldCheck,
               title: "پشتیبانی کارگاهی",
-              sub: "اصلاح رایگان در صورت خطای برش",
+              sub: "پیگیری مشکل سفارش و فایل",
             },
           ].map((item) => (
             <div

@@ -1,12 +1,12 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { formatToman, useStore } from "@/lib/store";
 import { getSignedDxfDownloadUrl, getSupabaseConfig, verifyBitpayPayment, verifyZarinpalPayment } from "@/lib/db";
 import { normalizeDigits } from "@/lib/smsParser";
-import { CustomOrderStatus, MachineType, OrderStatus } from "@/types";
+import { CustomOrderStatus, MachineType, OrderStatus, StoreOrder } from "@/types";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import {
   Download,
@@ -24,9 +24,12 @@ import {
   Heart,
   ShoppingCart,
   Trash2,
+  Award,
+  Sparkles,
+  ArrowLeft,
 } from "lucide-react";
 
-type PanelTab = "downloads" | "wishlist" | "new-request" | "requests";
+type PanelTab = "overview" | "downloads" | "loyalty" | "wishlist" | "new-request" | "requests";
 
 function normalizePhone(input?: string): string {
   if (!input) return "";
@@ -98,7 +101,7 @@ function CustomerPanelInner() {
     setIsCartOpen,
   } = useStore();
 
-  const [activeTab, setActiveTab] = useState<PanelTab>("downloads");
+  const [activeTab, setActiveTab] = useState<PanelTab>("overview");
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [gatewayBanner, setGatewayBanner] = useState<{
     type: "verifying" | "success" | "error";
@@ -109,6 +112,10 @@ function CustomerPanelInner() {
   const [verifiedAuthority, setVerifiedAuthority] = useState<string | null>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<{ orderId: string; message: string } | null>(null);
+  const ordersRef = useRef(orders);
+  ordersRef.current = orders;
+  const productsRef = useRef(products);
+  productsRef.current = products;
 
   // Auth form state
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
@@ -132,6 +139,8 @@ function CustomerPanelInner() {
   useEffect(() => {
     const tab = searchParams.get("tab");
     if (
+      tab === "overview" ||
+      tab === "loyalty" ||
       tab === "new-request" ||
       tab === "requests" ||
       tab === "downloads" ||
@@ -173,6 +182,7 @@ function CustomerPanelInner() {
 
       void verifyBitpayPayment(cfg, { orderId, transId, idGet }).then(async (res) => {
         if (res.ok && res.paid) {
+          const paidOrder = ordersRef.current.find((order) => order.id === orderId);
           applyVerifiedPayment(orderId, res.refId);
           await refreshOrdersFromSupabase();
           setGatewayBanner({
@@ -181,6 +191,9 @@ function CustomerPanelInner() {
             refId: res.refId,
             message: "پرداخت شما با موفقیت در بیت‌پی تایید شد و لینک دانلود فایل‌ها فعال است.",
           });
+          if (paidOrder?.items.length === 1) {
+            await downloadPurchasedFile(orderId, paidOrder.items[0].productId, paidOrder);
+          }
         } else {
           setGatewayBanner({
             type: "error",
@@ -226,6 +239,7 @@ function CustomerPanelInner() {
 
     void verifyZarinpalPayment(cfg, { orderId, authority }).then(async (res) => {
       if (res.ok && res.paid) {
+        const paidOrder = ordersRef.current.find((order) => order.id === orderId);
         applyVerifiedPayment(orderId, res.refId);
         await refreshOrdersFromSupabase();
         setGatewayBanner({
@@ -234,6 +248,9 @@ function CustomerPanelInner() {
           refId: res.refId,
           message: "پرداخت شما با موفقیت تایید شد و لینک دانلود فایل‌ها فعال است.",
         });
+        if (paidOrder?.items.length === 1) {
+          await downloadPurchasedFile(orderId, paidOrder.items[0].productId, paidOrder);
+        }
       } else {
         setGatewayBanner({
           type: "error",
@@ -273,9 +290,28 @@ function CustomerPanelInner() {
     );
   }, [customRequests, currentUser]);
 
-  const downloadPurchasedFile = async (orderId: string, productId: string) => {
+  const paidOrders = useMemo(
+    () => userOrders.filter((order) => order.status === "paid"),
+    [userOrders]
+  );
+  const totalPaidToman = paidOrders.reduce((sum, order) => sum + order.total, 0);
+  const loyaltyPoints = Math.floor(totalPaidToman / 10_000);
+  const customerTier = totalPaidToman >= 5_000_000
+    ? { name: "طلایی", next: null, color: "from-amber-300 to-yellow-600" }
+    : totalPaidToman >= 2_000_000
+      ? { name: "نقره‌ای", next: 5_000_000, color: "from-slate-300 to-slate-500" }
+      : totalPaidToman >= 500_000
+        ? { name: "برنزی", next: 2_000_000, color: "from-orange-300 to-amber-700" }
+        : { name: "عضو پایه", next: 500_000, color: "from-rose-300 to-rose-600" };
+  const unlockedDownloads = paidOrders.reduce((sum, order) => sum + order.items.length, 0);
+
+  const downloadPurchasedFile = async (
+    orderId: string,
+    productId: string,
+    verifiedOrder?: StoreOrder
+  ) => {
     const key = `${orderId}:${productId}`;
-    const product = products.find((p) => p.id === productId);
+    const product = productsRef.current.find((p) => p.id === productId);
     if (!product) {
       setDownloadError({ orderId, message: "اطلاعات این طرح پیدا نشد. صفحه را تازه‌سازی کنید." });
       return;
@@ -284,7 +320,7 @@ function CustomerPanelInner() {
     setDownloadError(null);
     if (product.privateFilePath) {
       const cfg = getSupabaseConfig(paymentSettings);
-      const order = orders.find((item) => item.id === orderId);
+      const order = verifiedOrder || ordersRef.current.find((item) => item.id === orderId);
       if (!cfg || !order) {
         setDownloadError({ orderId, message: "برای دریافت امن فایل، اتصال سفارش به سرور کامل نیست." });
         return;
@@ -308,7 +344,7 @@ function CustomerPanelInner() {
     }
 
     if (product.dxfFileUrl) {
-      window.open(product.dxfFileUrl, "_blank", "noopener,noreferrer");
+      window.location.assign(product.dxfFileUrl);
       return;
     }
 
@@ -322,6 +358,10 @@ function CustomerPanelInner() {
     () => products.filter((p) => wishlistIds.includes(p.id)),
     [products, wishlistIds]
   );
+
+  const gatewayOrder = gatewayBanner?.orderId
+    ? orders.find((order) => order.id === gatewayBanner.orderId)
+    : undefined;
 
   const handleAuthSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -394,6 +434,22 @@ function CustomerPanelInner() {
                 </span>
               )}
             </div>
+            {gatewayBanner.type === "success" && gatewayOrder && (
+              <div className="flex flex-wrap gap-2">
+                {gatewayOrder.items.map((item) => (
+                  <button
+                    key={`${gatewayOrder.id}:${item.productId}`}
+                    type="button"
+                    disabled={downloadingKey === `${gatewayOrder.id}:${item.productId}`}
+                    onClick={() => void downloadPurchasedFile(gatewayOrder.id, item.productId)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-black text-white hover:bg-emerald-800 disabled:opacity-60"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {downloadingKey === `${gatewayOrder.id}:${item.productId}` ? "در حال آماده‌سازی" : `دانلود ${item.title}`}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         {/* Header + Navigation Tabs */}
@@ -413,9 +469,19 @@ function CustomerPanelInner() {
           <div className="flex flex-wrap gap-2">
             {[
               {
+                id: "overview",
+                label: "نمای کلی",
+                icon: Sparkles,
+              },
+              {
                 id: "downloads",
                 label: "سفارش‌ها و دانلودها",
                 icon: Download,
+              },
+              {
+                id: "loyalty",
+                label: "باشگاه مشتریان",
+                icon: Award,
               },
               {
                 id: "wishlist",
@@ -601,7 +667,97 @@ function CustomerPanelInner() {
           </div>
         )}
 
-        {/* TAB 1: ORDERS & DOWNLOADS */}
+        {activeTab === "overview" && (
+          <section className="space-y-5" aria-label="نمای کلی حساب مشتری">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#171b2d] via-[#252b42] to-[#101522] p-6 text-white shadow-lg sm:p-8">
+              <div className="pointer-events-none absolute -left-10 -top-16 h-52 w-52 rounded-full bg-rose-500/20 blur-3xl" />
+              <div className="relative flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs font-bold text-rose-200">داشبورد کارگاه</p>
+                  <h2 className="mt-2 text-2xl font-black">{currentUser ? `خوش آمدی، ${currentUser.name}` : "به پنل مشتری tarhdxf خوش آمدید"}</h2>
+                  <p className="mt-2 text-xs leading-6 text-slate-300">سفارش‌ها، فایل‌های خریداری‌شده، علاقه‌مندی‌ها و درخواست‌های طراحی را یکجا ببین.</p>
+                </div>
+                <Link href="/#catalog" className="inline-flex items-center gap-2 rounded-xl bg-[#ef394e] px-4 py-2.5 text-xs font-black text-white shadow-lg shadow-rose-950/30 hover:bg-[#db2640]">
+                  دیدن طرح‌های جدید <ShoppingCart className="h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+
+            {currentUser ? (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {[
+                    { label: "سفارش‌های پرداخت‌شده", value: paidOrders.length.toLocaleString("fa-IR"), icon: ShoppingCart, color: "text-rose-600 bg-rose-50" },
+                    { label: "مجموع خرید", value: formatToman(totalPaidToman), icon: Award, color: "text-amber-700 bg-amber-50" },
+                    { label: "فایل آماده دانلود", value: unlockedDownloads.toLocaleString("fa-IR"), icon: Download, color: "text-emerald-700 bg-emerald-50" },
+                    { label: "امتیاز باشگاه", value: loyaltyPoints.toLocaleString("fa-IR"), icon: Sparkles, color: "text-violet-700 bg-violet-50" },
+                  ].map((metric) => (
+                    <article key={metric.label} className="rounded-2xl border border-[#e0e0e2] bg-white p-4 shadow-sm">
+                      <div className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${metric.color}`}><metric.icon className="h-4 w-4" /></div>
+                      <p className="mt-3 text-[11px] font-semibold text-[#62666d]">{metric.label}</p>
+                      <p className="mt-1 text-lg font-black text-[#111827]">{metric.value}</p>
+                    </article>
+                  ))}
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-5">
+                  <article className="rounded-2xl border border-[#e0e0e2] bg-white p-5 shadow-sm lg:col-span-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div><h3 className="font-black">آخرین سفارش‌ها</h3><p className="mt-1 text-[11px] text-[#81858b]">وضعیت پرداخت و دسترسی دانلود</p></div>
+                      <button type="button" onClick={() => setActiveTab("downloads")} className="text-xs font-bold text-[#ef394e] hover:underline">همه سفارش‌ها</button>
+                    </div>
+                    {userOrders.length ? (
+                      <div className="mt-4 space-y-2">
+                        {userOrders.slice(0, 4).map((order) => (
+                          <div key={order.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#f7f8fa] px-3 py-2.5 text-xs">
+                            <div><strong className="font-[family-name:var(--font-mono)]">{order.id}</strong><span className="mx-2 text-[#9ca3af]">·</span><span>{order.items.length.toLocaleString("fa-IR")} محصول</span></div>
+                            <div className="flex items-center gap-3"><strong>{formatToman(order.total)}</strong><span className={`rounded-full px-2.5 py-1 font-bold ${LIGHT_ORDER_STATUS_LABELS[order.status].badge}`}>{LIGHT_ORDER_STATUS_LABELS[order.status].label}</span></div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : <p className="mt-5 rounded-xl bg-[#f7f8fa] p-4 text-xs text-[#62666d]">هنوز سفارشی ثبت نشده است.</p>}
+                  </article>
+                  <article className="rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50 to-white p-5 shadow-sm lg:col-span-2">
+                    <div className="flex items-center gap-2"><span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white text-rose-600 shadow-sm"><Award className="h-5 w-5" /></span><div><p className="text-[11px] text-[#62666d]">سطح عضویت شما</p><h3 className="font-black">{customerTier.name}</h3></div></div>
+                    <p className="mt-4 text-xs leading-6 text-[#62666d]">با خریدهای تاییدشده امتیاز باشگاه می‌گیری. جزئیات امتیاز و سطح بعدی را ببین.</p>
+                    <button type="button" onClick={() => setActiveTab("loyalty")} className="mt-4 inline-flex items-center gap-1 text-xs font-black text-[#ef394e]">رفتن به باشگاه مشتریان <ArrowLeft className="h-3.5 w-3.5" /></button>
+                  </article>
+                </div>
+              </>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-[#d0d0d5] bg-[#f7f8fa] p-6 text-center text-sm text-[#62666d]">برای دیدن سفارش‌ها و امتیاز باشگاه، وارد حساب کاربری شو.</div>
+            )}
+          </section>
+        )}
+
+        {activeTab === "loyalty" && (
+          <section className="space-y-4" aria-label="باشگاه مشتریان">
+            {!currentUser ? (
+              <div className="rounded-2xl border border-dashed border-[#d0d0d5] bg-[#f7f8fa] p-8 text-center text-sm text-[#62666d]">برای مشاهده امتیازها وارد حساب کاربری شو.</div>
+            ) : (
+              <>
+                <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-l ${customerTier.color} p-6 text-white shadow-lg sm:p-8`}>
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div><p className="text-xs font-bold text-white/80">باشگاه مشتریان tarhdxf</p><h2 className="mt-2 text-3xl font-black">سطح {customerTier.name}</h2><p className="mt-2 text-sm">{loyaltyPoints.toLocaleString("fa-IR")} امتیاز کسب‌شده</p></div>
+                    <Award className="h-14 w-14 text-white/80" />
+                  </div>
+                  {customerTier.next ? (
+                    <div className="mt-6"><div className="mb-2 flex justify-between text-[11px]"><span>پیشرفت تا سطح بعد</span><span>{formatToman(Math.max(0, customerTier.next - totalPaidToman))} خرید تاییدشده تا سطح بعدی</span></div><div className="h-2 overflow-hidden rounded-full bg-black/15"><div className="h-full rounded-full bg-white" style={{ width: `${Math.min(100, (totalPaidToman / customerTier.next) * 100)}%` }} /></div></div>
+                  ) : <p className="mt-5 text-xs font-bold">به بالاترین سطح فعلی باشگاه رسیده‌ای.</p>}
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {[
+                    { title: "کسب امتیاز", text: "به‌ازای هر ۱۰٬۰۰۰ تومان خرید تاییدشده، ۱ امتیاز ثبت می‌شود." },
+                    { title: "ارتقای سطح", text: "سطح عضویت با مجموع خریدهای پرداخت‌شده محاسبه می‌شود." },
+                    { title: "وضعیت فعلی", text: "امتیازها فعلاً برای نمایش سابقه و سطح عضویت‌اند؛ تبدیل به تخفیف بعداً تعیین می‌شود." },
+                  ].map((item) => <article key={item.title} className="rounded-2xl border border-[#e0e0e2] bg-white p-4"><h3 className="text-sm font-black">{item.title}</h3><p className="mt-2 text-xs leading-6 text-[#62666d]">{item.text}</p></article>)}
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {/* TAB: ORDERS & DOWNLOADS */}
         {activeTab === "downloads" && (
           <div className="space-y-4">
             {currentUser && isSupabaseConnected && (

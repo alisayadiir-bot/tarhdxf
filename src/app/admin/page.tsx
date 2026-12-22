@@ -60,6 +60,7 @@ import {
 } from "lucide-react";
 
 type AdminTab =
+  | "dashboard"
   | "orders"
   | "accounting"
   | "customers"
@@ -120,15 +121,17 @@ export default function AdminPanelPage() {
 
   const [adminPass, setAdminPass] = useState("");
   const [authErr, setAuthErr] = useState("");
-  const [activeTab, setActiveTab] = useState<AdminTab>("orders");
+  const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
   const [orderSearch, setOrderSearch] = useState("");
   const [productSearch, setProductSearch] = useState("");
   const [productCatFilter, setProductCatFilter] = useState("همه طرح‌ها");
   const [newDxfFileUrl, setNewDxfFileUrl] = useState("");
+  const [newPrivateFilePath, setNewPrivateFilePath] = useState("");
+  const [newFormats, setNewFormats] = useState<string[]>(["DXF"]);
   const [newOriginalPrice, setNewOriginalPrice] = useState("");
   const [newDescription, setNewDescription] = useState(
-    "طرح آماده برش با خطوط کاملاً بسته و بهینه‌شده برای دستگاه‌های کارگاهی."
+    "فایل برداری برای استفاده در کارگاه. پیش از برش، ابعاد، مقیاس و مسیرهای طرح را با نرم‌افزار دستگاه خود بررسی کنید."
   );
   const [newFeatured, setNewFeatured] = useState(false);
   const [uploadingNewImg, setUploadingNewImg] = useState(false);
@@ -307,9 +310,21 @@ export default function AdminPanelPage() {
     );
   }
 
-  const paidRevenue = orders
-    .filter((o) => o.status === "paid")
+  const paidOrders = orders.filter((order) => order.status === "paid");
+  const paidRevenue = paidOrders
     .reduce((sum, o) => sum + o.total, 0);
+  const averageOrderValue = paidOrders.length ? paidRevenue / paidOrders.length : 0;
+  const productOrderCounts = new Map<string, number>();
+  for (const order of paidOrders) {
+    for (const item of order.items) {
+      productOrderCounts.set(item.productId, (productOrderCounts.get(item.productId) || 0) + 1);
+    }
+  }
+  const topProducts = [...productOrderCounts.entries()]
+    .map(([productId, count]) => ({ product: products.find((item) => item.id === productId), count }))
+    .filter((row): row is { product: DxfProduct; count: number } => Boolean(row.product))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
   const pendingOrdersCount = orders.filter(
     (o) => o.status === "pending_verification"
   ).length;
@@ -411,18 +426,21 @@ export default function AdminPanelPage() {
       originalPrice: newOriginalPrice ? Number(newOriginalPrice) : undefined,
       dimensions: newDimensions,
       recommendedThickness: newThickness,
-      formats: ["DXF", "DWG", "SVG"],
+      formats: newFormats.length ? newFormats : ["DXF"],
       machines: [newMachine],
       pattern: newPattern,
       defaultMaterial: "brass",
       featured: newFeatured,
-      cutReady: true,
+      cutReady: false,
+      privateFilePath: newPrivateFilePath.trim() || undefined,
       description:
         newDescription.trim() ||
         "طرح آماده برش با خطوط کاملاً بسته و بهینه‌شده برای دستگاه‌های کارگاهی.",
     });
     setNewTitle("");
     setNewDxfFileUrl("");
+    setNewPrivateFilePath("");
+    setNewFormats(["DXF"]);
     setNewOriginalPrice("");
     setNewFeatured(false);
     notify("محصول جدید با موفقیت به فروشگاه اضافه شد.");
@@ -439,7 +457,7 @@ export default function AdminPanelPage() {
           </div>
           <div>
             <h1 className="text-2xl font-black text-white">
-              پیشخوان مدیریت فروشگاه (WooCommerce Mode)
+              داشبورد مدیریت فروشگاه
             </h1>
             <p className="text-xs text-gray-400 mt-0.5">
               تایید پرداخت‌های کارت‌به‌کارت، مدیریت محصولات، کدهای تخفیف و سفارش‌های اختصاصی
@@ -558,6 +576,7 @@ export default function AdminPanelPage() {
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2">
         {[
+          { id: "dashboard", label: "داشبورد", icon: TrendingUp },
           {
             id: "orders",
             label: `سفارش‌ها (${pendingOrdersCount})`,
@@ -598,7 +617,68 @@ export default function AdminPanelPage() {
         </div>
       )}
 
-      {/* TAB 1: ORDERS & CARD-TO-CARD VERIFICATION */}
+      {activeTab === "dashboard" && (
+        <section className="space-y-5" aria-label="نمای کلی مدیریت فروشگاه">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <article className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
+              <p className="text-xs text-gray-400">میانگین مبلغ سفارش پرداخت‌شده</p>
+              <p className="mt-2 text-xl font-black text-cyan-300 tabular-nums">{formatToman(averageOrderValue)}</p>
+            </article>
+            <article className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
+              <p className="text-xs text-gray-400">تعداد سفارش‌های پرداخت‌شده</p>
+              <p className="mt-2 text-xl font-black text-emerald-300 tabular-nums">{paidOrders.length.toLocaleString("fa-IR")}</p>
+            </article>
+            <article className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
+              <p className="text-xs text-gray-400">محصول‌های نیازمند بررسی فایل</p>
+              <p className={`mt-2 text-xl font-black tabular-nums ${productsMissingDownload ? "text-amber-300" : "text-emerald-300"}`}>{productsMissingDownload.toLocaleString("fa-IR")}</p>
+            </article>
+            <article className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
+              <p className="text-xs text-gray-400">میانگین فروش به هر مشتری خریدار</p>
+              <p className="mt-2 text-xl font-black text-purple-300 tabular-nums">{formatToman(customerList.length ? paidRevenue / Math.max(1, customerList.filter((customer) => customer.totalSpent > 0).length) : 0)}</p>
+            </article>
+          </div>
+
+          <div className="grid gap-4 xl:grid-cols-5">
+            <article className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5 xl:col-span-3">
+              <div className="flex items-center justify-between gap-3"><div><h2 className="font-black text-white">آخرین سفارش‌ها</h2><p className="mt-1 text-[11px] text-gray-500">وضعیت ثبت و پرداخت</p></div><button type="button" onClick={() => setActiveTab("orders")} className="text-xs font-bold text-cyan-300 hover:underline">رفتن به سفارش‌ها</button></div>
+              <div className="mt-4 space-y-2">
+                {orders.slice(0, 5).map((order) => (
+                  <div key={order.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.025] px-3 py-2.5 text-xs">
+                    <div><strong className="font-[family-name:var(--font-mono)] text-white">{order.id}</strong><span className="mx-2 text-gray-600">·</span><span className="text-gray-300">{order.customerName}</span></div>
+                    <div className="flex items-center gap-3"><span className="font-bold tabular-nums text-white">{formatToman(order.total)}</span><span className={`rounded-full px-2.5 py-1 font-bold ${ORDER_STATUS_LABELS[order.status].badge}`}>{ORDER_STATUS_LABELS[order.status].label}</span></div>
+                  </div>
+                ))}
+                {orders.length === 0 && <p className="rounded-xl bg-white/[0.03] p-4 text-xs text-gray-400">هنوز سفارشی ثبت نشده است.</p>}
+              </div>
+            </article>
+
+            <article className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5 xl:col-span-2">
+              <div className="flex items-center justify-between gap-3"><div><h2 className="font-black text-white">محصول‌های پرفروش</h2><p className="mt-1 text-[11px] text-gray-500">بر اساس سفارش‌های پرداخت‌شده</p></div><button type="button" onClick={() => setActiveTab("products")} className="text-xs font-bold text-cyan-300 hover:underline">مدیریت محصولات</button></div>
+              <div className="mt-4 space-y-3">
+                {topProducts.map(({ product, count }, index) => (
+                  <div key={product.id} className="flex items-center gap-3">
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-400/10 text-[11px] font-black text-cyan-300">{(index + 1).toLocaleString("fa-IR")}</span>
+                    <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-white">{product.title}</p><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-cyan-400" style={{ width: `${Math.max(8, (count / Math.max(1, topProducts[0]?.count || 1)) * 100)}%` }} /></div></div>
+                    <span className="text-[11px] text-gray-400">{count.toLocaleString("fa-IR")} فروش</span>
+                  </div>
+                ))}
+                {topProducts.length === 0 && <p className="rounded-xl bg-white/[0.03] p-4 text-xs text-gray-400">پس از ثبت پرداخت‌های تاییدشده، گزارش فروش محصول اینجا نمایش داده می‌شود.</p>}
+              </div>
+            </article>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { label: "ثبت محصول", tab: "products", icon: Package },
+              { label: "ثبت هزینه یا درآمد", tab: "accounting", icon: Calculator },
+              { label: "مدیریت مشتریان", tab: "customers", icon: Users },
+              { label: "تنظیم ظاهر سایت", tab: "appearance", icon: Palette },
+            ].map((action) => <button key={action.tab} type="button" onClick={() => setActiveTab(action.tab as AdminTab)} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0b0e15] p-4 text-right transition hover:border-amber-400/40 hover:bg-white/[0.04]"><span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/10 text-amber-300"><action.icon className="h-4 w-4" /></span><span className="text-xs font-bold text-white">{action.label}</span></button>)}
+          </div>
+        </section>
+      )}
+
+      {/* TAB: ORDERS & CARD-TO-CARD VERIFICATION */}
       {activeTab === "orders" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -862,10 +942,10 @@ export default function AdminPanelPage() {
             </div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] text-gray-400">فایل اصلی دانلودی (DXF/ZIP)</label>
+                <label className="text-[11px] text-gray-400">لینک فایل عمومی (فقط نمونهٔ رایگان)</label>
                 <label className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer">
                   <Upload className="h-3 w-3" />
-                  {uploadingNewDxf ? "در حال آپلود..." : "آپلود فایل DXF/ZIP"}
+                  {uploadingNewDxf ? "در حال آپلود..." : "آپلود فایل عمومی"}
                   <input
                     type="file"
                     accept=".dxf,.zip,.cdr,.dwg,.svg"
@@ -885,10 +965,38 @@ export default function AdminPanelPage() {
                 type="text"
                 value={newDxfFileUrl}
                 onChange={(e) => setNewDxfFileUrl(e.target.value)}
-                placeholder="لینک دانلود فایل اصلی DXF (اختیاری)"
+                placeholder="لینک فایل رایگان / نمونه (اختیاری)"
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
                 dir="ltr"
               />
+            </div>
+            <div className="space-y-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3">
+              <label className="block text-[11px] font-bold text-amber-200">مسیر فایل فروش در سطل خصوصی dxf-private</label>
+              <input
+                type="text"
+                value={newPrivateFilePath}
+                onChange={(e) => setNewPrivateFilePath(e.target.value)}
+                placeholder="مثلاً products/design-001.zip"
+                className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
+                dir="ltr"
+              />
+              <p className="text-[10px] leading-5 text-amber-100/75">فایل پولی را در سطل عمومی آپلود نکن؛ فقط مسیر فایل خصوصی را اینجا وارد کن.</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+              <p className="mb-2 text-[11px] text-gray-400">فرمت‌های واقعاً موجود در بسته</p>
+              <div className="flex flex-wrap gap-3">
+                {["DXF", "DWG", "CDR", "SVG"].map((format) => (
+                  <label key={format} className="flex items-center gap-1.5 text-xs text-gray-200">
+                    <input
+                      type="checkbox"
+                      checked={newFormats.includes(format)}
+                      onChange={(event) => setNewFormats((prev) => event.target.checked ? [...prev, format] : prev.filter((item) => item !== format))}
+                      className="accent-amber-500"
+                    />
+                    {format}
+                  </label>
+                ))}
+              </div>
             </div>
             <label className="flex items-center gap-2 text-xs text-gray-300 cursor-pointer pt-1">
               <input
@@ -1231,10 +1339,10 @@ export default function AdminPanelPage() {
               </div>
               <div className="sm:col-span-2 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] text-gray-400">فایل اصلی دانلودی (DXF/ZIP)</label>
+                  <label className="text-[11px] text-gray-400">لینک فایل عمومی (فقط نمونهٔ رایگان)</label>
                   <label className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer">
                     <Upload className="h-3 w-3" />
-                    {uploadingEditDxf ? "در حال آپلود..." : "آپلود فایل DXF/ZIP"}
+                    {uploadingEditDxf ? "در حال آپلود..." : "آپلود فایل عمومی"}
                     <input
                       type="file"
                       accept=".dxf,.zip,.cdr,.dwg,.svg"
@@ -1370,7 +1478,7 @@ export default function AdminPanelPage() {
 
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] text-gray-400 mb-1">
-                    مسیر فایل خصوصی در باکت dxf-private (اختیاری - برای دانلود امن)
+                    مسیر فایل فروش در سطل خصوصی dxf-private (برای دانلود امن)
                   </label>
                   <input
                     type="text"
@@ -2138,7 +2246,7 @@ export default function AdminPanelPage() {
         </div>
       )}
 
-      {/* TAB: ACCOUNTING (حسابداری و سود خالص) */}
+      {/* TAB: ACCOUNTING (دفتر مالی و گردش درآمد/هزینه) */}
       {activeTab === "accounting" && (() => {
         const orderIncomeEntries = orders
           .filter((o) => o.status === "paid")
@@ -2205,7 +2313,7 @@ export default function AdminPanelPage() {
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
-                <p className="text-xs text-emerald-200">کل درآمدها (فروش + تبلیغات)</p>
+                <p className="text-xs text-emerald-200">کل درآمدهای ثبت‌شده</p>
                 <p className="mt-2 text-xl font-black text-emerald-400 tabular-nums">
                   {formatToman(totalIncome)}
                 </p>
@@ -2217,7 +2325,7 @@ export default function AdminPanelPage() {
                 </p>
               </div>
               <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-5">
-                <p className="text-xs text-cyan-200">سود خالص کارگاه</p>
+                <p className="text-xs text-cyan-200">مانده پس از هزینه‌های ثبت‌شده</p>
                 <p className="mt-2 text-xl font-black text-cyan-300 tabular-nums">
                   {formatToman(netProfit)}
                 </p>
@@ -2329,19 +2437,19 @@ export default function AdminPanelPage() {
                 </button>
 
                 <div className="border-t border-white/10 pt-3 space-y-1.5 text-[11px] text-gray-400">
-                  <p className="font-bold text-gray-300">تفکیک درگاه‌های فروش:</p>
-                  <div className="flex justify-between">
-                    <span>کارت‌به‌کارت:</span>
-                    <span className="text-white tabular-nums">{formatToman(methodTotals.card_to_card || 0)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>اسنپ‌پی:</span>
-                    <span className="text-white tabular-nums">{formatToman(methodTotals.snapp_pay || 0)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>دیجی‌پی:</span>
-                    <span className="text-white tabular-nums">{formatToman(methodTotals.digipay || 0)}</span>
-                  </div>
+                  <p className="font-bold text-gray-300">تفکیک فروش تاییدشده بر اساس روش پرداخت:</p>
+                  {([
+                    ["کارت‌به‌کارت", "card_to_card"],
+                    ["بیت‌پی", "bitpay"],
+                    ["زرین‌پال", "zarinpal"],
+                    ["اسنپ‌پی", "snapp_pay"],
+                    ["دیجی‌پی", "digipay"],
+                  ] as const).map(([label, method]) => (
+                    <div key={method} className="flex justify-between gap-2">
+                      <span>{label}:</span>
+                      <span className="text-white tabular-nums">{formatToman(methodTotals[method] || 0)}</span>
+                    </div>
+                  ))}
                 </div>
               </form>
 

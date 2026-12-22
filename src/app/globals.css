@@ -49,3 +49,37 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #9e9fb1;
 }
+
+@keyframes hero-card-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+
+@keyframes hero-orbit-turn {
+  from { transform: rotateX(68deg) rotateZ(-18deg); }
+  to { transform: rotateX(68deg) rotateZ(342deg); }
+}
+
+.hero-3d-card {
+  animation: hero-card-float 6s ease-in-out infinite;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.hero-3d-orbit {
+  transform: rotateX(68deg) rotateZ(-18deg);
+  animation: hero-orbit-turn 24s linear infinite;
+}
+
+.hero-3d-orbit-delayed {
+  animation-duration: 32s;
+  animation-direction: reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-3d-card,
+  .hero-3d-orbit,
+  .hero-3d-orbit-delayed {
+    animation: none;
+  }
+}

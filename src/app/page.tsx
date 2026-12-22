@@ -261,15 +261,26 @@ function HomePageInner() {
 
               <div className="sm:col-span-5 p-4 flex flex-col items-center justify-center">
                 {activeSlide.previewImage && (
-                  <img
-                    src={activeSlide.previewImage}
-                    alt={`${activeSlide.title} - فایل آماده DXF ${activeSlide.category} مناسب ${activeSlide.machines.join(" و ")}`}
-                    width={600}
-                    height={450}
-                    fetchPriority="high"
-                    onClick={() => setPreviewProduct(activeSlide)}
-                    className="h-48 sm:h-56 w-full object-contain rounded-xl bg-white/95 p-2 cursor-pointer shadow-lg"
-                  />
+                  <div className="hero-3d-stage group relative flex h-60 w-full items-center justify-center sm:h-64" style={{ perspective: "1100px" }}>
+                    <div className="hero-3d-orbit pointer-events-none absolute h-52 w-52 rounded-full border border-cyan-200/15 sm:h-60 sm:w-60" />
+                    <div className="hero-3d-orbit hero-3d-orbit-delayed pointer-events-none absolute h-44 w-64 rounded-[50%] border border-rose-200/15" />
+                    <div className="hero-3d-card relative z-10 w-[86%] cursor-pointer rounded-2xl border border-white/60 bg-white/95 p-2 shadow-2xl shadow-black/40 transition duration-500 group-hover:[transform:rotateY(0deg)_rotateX(0deg)_translateY(-6px)]" style={{ transform: "rotateY(-13deg) rotateX(5deg)" }} onClick={() => setPreviewProduct(activeSlide)}>
+                      <img
+                        src={activeSlide.previewImage}
+                        alt={`${activeSlide.title} - پیش‌نمایش فایل DXF ${activeSlide.category}`}
+                        width={600}
+                        height={450}
+                        fetchPriority="high"
+                        className="h-40 w-full rounded-xl bg-white object-contain p-2 sm:h-48"
+                      />
+                      <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-2 text-[10px] font-black text-[#111827]">
+                        <span className="truncate">{activeSlide.title}</span>
+                        <span className="shrink-0 rounded-md bg-[#111827] px-2 py-1 font-[family-name:var(--font-mono)] text-cyan-200">DXF</span>
+                      </div>
+                    </div>
+                    <span className="absolute right-1 top-5 z-20 rounded-xl border border-white/15 bg-[#111827]/90 px-3 py-2 text-[10px] font-black text-cyan-100 shadow-xl backdrop-blur sm:right-0">فایل برداری</span>
+                    <span className="absolute bottom-5 left-0 z-20 rounded-xl border border-white/15 bg-[#ef394e]/90 px-3 py-2 text-[10px] font-black text-white shadow-xl backdrop-blur sm:left-1">پیش‌نمایش واقعی</span>
+                  </div>
                 )}
                 <div className="mt-3 flex items-center gap-1.5">
                   {heroSlides.map((s, idx) => (
@@ -888,7 +899,7 @@ function HomePageInner() {
                   name: "فایل‌های طرح DXF در tarhdxf با چه نرم‌افزارها و دستگاه‌هایی سازگارند؟",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "تمام فایل‌های آماده DXF، DWG و CDR با دستگاه‌های برش لیزر فایبر، لیزر CO2، پلاسما و CNC روتر سازگار بوده و در نرم‌افزارهای AutoCAD، CorelDRAW، LightBurn، CypCut و ArtCAM بدون خطا باز می‌شوند.",
+                    text: "فرمت‌های هر طرح در صفحه محصول درج شده‌اند. سازگاری فایل به نسخه نرم‌افزار و تنظیمات دستگاه شما بستگی دارد؛ پیش از تولید، فایل را در محیط کارگاهی بررسی کنید.",
                   },
                 },
                 {
@@ -896,7 +907,7 @@ function HomePageInner() {
                   name: "آیا خطوط فایل‌های برش لیزر کاملاً بسته (Cut-Ready) هستند؟",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "بله، تمام نقشه‌های آماده برش در tarhdxf از نظر خطوط باز (Open Paths) و خطوط روی‌هم‌افتاده (Overlap) پاک‌سازی شده‌اند و می‌توانید قبل از خرید، فایل تست رایگان DXF را امتحان کنید.",
+                    text: "وضعیت آماده‌برش بودن هر محصول در صفحه همان محصول مشخص است. پیش از استفاده نهایی، مسیرها و مقیاس را در نرم‌افزار کارگاهی بررسی کنید.",
                   },
                 },
                 {
@@ -904,7 +915,7 @@ function HomePageInner() {
                   name: "نحوه خرید و دانلود آنی طرح‌های DXF به چه صورت است؟",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "پس از افزودن طرح به سبد خرید و ثبت اطلاعات واریز کارت‌به‌کارت، به محض تایید پرداخت در سیستم، لینک دانلود فایل اصلی در پنل کاربری شما فعال می‌شود.",
+                    text: "پس از پرداخت آنلاین موفق، سفارش تایید می‌شود و دانلود فایل خریداری‌شده در دسترس قرار می‌گیرد. سفارش کارت‌به‌کارت پس از بررسی و تایید فعال می‌شود.",
                   },
                 },
               ],
@@ -929,20 +940,20 @@ function HomePageInner() {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3 text-xs">
           <div className="rounded-xl border border-[#f0f0f1] bg-[#f9f9fa] p-4 space-y-1.5">
             <h3 className="font-extrabold text-[#0c0c0c]">
-              سازگار با تمام نرم‌افزارهای برش
+              فرمت‌های مشخص برای هر محصول
             </h3>
             <p className="leading-6 text-[#62666d]">
-              اجرای مستقیم فایل‌های DXF در AutoCAD، LightBurn، CorelDRAW، CypCut
-              و ArtCAM بدون نیاز به اصلاح دستی.
+              فرمت‌های هر محصول را پیش از خرید ببینید و سازگاری آن را با نرم‌افزار
+              و دستگاه کارگاه خود بررسی کنید.
             </p>
           </div>
           <div className="rounded-xl border border-[#f0f0f1] bg-[#f9f9fa] p-4 space-y-1.5">
             <h3 className="font-extrabold text-[#0c0c0c]">
-              خطوط بسته و تست کیفیت رایگان
+              وضعیت آماده‌برش روشن
             </h3>
             <p className="leading-6 text-[#62666d]">
-              پاک‌سازی خطوط اضافی و هم‌پوشانی (Cut-Ready) به همراه امکان دانلود
-              فایل تست رایگان پیش از خرید.
+              هر محصول برچسب وضعیت آماده‌برش دارد. پیش از برش واقعی، فایل را
+              با تنظیمات کارگاه بررسی کنید.
             </p>
           </div>
           <div className="rounded-xl border border-[#f0f0f1] bg-[#f9f9fa] p-4 space-y-1.5">

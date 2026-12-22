@@ -160,6 +160,26 @@ function addMissingSiteProducts(products: DxfProduct[]): DxfProduct[] {
   ];
 }
 
+function normalizeSiteConfig(input: Partial<SiteConfig>): SiteConfig {
+  const config = { ...DEFAULT_SITE_CONFIG, ...input };
+  if (config.promoText === "تخفیف ویژه کارگاه‌ها با کد TARH10 • تضمین ۱۰۰٪ خطوط بسته (Cut-Ready)") {
+    config.promoText = DEFAULT_SITE_CONFIG.promoText;
+  }
+  if (config.heroBadge === "تست‌شده در AutoCAD و LightBurn • تحویل آنی") {
+    config.heroBadge = DEFAULT_SITE_CONFIG.heroBadge;
+  }
+  if (config.heroDescription.includes("خطوط بسته (Cut-Ready) و پشتیبانی کارگاهی")) {
+    config.heroDescription = DEFAULT_SITE_CONFIG.heroDescription;
+  }
+  if (config.footerAbout.startsWith("فروشگاه تخصصی فایل‌های آماده برش لیزر، CNC و پلاسما. تمامی نقشه‌ها")) {
+    config.footerAbout = DEFAULT_SITE_CONFIG.footerAbout;
+  }
+  if (config.seoDescription?.includes("(خطوط بسته Cut-Ready)")) {
+    config.seoDescription = DEFAULT_SITE_CONFIG.seoDescription;
+  }
+  return config;
+}
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [products, setProducts] = useState<DxfProduct[]>(INITIAL_PRODUCTS);
@@ -224,7 +244,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (parsed.paymentSettings)
           setPaymentSettings({ ...DEFAULT_PAYMENT_SETTINGS, ...parsed.paymentSettings });
         if (parsed.siteConfig)
-          setSiteConfig({ ...DEFAULT_SITE_CONFIG, ...parsed.siteConfig });
+          setSiteConfig(normalizeSiteConfig(parsed.siteConfig));
         if (Array.isArray(parsed.customPages))
           setCustomPages(parsed.customPages);
         if (Array.isArray(parsed.blogPosts) && parsed.blogPosts.length > 0)
@@ -589,7 +609,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateSiteConfig = (patch: Partial<SiteConfig>) => {
-    const nextConfig = { ...siteConfig, ...patch };
+    const nextConfig = normalizeSiteConfig({ ...siteConfig, ...patch });
     setSiteConfig(nextConfig);
     runCloudSave((cfg) => upsertSettingToSupabase(cfg, "site_config", nextConfig));
   };
@@ -857,9 +877,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     if (snapshot.siteConfig) {
       setSiteConfig((prev) => ({
-        ...DEFAULT_SITE_CONFIG,
-        ...prev,
-        ...snapshot.siteConfig,
+        ...normalizeSiteConfig({ ...prev, ...snapshot.siteConfig }),
       }));
     }
     if (snapshot.customPages) {

@@ -16,14 +16,14 @@ import {
 export const metadata: Metadata = {
   title: "درباره ما | مرجع تخصصی فایل آماده DXF",
   description:
-    "آشنایی با تیم مهندسی tarhdxf، ماموریت ما برای کارگاه‌های برش لیزر، CNC و پلاسما در ایران، استانداردهای کیفیت Cut-Ready و تضمین خطوط کاملاً بسته.",
+    "با فروشگاه tarhdxf و فایل‌های DXF، طرح‌های CNC، برش لیزر و اطلاعات فرمت و آماده‌برش بودن هر محصول آشنا شوید.",
   alternates: {
     canonical: "https://tarhdxf.ir/about/",
   },
   openGraph: {
     title: "درباره tarhdxf | مرجع تخصصی فایل آماده DXF",
     description:
-      "فایل‌های آماده برش لیزر، پلاسما و CNC با خطوط بسته، بدون خطای تودرتو و تست‌شده در نرم‌افزارهای کارگاهی.",
+      "مجموعه‌ای از طرح‌های DXF و فایل‌های CNC برای کارگاه‌ها؛ فرمت‌ها و وضعیت هر فایل در صفحه محصول نمایش داده می‌شود.",
     url: "https://tarhdxf.ir/about/",
     type: "website",
   },
@@ -32,31 +32,31 @@ export const metadata: Metadata = {
 const STANDARDS = [
   {
     icon: FileCheck2,
-    title: "خطوط کاملاً بسته (Closed Polylines)",
-    desc: "تمام مسیرهای برش قبل از انتشار بررسی می‌شوند تا هیچ شکاف باز، خط اضافی یا نقطه رهاشده‌ای باعث توقف دستگاه نشود.",
+    title: "اطلاعات روشن برای هر محصول",
+    desc: "فرمت‌ها و وضعیت آماده‌برش بودن در صفحه هر محصول درج می‌شود تا پیش از خرید مشخصات همان فایل را بررسی کنید.",
   },
   {
     icon: Layers,
-    title: "حذف خطوط هم‌پوشان و دوبل",
-    desc: "خطوط تکراری که موجب دوباره‌بری، سوختگی لبه ورق و هدررفت زمان و گاز می‌شوند به‌طور کامل پاکسازی (Overkill) شده‌اند.",
+    title: "بررسی پیش از استفاده",
+    desc: "سازگاری فایل به نرم‌افزار و تنظیمات دستگاه شما بستگی دارد؛ فایل را پیش از تولید نهایی در محیط کارگاهی بررسی کنید.",
   },
   {
     icon: Cpu,
-    title: "سازگار با تمام دستگاه‌های کارگاهی",
-    desc: "خروجی استاندارد AC1015 برای لیزر فایبر، لیزر CO2، پلاسما و CNC روتر در AutoCAD، LightBurn، RDWorks و CorelDRAW.",
+    title: "فرمت‌های درج‌شده",
+    desc: "فرمت‌های قابل دریافت برای هر طرح در صفحه محصول آمده‌اند و ممکن است بین محصولات متفاوت باشند.",
   },
   {
     icon: Wrench,
-    title: "پشتیبانی فنی و اصلاح رایگان",
-    desc: "اگر روی دستگاه یا ورق شما خطای هندسی مشاهده شود، تیم مهندسی فایل را بدون هزینه اضافه اصلاح و ارسال می‌کند.",
+    title: "راهنمایی پشتیبانی",
+    desc: "در صورت بروز مشکل، اطلاعات سفارش و شرح خطا را برای پشتیبانی ارسال کنید تا موضوع بررسی شود.",
   },
 ];
 
 const STATS = [
-  { value: "Cut-Ready", label: "استاندارد کنترل کیفیت مسیرها" },
-  { value: "۴ فرمت", label: "DXF / DWG / CDR / SVG" },
-  { value: "آنی", label: "فعال‌سازی دانلود پس از تایید" },
-  { value: "۱۰۰٪", label: "تضمین اصلاح رایگان خطای خط" },
+  { value: "DXF", label: "فرمت رایج طراحی و برش" },
+  { value: "مشخص", label: "فرمت‌های نمایش‌داده‌شده هر محصول" },
+  { value: "آنلاین", label: "خرید و پیگیری سفارش" },
+  { value: "پشتیبانی", label: "برای راهنمایی درباره سفارش" },
 ];
 
 export default function AboutPage() {
@@ -74,8 +74,8 @@ export default function AboutPage() {
         <p className="mt-3 max-w-3xl text-xs sm:text-sm text-gray-300 leading-8">
           هدف ما در <span className="font-bold text-white">tarhdxf</span> حذف وقت‌تلف‌کردن‌های
           کارگاهی روی فایل‌های بی‌کیفیت، خطوط باز و نقشه‌های غیرقابل برش است. هر طرح پیش از
-          قرار گرفتن در فروشگاه از نظر پیوستگی مسیر، مقیاس میلی‌متری، فاصله پل‌ها و سازگاری با
-          نرم‌افزارهای رایج برش بررسی می‌شود تا مستقیم روی ورق اجرا شود.
+          مشخصات فایل و وضعیت آماده‌برش بودن هر محصول را در صفحه همان محصول می‌بینید. پیش از
+          تولید نهایی، فایل را با نرم‌افزار و تنظیمات دستگاه خود بررسی کنید.
         </p>
 
         <div className="mt-6 flex flex-wrap gap-3">
@@ -126,7 +126,7 @@ export default function AboutPage() {
           <p className="text-xs sm:text-sm leading-8 text-[#424750]">
             در tarhdxf تلاش کرده‌ایم یک مرجع مرتب، شفاف و قابل اتکا بسازیم که در آن پیش از
             خرید، تصویر واقعی طرح، ابعاد پیشنهادی، ضخامت مناسب ورق و دستگاه‌های سازگار را
-            ببینید و بلافاصله پس از تایید پرداخت، فایل استاندارد آماده برش را از پنل کاربری
+            ببینید و پس از تایید پرداخت آنلاین، فایل خریداری‌شده را از پنل کاربری
             دانلود کنید.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
@@ -151,29 +151,29 @@ export default function AboutPage() {
           <div className="space-y-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 border border-emerald-200">
               <Zap className="h-3.5 w-3.5" />
-              تضمین کیفیت کارگاهی
+              راهنمای مشخصات فایل
             </span>
             <h3 className="text-base font-black text-[#0c0c0c]">
               استاندارد فنی فایل‌های tarhdxf
             </h3>
             <ul className="space-y-2.5 text-xs text-[#424750]">
               <li className="flex justify-between border-b border-[#f0f0f1] pb-2">
-                <span className="text-[#62666d]">نسخه استاندارد DXF</span>
+                <span className="text-[#62666d]">فرمت فایل</span>
                 <span className="font-[family-name:var(--font-mono)] font-bold text-[#0c0c0c]">
-                  AC1015 (AutoCAD 2000)
+                  در صفحه هر محصول
                 </span>
               </li>
               <li className="flex justify-between border-b border-[#f0f0f1] pb-2">
-                <span className="text-[#62666d]">واحد اندازه‌گیری</span>
-                <span className="font-bold text-[#0c0c0c]">میلی‌متر (1:1)</span>
+                <span className="text-[#62666d]">ابعاد و واحد</span>
+                <span className="font-bold text-[#0c0c0c]">طبق مشخصات محصول</span>
               </li>
               <li className="flex justify-between border-b border-[#f0f0f1] pb-2">
-                <span className="text-[#62666d]">نوع خطوط برش</span>
-                <span className="font-bold text-[#0c0c0c]">بسته و بدون دوبل</span>
+                <span className="text-[#62666d]">وضعیت آماده‌برش</span>
+                <span className="font-bold text-[#0c0c0c]">در صفحه محصول</span>
               </li>
               <li className="flex justify-between pb-1">
-                <span className="text-[#62666d]">نرم‌افزارهای تست‌شده</span>
-                <span className="font-bold text-[#0c0c0c]">LightBurn / RDWorks / CAD</span>
+                <span className="text-[#62666d]">سازگاری نرم‌افزار</span>
+                <span className="font-bold text-[#0c0c0c]">پیش از برش بررسی شود</span>
               </li>
             </ul>
           </div>

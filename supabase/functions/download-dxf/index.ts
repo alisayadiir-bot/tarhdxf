@@ -85,9 +85,10 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ ok: false, error: "Order is not paid yet" }, 403);
     }
 
-    // 2. Verify caller phone matches order phone (basic ownership check)
+    // 2. Require the phone saved with the order and verify the caller supplied it.
+    // Empty phone values must never skip the ownership check.
     const orderPhone = normalizePhone(String(order.customer_phone || ""));
-    if (orderPhone && requestedPhone && orderPhone !== requestedPhone) {
+    if (!orderPhone || !requestedPhone || orderPhone !== requestedPhone) {
       return jsonResponse({ ok: false, error: "Order phone mismatch" }, 403);
     }
 
