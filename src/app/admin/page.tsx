@@ -121,6 +121,8 @@ export default function AdminPanelPage() {
   } = useStore();
 
   const [adminPass, setAdminPass] = useState("");
+  const [adminEmail, setAdminEmail] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
   const [authErr, setAuthErr] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
@@ -265,14 +267,16 @@ export default function AdminPanelPage() {
     return (
       <div className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center px-4 py-12">
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (!loginAdmin(adminPass)) {
-              setAuthErr("رمز عبور مدیریت اشتباه است.");
-            } else {
-              setAuthErr("");
-              setAdminPass("");
-            }
+            if (authBusy) return;
+            setAuthBusy(true);
+            setAuthErr("");
+            try {
+              const result = await loginAdmin(adminEmail, adminPass);
+              if (!result.ok) setAuthErr(result.error || "ورود ناموفق بود.");
+              else setAdminPass("");
+            } finally { setAuthBusy(false); }
           }}
           className="w-full rounded-3xl border border-white/15 bg-[#0b0e15] p-7 shadow-2xl space-y-5"
         >
@@ -287,8 +291,16 @@ export default function AdminPanelPage() {
           </div>
 
           <div>
-            <label className="block text-xs text-gray-400 mb-1.5">رمز عبور مدیر</label>
+            <label htmlFor="admin-email" className="block text-xs text-gray-400 mb-1.5">ایمیل مدیر</label>
+            <input id="admin-email" type="email" autoComplete="username" required dir="ltr"
+              value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white" />
+          </div>
+          <div>
+            <label htmlFor="admin-password" className="block text-xs text-gray-400 mb-1.5">رمز عبور مدیر</label>
             <input
+              id="admin-password"
+              autoComplete="current-password"
               type="password"
               required
               value={adminPass}
@@ -302,9 +314,10 @@ export default function AdminPanelPage() {
 
           <button
             type="submit"
+            disabled={authBusy}
             className="w-full rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-3 text-sm font-bold text-black hover:brightness-110 transition cursor-pointer"
           >
-            ورود به پیشخوان مدیریت
+            {authBusy ? "در حال بررسی حساب…" : "ورود به پیشخوان مدیریت"}
           </button>
         </form>
       </div>

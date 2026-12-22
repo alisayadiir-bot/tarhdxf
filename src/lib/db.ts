@@ -1,3 +1,4 @@
+import { getAdminAccessToken } from "./adminAuth";
 import {
   AccountingEntry,
   AdBanner,
@@ -44,7 +45,10 @@ async function supabaseFetch<T>(
       Prefer: "resolution=merge-duplicates,return=representation",
       ...(options.headers as Record<string, string> | undefined),
     };
-    if (cfg.anonKey.startsWith("eyJ")) {
+    const adminToken = await getAdminAccessToken(cfg);
+    if (adminToken) {
+      headers.Authorization = `Bearer ${adminToken}`;
+    } else if (cfg.anonKey.startsWith("eyJ")) {
       headers.Authorization = `Bearer ${cfg.anonKey}`;
     }
     const res = await fetch(`${cfg.url}/rest/v1/${path}`, {
@@ -449,7 +453,10 @@ export async function uploadFileToSupabaseStorage(
       apikey: cfg.anonKey,
       "Content-Type": file.type || "application/octet-stream",
     };
-    if (cfg.anonKey.startsWith("eyJ")) {
+    const adminToken = await getAdminAccessToken(cfg);
+    if (adminToken) {
+      headers.Authorization = `Bearer ${adminToken}`;
+    } else if (cfg.anonKey.startsWith("eyJ")) {
       headers.Authorization = `Bearer ${cfg.anonKey}`;
     }
 

@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { getAdminClient, checkAdminAccess } from "@/lib/adminAuth";
 import {
   AccountingEntry,
   AdBanner,
@@ -95,7 +96,7 @@ interface StoreContextValue {
   registerUser: (name: string, phone: string, password: string) => { ok: boolean; error?: string };
   loginUser: (phone: string, password: string) => { ok: boolean; error?: string };
   logoutUser: () => void;
-  loginAdmin: (password: string) => boolean;
+  loginAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   logoutAdmin: () => void;
   addToCart: (product: DxfProduct, license?: "personal" | "commercial") => void;
   removeFromCart: (productId: string) => void;
@@ -254,8 +255,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           setBlogPosts(parsed.blogPosts);
         if (Array.isArray(parsed.users)) setUsers(parsed.users);
         if (parsed.currentUser) setCurrentUser(parsed.currentUser);
-        if (typeof parsed.isAdminAuthenticated === "boolean")
-          setIsAdminAuthenticated(parsed.isAdminAuthenticated);
         if (Array.isArray(parsed.ads)) setAds(parsed.ads);
         if (Array.isArray(parsed.accountingEntries))
           setAccountingEntries(parsed.accountingEntries);
@@ -293,7 +292,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           blogPosts,
           users,
           currentUser,
-          isAdminAuthenticated,
           ads,
           accountingEntries,
           smsLogs,
@@ -357,15 +355,50 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const logoutUser = () => setCurrentUser(null);
 
-  const loginAdmin = (password: string) => {
-    if (password === "tarh1405") {
+  const loginAdmin = async (email: string, password: string) => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg) return { ok: false, error: "اتصال Supabase تنظیم نشده است." };
+    try {
+      const client = getAdminClient(cfg);
+      const { error } = await client.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) return { ok: false, error: "ورود ناموفق بود. ایمیل، رمز و تأیید ایمیل حساب را بررسی کنید." };
+      if (!await checkAdminAccess(cfg)) {
+        await client.auth.signOut({ scope: "local" });
+        setIsAdminAuthenticated(false);
+        return { ok: false, error: "حساب دسترسی مدیر ندارد یا بررسی دسترسی سرور ناموفق بود." };
+      }
       setIsAdminAuthenticated(true);
-      return true;
-    }
-    return false;
+      return { ok: true };
+    } catch { return { ok: false, error: "ارتباط با سرویس ورود برقرار نشد؛ دوباره تلاش کنید." }; }
   };
 
-  const logoutAdmin = () => setIsAdminAuthenticated(false);
+  const logoutAdmin = () => {
+    setIsAdminAuthenticated(false);
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (cfg) void getAdminClient(cfg).auth.signOut({ scope: "local" });
+  };
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const cfg = getSupabaseConfig(paymentSettings);
+    setIsAdminAuthenticated(false);
+    if (!cfg) return;
+    let active = true;
+    let revision = 0;
+    const refresh = async () => {
+      const current = ++revision;
+      const allowed = await checkAdminAccess(cfg);
+      if (active && current === revision) setIsAdminAuthenticated(allowed);
+    };
+    const { data: { subscription } } = getAdminClient(cfg).auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      if (!session) { ++revision; setIsAdminAuthenticated(false); }
+      else setTimeout(() => { if (active) void refresh(); }, 0);
+    });
+    void refresh();
+    const interval = setInterval(() => void refresh(), 60000);
+    return () => { active = false; subscription.unsubscribe(); clearInterval(interval); };
+  }, [hydrated, paymentSettings.supabaseUrl, paymentSettings.supabaseAnonKey]);
 
   const addToCart = (
     product: DxfProduct,
