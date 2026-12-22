@@ -37,8 +37,7 @@ async function resolveBitpayApiKey(supabase: ReturnType<typeof createClient>) {
   const { data } = await supabase
     .from("settings")
     .select("data")
-    .in("id", ["payment", "payment_settings"])
-    .limit(1)
+    .eq("id", "global")
     .maybeSingle();
 
   const row = (data?.data || {}) as Record<string, unknown>;
@@ -142,10 +141,17 @@ Deno.serve(async (req: Request) => {
         paymentGateway: "bitpay",
         bitpayIdGet: idGet,
       };
-      await supabase
+      const { error: requestSaveError } = await supabase
         .from("orders")
         .update({ data: updatedData, updated_at: new Date().toISOString() })
         .eq("id", order.id);
+      if (requestSaveError) {
+        console.error("BitPay id_get could not be saved", {
+          orderId: order.id,
+          message: requestSaveError.message,
+        });
+        return jsonResponse({ ok: false, error: "درخواست پرداخت ساخته شد اما اطلاعات آن روی سفارش ذخیره نشد. دوباره تلاش کنید." }, 500);
+      }
 
       return jsonResponse({
         ok: true,
@@ -163,6 +169,9 @@ Deno.serve(async (req: Request) => {
           { ok: false, error: "transId and idGet are required" },
           400
         );
+      }
+      if (!orderData.bitpayIdGet || idGet !== String(orderData.bitpayIdGet)) {
+        return jsonResponse({ ok: false, paid: false, error: "شناسه پرداخت با این سفارش مطابقت ندارد." }, 403);
       }
 
       if (order.status === "paid") {
@@ -213,7 +222,7 @@ Deno.serve(async (req: Request) => {
         adminNote: `تایید خودکار با درگاه بیت‌پی (شماره تراکنش: ${transId})`,
       };
 
-      await supabase
+      const { data: updatedOrder, error: updateError } = await supabase
         .from("orders")
         .update({
           status: "paid",
@@ -221,7 +230,24 @@ Deno.serve(async (req: Request) => {
           data: updatedData,
           updated_at: new Date().toISOString(),
         })
-        .eq("id", order.id);
+        .eq("id", order.id)
+        .select("id")
+        .maybeSingle();
+
+      if (updateError || !updatedOrder) {
+        console.error("BitPay payment verified but order update failed", {
+          orderId: order.id,
+          message: updateError?.message || "Order row was not updated",
+        });
+        return jsonResponse(
+          {
+            ok: false,
+            paid: false,
+            error: "پرداخت تایید شد، اما ثبت وضعیت سفارش انجام نشد. دوباره از پنل مشتری تلاش کنید.",
+          },
+          500
+        );
+      }
 
       return jsonResponse({
         ok: true,

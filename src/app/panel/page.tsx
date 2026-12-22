@@ -4,9 +4,8 @@ import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { formatToman, useStore } from "@/lib/store";
-import { getSupabaseConfig, verifyBitpayPayment, verifyZarinpalPayment } from "@/lib/db";
+import { getSignedDxfDownloadUrl, getSupabaseConfig, verifyBitpayPayment, verifyZarinpalPayment } from "@/lib/db";
 import { normalizeDigits } from "@/lib/smsParser";
-import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import { CustomOrderStatus, MachineType, OrderStatus } from "@/types";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import {
@@ -84,6 +83,7 @@ function CustomerPanelInner() {
     products,
     orders,
     paymentSettings,
+    applyVerifiedPayment,
     customRequests,
     submitCustomRequest,
     currentUser,
@@ -107,6 +107,8 @@ function CustomerPanelInner() {
     orderId?: string;
   } | null>(null);
   const [verifiedAuthority, setVerifiedAuthority] = useState<string | null>(null);
+  const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<{ orderId: string; message: string } | null>(null);
 
   // Auth form state
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
@@ -151,7 +153,6 @@ function CustomerPanelInner() {
       const idGet = searchParams.get("id_get") || "";
       const key = `bitpay:${orderId}:${transId}:${idGet}`;
       if (verifiedAuthority === key) return;
-      setVerifiedAuthority(key);
 
       if (!cfg || !orderId || !transId || !idGet) {
         setGatewayBanner({
@@ -162,6 +163,8 @@ function CustomerPanelInner() {
         return;
       }
 
+      setVerifiedAuthority(key);
+
       setGatewayBanner({
         type: "verifying",
         orderId,
@@ -170,6 +173,7 @@ function CustomerPanelInner() {
 
       void verifyBitpayPayment(cfg, { orderId, transId, idGet }).then(async (res) => {
         if (res.ok && res.paid) {
+          applyVerifiedPayment(orderId, res.refId);
           await refreshOrdersFromSupabase();
           setGatewayBanner({
             type: "success",
@@ -192,9 +196,9 @@ function CustomerPanelInner() {
     const status = searchParams.get("Status") || "";
     const key = `zarinpal:${orderId}:${authority}:${status}`;
     if (verifiedAuthority === key) return;
-    setVerifiedAuthority(key);
 
     if (status !== "OK") {
+      setVerifiedAuthority(key);
       setGatewayBanner({
         type: "error",
         orderId,
@@ -212,6 +216,8 @@ function CustomerPanelInner() {
       return;
     }
 
+    setVerifiedAuthority(key);
+
     setGatewayBanner({
       type: "verifying",
       orderId,
@@ -220,6 +226,7 @@ function CustomerPanelInner() {
 
     void verifyZarinpalPayment(cfg, { orderId, authority }).then(async (res) => {
       if (res.ok && res.paid) {
+        applyVerifiedPayment(orderId, res.refId);
         await refreshOrdersFromSupabase();
         setGatewayBanner({
           type: "success",
@@ -235,7 +242,7 @@ function CustomerPanelInner() {
         });
       }
     });
-  }, [searchParams, paymentSettings, verifiedAuthority, refreshOrdersFromSupabase]);
+  }, [searchParams, paymentSettings, verifiedAuthority, refreshOrdersFromSupabase, applyVerifiedPayment]);
 
   useEffect(() => {
     if (currentUser) {
@@ -265,6 +272,51 @@ function CustomerPanelInner() {
         normalizePhone(r.customerPhone) === userPhoneNorm
     );
   }, [customRequests, currentUser]);
+
+  const downloadPurchasedFile = async (orderId: string, productId: string) => {
+    const key = `${orderId}:${productId}`;
+    const product = products.find((p) => p.id === productId);
+    if (!product) {
+      setDownloadError({ orderId, message: "اطلاعات این طرح پیدا نشد. صفحه را تازه‌سازی کنید." });
+      return;
+    }
+
+    setDownloadError(null);
+    if (product.privateFilePath) {
+      const cfg = getSupabaseConfig(paymentSettings);
+      const order = orders.find((item) => item.id === orderId);
+      if (!cfg || !order) {
+        setDownloadError({ orderId, message: "برای دریافت امن فایل، اتصال سفارش به سرور کامل نیست." });
+        return;
+      }
+      setDownloadingKey(key);
+      try {
+        const result = await getSignedDxfDownloadUrl(cfg, {
+          orderId,
+          productId,
+          customerPhone: order.customerPhone,
+        });
+        if (!result.ok || !result.signedUrl) {
+          setDownloadError({ orderId, message: result.error || "لینک امن دانلود ساخته نشد." });
+          return;
+        }
+        window.location.assign(result.signedUrl);
+      } finally {
+        setDownloadingKey(null);
+      }
+      return;
+    }
+
+    if (product.dxfFileUrl) {
+      window.open(product.dxfFileUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
+
+    setDownloadError({
+      orderId,
+      message: `فایل اصلی طرح «${product.title}» هنوز در پنل مدیریت بارگذاری نشده است. سفارش پرداخت‌شده است؛ لطفاً فایل محصول را در پنل مدیریت اضافه کنید.`,
+    });
+  };
 
   const wishlistProducts = useMemo(
     () => products.filter((p) => wishlistIds.includes(p.id)),
@@ -608,11 +660,18 @@ function CustomerPanelInner() {
                           تاریخ: {order.createdAt}
                         </span>
                         <span className="text-[#62666d]">
-                          کد پیگیری کارت‌به‌کارت:{" "}
+                          روش پرداخت: {order.paymentMethod === "bitpay"
+                            ? "بیت‌پی"
+                            : order.paymentMethod === "zarinpal"
+                              ? "زرین‌پال"
+                              : order.paymentMethod === "card_to_card"
+                                ? "کارت‌به‌کارت"
+                                : order.paymentMethod}{" "}
+                          {order.trackingCode && <>• کد پیگیری: {" "}
                           <strong className="text-[#0c0c0c] font-[family-name:var(--font-mono)]">
                             {order.trackingCode}
                           </strong>{" "}
-                          (کارت *{order.cardLast4})
+                          {order.paymentMethod === "card_to_card" && order.cardLast4 && `(کارت *${order.cardLast4})`}</>}
                         </span>
                       </div>
 
@@ -632,7 +691,9 @@ function CustomerPanelInner() {
                       <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
                         <Lock className="h-4 w-4 shrink-0 text-amber-600" />
                         <span>
-                          فیش واریزی شما ثبت شده است. به محض تایید پرداخت توسط مدیر در پنل مدیریت، دکمه‌های دانلود زیر فعال می‌شوند.
+                          {order.paymentMethod === "card_to_card"
+                            ? "فیش واریزی شما ثبت شده است. پس از تایید مدیر، دانلود فایل‌ها فعال می‌شود."
+                            : "وضعیت پرداخت هنوز از درگاه تایید نشده است. دکمه بروزرسانی را بزنید؛ اگر همچنان منتظر ماند با پشتیبانی تماس بگیرید."}
                         </span>
                       </div>
                     )}
@@ -673,37 +734,15 @@ function CustomerPanelInner() {
                           </div>
 
                           {order.status === "paid" ? (
-                            (() => {
-                              const realUrl = products.find(
-                                (p) => p.id === item.productId
-                              )?.dxfFileUrl;
-                              return realUrl ? (
-                                <a
-                                  href={realUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  download
-                                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shrink-0"
-                                >
-                                  <Download className="h-3.5 w-3.5" />
-                                  دانلود فایل اصلی
-                                </a>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    downloadSampleDxf(
-                                      `${item.productId}.dxf`,
-                                      item.pattern
-                                    )
-                                  }
-                                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer shrink-0"
-                                >
-                                  <Download className="h-3.5 w-3.5" />
-                                  دانلود DXF
-                                </button>
-                              );
-                            })()
+                            <button
+                              type="button"
+                              disabled={downloadingKey === `${order.id}:${item.productId}`}
+                              onClick={() => void downloadPurchasedFile(order.id, item.productId)}
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer disabled:opacity-60 shrink-0"
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              {downloadingKey === `${order.id}:${item.productId}` ? "آماده‌سازی دانلود..." : "دانلود فایل خریداری‌شده"}
+                            </button>
                           ) : (
                             <span className="inline-flex items-center gap-1 rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-2 text-xs font-semibold text-[#62666d] shrink-0">
                               <Lock className="h-3.5 w-3.5" />
@@ -713,6 +752,11 @@ function CustomerPanelInner() {
                         </div>
                       ))}
                     </div>
+                    {downloadError?.orderId === order.id && order.status === "paid" && (
+                      <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold leading-6 text-rose-700">
+                        {downloadError.message}
+                      </p>
+                    )}
                   </div>
                 );
               })

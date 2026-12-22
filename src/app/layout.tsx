@@ -24,11 +24,11 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://tarhdxf.ir/"),
   title: {
-    default: "tarhdxf | مرجع خرید فایل آماده DXF برش لیزر، پلاسما و CNC",
+    default: "خرید فایل آماده DXF، طرح CNC چوب و طراحی اختصاصی | tarhdxf",
     template: "%s | tarhdxf",
   },
   description:
-    "خرید و دانلود آنی طرح DXF و فایل آماده برش لیزر، CNC و پلاسما (خطوط بسته Cut-Ready) با پیش‌نمایش واقعی JPEG. کاتالوگ درب، نرده، پارتیشن، آتشکده، ماندالا و تابلو دکوراتیو.",
+    "فایل آماده DXF و DWG برای برش لیزر و پلاسما، طرح CNC چوب و MDF برای روتر، و طراحی اختصاصی کارگاهی. پیش‌نمایش محصولات، انتخاب لایسنس و پیگیری سفارش در پنل مشتری.",
   keywords: [
     "طرح DXF",
     "دانلود طرح DXF",
@@ -36,6 +36,12 @@ export const metadata: Metadata = {
     "طرح آماده برش لیزر",
     "فایل برش لیزر",
     "طرح CNC فلز",
+    "طرح CNC چوب",
+    "فایل DXF CNC چوب",
+    "طرح آماده CNC روتر",
+    "فایل MDF برش لیزر",
+    "طراحی اختصاصی DXF",
+    "طراحی فایل CNC چوب",
     "فایل پلاسما",
     "طرح درب لیزری",
     "طرح نرده پیچ",
@@ -57,9 +63,9 @@ export const metadata: Metadata = {
     type: "website",
     locale: "fa_IR",
     siteName: "tarhdxf",
-    title: "tarhdxf | فروشگاه تخصصی فایل‌های آماده DXF برش لیزر و CNC",
+    title: "فایل آماده DXF، طرح CNC چوب و طراحی اختصاصی | tarhdxf",
     description:
-      "مشاهده پیش‌نمایش واقعی طرح‌های برش لیزر، پلاسما و CNC و دانلود آنی فایل DXF با خطوط کاملاً بسته.",
+      "طرح‌های آماده DXF برای لیزر و CNC چوب، پیش‌نمایش محصولات و امکان ثبت درخواست طراحی اختصاصی برای کارگاه.",
     images: [
       {
         url: "/previews/new-001.jpg",
@@ -91,6 +97,7 @@ export default function RootLayout({
         name: "tarhdxf",
         url: "https://tarhdxf.ir/",
         logo: "https://tarhdxf.ir/logo.svg",
+        description: "فروشگاه فایل‌های آماده DXF و طرح‌های CNC چوب، همراه با امکان ثبت درخواست طراحی اختصاصی.",
       },
       {
         "@type": "WebSite",

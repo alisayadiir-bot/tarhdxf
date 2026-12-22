@@ -25,7 +25,7 @@ export default function CategoryLandingClient({
   category,
   initialProducts,
 }: Props) {
-  const { products, addToCart } = useStore();
+  const { products, productReviews, addToCart } = useStore();
   const [previewProduct, setPreviewProduct] = useState<DxfProduct | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<"popular" | "price-asc" | "price-desc">(
@@ -39,9 +39,21 @@ export default function CategoryLandingClient({
       .sort((a, b) => {
         if (sortBy === "price-asc") return a.price - b.price;
         if (sortBy === "price-desc") return b.price - a.price;
-        return b.downloads - a.downloads;
+        const ratingFor = (productId: string) => {
+          const reviews = productReviews.filter((review) => review.productId === productId && review.kind === "review");
+          return reviews.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : 0;
+        };
+        return ratingFor(b.id) - ratingFor(a.id);
       });
-  }, [products, initialProducts, category.name, sortBy]);
+  }, [products, productReviews, initialProducts, category.name, sortBy]);
+  const availableFormats = useMemo(
+    () => Array.from(new Set(categoryProducts.flatMap((product) => product.formats))).sort(),
+    [categoryProducts]
+  );
+  const availableMachines = useMemo(
+    () => Array.from(new Set(categoryProducts.flatMap((product) => product.machines))),
+    [categoryProducts]
+  );
 
   const handleQuickBuy = (product: DxfProduct) => {
     addToCart(product, "personal");
@@ -74,27 +86,27 @@ export default function CategoryLandingClient({
         <p className="max-w-3xl text-xs sm:text-sm text-gray-300 leading-7">
           {category.intro}
         </p>
-        <div className="flex flex-wrap gap-2 pt-1">
-          {category.keywords.map((kw) => (
-            <span
-              key={kw}
-              className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] text-gray-200"
-            >
-              #{kw}
-            </span>
-          ))}
+        <div className="grid gap-2 border-t border-white/10 pt-4 sm:grid-cols-2">
+          <p className="text-[11px] leading-6 text-gray-200">
+            <strong className="text-white">فرمت‌های موجود: </strong>
+            {availableFormats.length ? availableFormats.join("، ") : "در حال آماده‌سازی"}
+          </p>
+          <p className="text-[11px] leading-6 text-gray-200">
+            <strong className="text-white">دستگاه‌های قابل استفاده: </strong>
+            {availableMachines.length ? availableMachines.join("، ") : "جزئیات در صفحه محصول"}
+          </p>
         </div>
       </header>
 
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e0e0e2] bg-white px-4 py-3 shadow-sm">
         <span className="text-xs font-bold text-[#0c0c0c] tabular-nums">
-          {categoryProducts.length.toLocaleString("fa-IR")} طرح آماده برش در این دسته
+          {categoryProducts.length.toLocaleString("fa-IR")} محصول در این دسته
         </span>
         <div className="flex items-center gap-2 text-xs">
           <span className="text-[#62666d]">مرتب‌سازی:</span>
           {[
-            { id: "popular", label: "پرفروش‌ترین" },
+            { id: "popular", label: "بالاترین امتیاز" },
             { id: "price-asc", label: "ارزان‌ترین" },
             { id: "price-desc", label: "گران‌ترین" },
           ].map((s) => (
@@ -159,14 +171,16 @@ export default function CategoryLandingClient({
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      آماده برش (DXF)
+                    <span className={`inline-flex items-center gap-1 font-semibold ${product.cutReady ? "text-emerald-700" : "text-[#62666d]"}`}>
+                      {product.cutReady ? <CheckCircle2 className="h-3.5 w-3.5" /> : <span className="h-3.5 w-3.5 rounded-full border border-[#aeb2b9]" />}
+                      {product.cutReady ? "آماده برش (DXF)" : "فایل برداری"}
                     </span>
-                    <span className="inline-flex items-center gap-1 font-bold text-[#424750]">
-                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                      {product.rating.toLocaleString("fa-IR")}
-                    </span>
+                    {productReviews.some((review) => review.productId === product.id && review.kind === "review") ? (
+                      <span className="inline-flex items-center gap-1 font-bold text-[#424750]">
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                        {(productReviews.filter((review) => review.productId === product.id && review.kind === "review").reduce((sum, review, _, rows) => sum + review.rating / rows.length, 0)).toLocaleString("fa-IR", { maximumFractionDigits: 1 })}
+                      </span>
+                    ) : <span className="text-[#81858b]">بدون امتیاز</span>}
                   </div>
 
                   <h2 className="text-sm font-extrabold text-[#0c0c0c] group-hover:text-[#ef394e] transition line-clamp-2 leading-6">

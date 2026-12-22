@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React from "react";
 import Link from "next/link";
@@ -62,7 +62,7 @@ export default function Footer() {
             <div className="flex items-center gap-2.5">
               <img
                 src="/logo.svg"
-                alt="لوگوی tarhdxf"
+                alt="نشان برند طرح DXF"
                 className="h-9 w-9 rounded-xl shadow-sm"
               />
               <span
@@ -114,6 +114,11 @@ export default function Footer() {
                   className="hover:text-[#ef394e] transition"
                 >
                   سفارش طراحی اختصاصی
+                </Link>
+              </li>
+              <li>
+                <Link href="/custom-design/" className="hover:text-[#ef394e] transition">
+                  طراحی اختصاصی DXF و CNC چوب
                 </Link>
               </li>
             </ul>

@@ -43,8 +43,7 @@ async function resolveZarinpalConfig(supabase: ReturnType<typeof createClient>) 
   const { data } = await supabase
     .from("settings")
     .select("data")
-    .in("id", ["payment", "payment_settings"])
-    .limit(1)
+    .eq("id", "global")
     .maybeSingle();
 
   const row = (data?.data || {}) as Record<string, unknown>;
@@ -85,10 +84,10 @@ Deno.serve(async (req: Request) => {
 
     const apiBase = sandbox
       ? "https://sandbox.zarinpal.com/pg/v4/payment"
-      : "https://payment.zarinpal.com/pg/v4/payment";
+      : "https://api.zarinpal.com/pg/v4/payment";
     const startPayBase = sandbox
       ? "https://sandbox.zarinpal.com/pg/StartPay"
-      : "https://payment.zarinpal.com/pg/StartPay";
+      : "https://www.zarinpal.com/pg/StartPay";
 
     const { data: order, error: orderErr } = await supabase
       .from("orders")
@@ -134,11 +133,17 @@ Deno.serve(async (req: Request) => {
         }),
       });
 
-      const result = await zarinResp.json();
+      const result = await zarinResp.json().catch(() => ({}));
       const code = Number(result?.data?.code);
       const authority = String(result?.data?.authority || "");
 
       if (code !== 100 || !authority) {
+        console.error("ZarinPal request rejected", {
+          httpStatus: zarinResp.status,
+          code,
+          errors: result?.errors || null,
+          data: result?.data || null,
+        });
         return jsonResponse(
           {
             ok: false,
@@ -154,10 +159,17 @@ Deno.serve(async (req: Request) => {
         paymentGateway: "zarinpal",
         zarinpalAuthority: authority,
       };
-      await supabase
+      const { error: requestSaveError } = await supabase
         .from("orders")
         .update({ data: updatedData, updated_at: new Date().toISOString() })
         .eq("id", order.id);
+      if (requestSaveError) {
+        console.error("ZarinPal authority could not be saved", {
+          orderId: order.id,
+          message: requestSaveError.message,
+        });
+        return jsonResponse({ ok: false, error: "درخواست پرداخت ساخته شد اما اطلاعات آن روی سفارش ذخیره نشد. دوباره تلاش کنید." }, 500);
+      }
 
       return jsonResponse({
         ok: true,
@@ -170,6 +182,9 @@ Deno.serve(async (req: Request) => {
       const authority = String(body.authority || orderData.zarinpalAuthority || "").trim();
       if (!authority) {
         return jsonResponse({ ok: false, error: "authority is required" }, 400);
+      }
+      if (!orderData.zarinpalAuthority || authority !== String(orderData.zarinpalAuthority)) {
+        return jsonResponse({ ok: false, paid: false, error: "شناسه پرداخت با این سفارش مطابقت ندارد." }, 403);
       }
 
       if (order.status === "paid") {
@@ -192,7 +207,7 @@ Deno.serve(async (req: Request) => {
         }),
       });
 
-      const result = await verifyResp.json();
+      const result = await verifyResp.json().catch(() => ({}));
       const code = Number(result?.data?.code);
       const refId = result?.data?.ref_id ?? null;
 
@@ -219,7 +234,7 @@ Deno.serve(async (req: Request) => {
         adminNote: `تایید خودکار با درگاه زرین‌پال (کد پیگیری: ${refId ?? "-"})`,
       };
 
-      await supabase
+      const { data: updatedOrder, error: updateError } = await supabase
         .from("orders")
         .update({
           status: "paid",
@@ -227,7 +242,24 @@ Deno.serve(async (req: Request) => {
           data: updatedData,
           updated_at: new Date().toISOString(),
         })
-        .eq("id", order.id);
+        .eq("id", order.id)
+        .select("id")
+        .maybeSingle();
+
+      if (updateError || !updatedOrder) {
+        console.error("ZarinPal payment verified but order update failed", {
+          orderId: order.id,
+          message: updateError?.message || "Order row was not updated",
+        });
+        return jsonResponse(
+          {
+            ok: false,
+            paid: false,
+            error: "پرداخت تایید شد، اما ثبت وضعیت سفارش انجام نشد. دوباره از پنل مشتری تلاش کنید.",
+          },
+          500
+        );
+      }
 
       return jsonResponse({
         ok: true,

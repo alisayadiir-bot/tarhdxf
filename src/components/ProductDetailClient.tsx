@@ -278,17 +278,21 @@ export default function ProductDetailClient({ product, related }: Props) {
               <span className="rounded-full bg-[#ef394e]/10 px-3 py-1 font-bold text-[#ef394e]">
                 {liveProduct.category}
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 font-bold text-emerald-700 border border-emerald-200/70">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                خطوط بسته تضمینی (Cut-Ready)
-              </span>
-              <span className="inline-flex items-center gap-1 font-bold text-[#424750] mr-auto">
-                <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                {(avgUserRating ?? liveProduct.rating).toLocaleString("fa-IR", {
-                  maximumFractionDigits: 1,
-                })}{" "}
-                ({liveProduct.downloads.toLocaleString("fa-IR")} دانلود)
-              </span>
+              {liveProduct.cutReady ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/70 bg-emerald-50 px-3 py-1 font-bold text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> خطوط بسته (Cut-Ready)
+                </span>
+              ) : (
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 font-bold text-amber-800">
+                  فایل برداری • بررسی نهایی پیش از برش
+                </span>
+              )}
+              {avgUserRating !== null && (
+                <span className="inline-flex items-center gap-1 font-bold text-[#424750] mr-auto">
+                  <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                  {avgUserRating.toLocaleString("fa-IR", { maximumFractionDigits: 1 })} ({ratedReviews.length.toLocaleString("fa-IR")} امتیاز)
+                </span>
+              )}
             </div>
 
             <h1 className="text-xl sm:text-2xl font-black text-[#0c0c0c] leading-snug">
@@ -305,9 +309,9 @@ export default function ProductDetailClient({ product, related }: Props) {
                 <span className="text-xs font-extrabold text-[#0c0c0c]">
                   مشخصات فنی و مهندسی فایل
                 </span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  آماده برش صنعتی
+                <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${liveProduct.cutReady ? "text-emerald-700" : "text-amber-700"}`}>
+                  {liveProduct.cutReady && <CheckCircle2 className="h-3.5 w-3.5" />}
+                  {liveProduct.cutReady ? "آماده برش صنعتی" : "فایل برداری قابل بررسی"}
                 </span>
               </div>
 
@@ -705,10 +709,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                   <span className="font-black text-[#ef394e]">
                     {formatToman(item.price)}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-[#62666d]">
-                    <Download className="h-3 w-3" />
-                    {item.downloads.toLocaleString("fa-IR")}
-                  </span>
+                  <span className="text-[11px] text-[#62666d]">{item.category}</span>
                 </div>
               </Link>
             ))}

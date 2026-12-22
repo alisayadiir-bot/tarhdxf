@@ -1,21 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
   <defs>
-    <linearGradient id="tarhGrad" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ef394e" />
-      <stop offset="100%" stop-color="#c8102e" />
+    <linearGradient id="base" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#20283a" />
+      <stop offset="1" stop-color="#0d1320" />
     </linearGradient>
+    <linearGradient id="cut" x1="30" y1="24" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff6173" />
+      <stop offset="1" stop-color="#ef394e" />
+    </linearGradient>
+    <filter id="glow" x="24" y="18" width="80" height="92" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#tarhGrad)" />
-  <path
-    d="M20 15H44L49 20V44L44 49H20L15 44V20L20 15Z"
-    stroke="#ffffff"
-    stroke-width="2.4"
-    stroke-linejoin="round"
-    stroke-opacity="0.92"
-  />
-  <path
-    d="M32 19L35.8 28.2L45 32L35.8 35.8L32 45L28.2 35.8L19 32L28.2 28.2L32 19Z"
-    fill="#ffffff"
-  />
-  <circle cx="32" cy="32" r="3" fill="#ef394e" />
+  <rect x="4" y="4" width="120" height="120" rx="31" fill="url(#base)" />
+  <rect x="5.5" y="5.5" width="117" height="117" rx="29.5" stroke="#ffffff" stroke-opacity=".12" stroke-width="3" />
+  <path d="M64 19 94 35v27c0 20-12 36-30 47C46 98 34 82 34 62V35l30-16Z" stroke="#fff" stroke-opacity=".86" stroke-width="3.5" stroke-linejoin="round" />
+  <path d="M64 32 70.5 52.5 91 59 70.5 65.5 64 86 57.5 65.5 37 59l20.5-6.5L64 32Z" fill="url(#cut)" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" filter="url(#glow)" />
+  <path d="M64 42v34M47 59h34" stroke="#fff" stroke-opacity=".96" stroke-width="2.6" stroke-linecap="round" />
+  <circle cx="64" cy="59" r="6.5" fill="#fff" />
+  <circle cx="64" cy="59" r="3" fill="#ef394e" />
+  <circle cx="64" cy="30" r="2.2" fill="#fff" />
+  <circle cx="92" cy="59" r="2.2" fill="#fff" />
+  <circle cx="64" cy="88" r="2.2" fill="#fff" />
+  <circle cx="36" cy="59" r="2.2" fill="#fff" />
 </svg>

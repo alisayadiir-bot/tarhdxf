@@ -158,7 +158,14 @@ export default function CartDrawer() {
         return;
       }
       setIsRedirecting(true);
-      await upsertOrderToSupabase(cfg, order);
+      const orderSaved = await upsertOrderToSupabase(cfg, order);
+      if (!orderSaved) {
+        setIsRedirecting(false);
+        setCompletedOrderId(order.id);
+        setCompletionType(paymentMethod);
+        setPaymentFailure("سفارش در سرور ذخیره نشد؛ برای جلوگیری از پرداخت بدون سفارش، به درگاه منتقل نشدیم. اتصال Supabase را بررسی کنید.");
+        return;
+      }
       const callbackUrl = `${window.location.origin}/panel?gateway=${paymentMethod}&orderId=${encodeURIComponent(order.id)}`;
       const res =
         paymentMethod === "zarinpal"

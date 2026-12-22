@@ -115,6 +115,7 @@ export default function AdminPanelPage() {
     deleteAccountingEntry,
     processIncomingBankSms,
     syncWithSupabase,
+    refreshOrdersFromSupabase,
   } = useStore();
 
   const [adminPass, setAdminPass] = useState("");
@@ -136,6 +137,7 @@ export default function AdminPanelPage() {
   const [uploadingEditImg, setUploadingEditImg] = useState(false);
   const [uploadingEditDxf, setUploadingEditDxf] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [refreshingOrders, setRefreshingOrders] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   // New Product State
@@ -310,6 +312,13 @@ export default function AdminPanelPage() {
     .reduce((sum, o) => sum + o.total, 0);
   const pendingOrdersCount = orders.filter(
     (o) => o.status === "pending_verification"
+  ).length;
+  const pendingCardOrdersCount = orders.filter(
+    (o) => o.status === "pending_verification" && o.paymentMethod === "card_to_card"
+  ).length;
+  const pendingOnlineOrdersCount = pendingOrdersCount - pendingCardOrdersCount;
+  const productsMissingDownload = products.filter(
+    (product) => !product.privateFilePath && !product.dxfFileUrl
   ).length;
   const filteredOrders = orders.filter((o) => {
     const matchStatus = orderFilter === "all" || o.status === orderFilter;
@@ -509,11 +518,14 @@ export default function AdminPanelPage() {
 
         <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-5">
           <div className="flex items-center justify-between text-xs text-amber-200">
-            <span>در انتظار تایید کارت‌به‌کارت</span>
+            <span>در انتظار بررسی پرداخت</span>
             <CreditCard className="h-4 w-4 text-amber-400" />
           </div>
           <p className="mt-2 text-2xl font-black text-amber-400 tabular-nums">
             {pendingOrdersCount.toLocaleString("fa-IR")} سفارش
+          </p>
+          <p className="mt-1 text-[11px] text-amber-100/70">
+            کارت‌به‌کارت: {pendingCardOrdersCount.toLocaleString("fa-IR")} • آنلاین: {pendingOnlineOrdersCount.toLocaleString("fa-IR")}
           </p>
         </div>
 
@@ -524,6 +536,11 @@ export default function AdminPanelPage() {
           </div>
           <p className="mt-2 text-2xl font-black text-white tabular-nums">
             {products.length.toLocaleString("fa-IR")} طرح
+          </p>
+          <p className={`mt-1 text-[11px] ${productsMissingDownload ? "text-amber-300" : "text-emerald-300"}`}>
+            {productsMissingDownload
+              ? `${productsMissingDownload.toLocaleString("fa-IR")} طرح بدون فایل دانلود`
+              : "همه طرح‌ها فایل دانلود دارند"}
           </p>
         </div>
 
@@ -606,15 +623,43 @@ export default function AdminPanelPage() {
                 </button>
               ))}
             </div>
-            <input
-              type="text"
-              value={orderSearch}
-              onChange={(e) => setOrderSearch(e.target.value)}
-              placeholder="جستجوی کد سفارش، نام، موبایل یا پیگیری..."
-              className="w-full sm:w-64 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-cyan-400 focus:outline-none"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={orderSearch}
+                onChange={(e) => setOrderSearch(e.target.value)}
+                placeholder="جستجوی کد سفارش، نام، موبایل یا پیگیری..."
+                className="w-full sm:w-64 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-cyan-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={refreshingOrders || !isSupabaseConnected}
+                onClick={async () => {
+                  setRefreshingOrders(true);
+                  try {
+                    const result = await refreshOrdersFromSupabase();
+                    notify(result.ok
+                      ? `${result.count.toLocaleString("fa-IR")} سفارش از سرور دریافت شد.`
+                      : `بروزرسانی ناموفق بود: ${result.error || "خطای ناشناخته"}`);
+                  } finally {
+                    setRefreshingOrders(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3 py-2 font-bold text-cyan-200 hover:bg-cyan-400/20 disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${refreshingOrders ? "animate-spin" : ""}`} />
+                بروزرسانی سفارش‌ها
+              </button>
+            </div>
           </div>
 
+          {filteredOrders.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.03] p-10 text-center text-sm text-gray-400">
+              {isSupabaseConnected
+                ? "سفارشی با این فیلتر پیدا نشد. فهرست را از سرور بروزرسانی کنید."
+                : "اتصال سرور برقرار نیست؛ سفارش‌های ذخیره‌شده فقط در همین مرورگر دیده می‌شوند."}
+            </div>
+          ) : (
           <div className="space-y-3">
             {filteredOrders.map((order) => {
               const st = ORDER_STATUS_LABELS[order.status];
@@ -637,15 +682,13 @@ export default function AdminPanelPage() {
                         </span>
                       </div>
                       <p className="text-xs text-gray-400">
-                        کد پیگیری بانکی:{" "}
-                        <strong className="font-[family-name:var(--font-mono)] text-cyan-300">
-                          {order.trackingCode}
-                        </strong>{" "}
-                        • ۴ رقم آخر کارت:{" "}
-                        <strong className="font-[family-name:var(--font-mono)] text-white">
-                          {order.cardLast4}
-                        </strong>{" "}
-                        • تاریخ: {order.createdAt}
+                        پرداخت: <strong className="text-cyan-200">
+                          {order.paymentMethod === "bitpay" ? "بیت‌پی آنلاین" : order.paymentMethod === "zarinpal" ? "زرین‌پال آنلاین" : order.paymentMethod === "card_to_card" ? "کارت‌به‌کارت" : order.paymentMethod}
+                        </strong>
+                        {order.trackingCode && <> • کد پیگیری: <strong className="font-[family-name:var(--font-mono)] text-cyan-300">{order.trackingCode}</strong></>}
+                        {order.paymentMethod === "card_to_card" && order.cardLast4 && <> • کارت *<strong className="font-[family-name:var(--font-mono)] text-white">{order.cardLast4}</strong></>}
+                        {order.adminNote && <> • {order.adminNote}</>}
+                        {" • تاریخ: "}{order.createdAt}
                       </p>
                     </div>
 
@@ -670,9 +713,11 @@ export default function AdminPanelPage() {
                       {order.status !== "paid" && (
                         <button
                           type="button"
-                          onClick={() => {
-                            updateOrderStatus(order.id, "paid");
-                            notify(`پرداخت سفارش ${order.id} تایید و لینک دانلود آزاد شد!`);
+                          onClick={async () => {
+                            const saved = await updateOrderStatus(order.id, "paid");
+                            notify(saved
+                              ? `پرداخت سفارش ${order.id} تایید شد و دانلود برای مشتری باز شد.`
+                              : "وضعیت در این مرورگر تغییر کرد، اما ذخیره روی سرور انجام نشد. اتصال دیتابیس و دسترسی سفارش را بررسی کنید.");
                           }}
                           className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black hover:bg-emerald-400 cursor-pointer"
                         >
@@ -683,13 +728,15 @@ export default function AdminPanelPage() {
                       {order.status !== "rejected" && (
                         <button
                           type="button"
-                          onClick={() => {
-                            updateOrderStatus(
+                          onClick={async () => {
+                            const saved = await updateOrderStatus(
                               order.id,
                               "rejected",
                               "فیش واریزی در حساب یافت نشد."
                             );
-                            notify(`سفارش ${order.id} رد شد.`);
+                            notify(saved
+                              ? `سفارش ${order.id} رد شد.`
+                              : "وضعیت رد در این مرورگر ثبت شد، اما ذخیره روی سرور ناموفق بود.");
                           }}
                           className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
                         >
@@ -703,6 +750,7 @@ export default function AdminPanelPage() {
               );
             })}
           </div>
+          )}
         </div>
       )}
 
@@ -935,6 +983,9 @@ export default function AdminPanelPage() {
                       <p className="text-[11px] text-gray-400">
                         {p.category} • کد: {p.id} • {p.downloads} دانلود
                       </p>
+                      <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${p.privateFilePath || p.dxfFileUrl ? "bg-emerald-400/10 text-emerald-300" : "bg-amber-400/10 text-amber-300"}`}>
+                        {p.privateFilePath ? "فایل خصوصی آماده دانلود" : p.dxfFileUrl ? "لینک دانلود ثبت شده" : "فایل اصلی ثبت نشده"}
+                      </span>
                     </div>
                   </div>
 

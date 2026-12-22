@@ -94,13 +94,6 @@ export default async function ProductPage({
           "@type": "Brand",
           name: "tarhdxf",
         },
-        aggregateRating: {
-          "@type": "AggregateRating",
-          ratingValue: product.rating || 4.9,
-          reviewCount: Math.max(5, Math.round((product.downloads || 60) / 12)),
-          bestRating: 5,
-          worstRating: 1,
-        },
         offers: {
           "@type": "Offer",
           url: `https://tarhdxf.ir/product/${product.slug}/`,

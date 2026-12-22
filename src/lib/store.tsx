@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   AccountingEntry,
@@ -91,7 +91,7 @@ interface StoreContextValue {
   deleteAccountingEntry: (entryId: string) => void;
   processIncomingBankSms: (smsText: string) => SmsMatchResult;
   syncWithSupabase: () => Promise<{ ok: boolean; message: string }>;
-  refreshOrdersFromSupabase: () => Promise<void>;
+  refreshOrdersFromSupabase: () => Promise<{ ok: boolean; count: number; error?: string }>;
   registerUser: (name: string, phone: string, password: string) => { ok: boolean; error?: string };
   loginUser: (phone: string, password: string) => { ok: boolean; error?: string };
   logoutUser: () => void;
@@ -102,7 +102,8 @@ interface StoreContextValue {
   updateLicense: (productId: string, license: "personal" | "commercial") => void;
   checkoutCardToCard: (payload: CardCheckoutPayload, options?: { preserveCart?: boolean }) => StoreOrder;
   clearCart: () => void;
-  updateOrderStatus: (orderId: string, status: OrderStatus, adminNote?: string) => void;
+  updateOrderStatus: (orderId: string, status: OrderStatus, adminNote?: string) => Promise<boolean>;
+  applyVerifiedPayment: (orderId: string, trackingCode?: string | number | null) => void;
   addProduct: (
     product: Omit<DxfProduct, "id" | "downloads" | "rating" | "createdAt">
   ) => void;
@@ -141,6 +142,23 @@ interface StoreContextValue {
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 const STORAGE_KEY = "tarhdxf_state_v16";
+const NEW_SITE_PRODUCT_IDS = new Set([
+  "laser-ghab-001",
+  "laser-panel-001",
+  "laser-gol-001",
+  "laser-gol-002",
+  "laser-panel-002",
+]);
+
+function addMissingSiteProducts(products: DxfProduct[]): DxfProduct[] {
+  const existingIds = new Set(products.map((product) => product.id));
+  return [
+    ...products,
+    ...INITIAL_PRODUCTS.filter(
+      (product) => NEW_SITE_PRODUCT_IDS.has(product.id) && !existingIds.has(product.id)
+    ),
+  ];
+}
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -197,7 +215,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.products)) setProducts(parsed.products);
+        if (Array.isArray(parsed.products)) setProducts(addMissingSiteProducts(parsed.products));
         if (Array.isArray(parsed.cart)) setCart(parsed.cart);
         if (Array.isArray(parsed.orders)) setOrders(parsed.orders);
         if (Array.isArray(parsed.customRequests))
@@ -403,11 +421,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const clearCart = () => setCart([]);
 
-  const updateOrderStatus = (
+  // The payment Edge Function has already verified and persisted this order.
+  // Mirror that trusted result locally so the customer gets access immediately,
+  // even when database read policies prevent the browser from refreshing orders.
+  const applyVerifiedPayment = useCallback((
+    orderId: string,
+    trackingCode?: string | number | null
+  ) => {
+    setOrders((prev) =>
+      prev.map((order) =>
+        order.id === orderId
+          ? {
+              ...order,
+              status: "paid",
+              trackingCode:
+                trackingCode !== undefined && trackingCode !== null
+                  ? String(trackingCode)
+                  : order.trackingCode,
+              adminNote: order.adminNote || "پرداخت آنلاین توسط درگاه تایید شد.",
+            }
+          : order
+      )
+    );
+  }, []);
+
+  const updateOrderStatus = async (
     orderId: string,
     status: OrderStatus,
     adminNote?: string
-  ) => {
+  ): Promise<boolean> => {
     const target = orders.find((o) => o.id === orderId);
     const shouldIncrementDownloads =
       Boolean(target) && status === "paid" && target?.status !== "paid";
@@ -431,12 +473,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     const cfg = getSupabaseConfig(paymentSettings);
     if (cfg && target) {
-      void upsertOrderToSupabase(cfg, {
+      return await upsertOrderToSupabase(cfg, {
         ...target,
         status,
         adminNote: adminNote ?? target.adminNote,
       });
     }
+    return false;
   };
 
   const addProduct = (
@@ -768,14 +811,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return Array.from(merged.values());
   };
 
-  const refreshOrdersFromSupabase = async () => {
+  const refreshOrdersFromSupabase = useCallback(async (): Promise<{
+    ok: boolean;
+    count: number;
+    error?: string;
+  }> => {
     const cfg = getSupabaseConfig(paymentSettings);
-    if (!cfg) return;
+    if (!cfg) return { ok: false, count: 0, error: "اتصال سرور تنظیم نشده است." };
     const remoteOrders = await pullOrdersFromSupabase(cfg);
+    if (!remoteOrders) {
+      return { ok: false, count: 0, error: "دریافت سفارش‌ها از دیتابیس ناموفق بود." };
+    }
     if (remoteOrders && remoteOrders.length > 0) {
       setOrders((prev) => mergeOrdersWithRemote(prev, remoteOrders));
     }
-  };
+    return { ok: true, count: remoteOrders.length };
+  }, [paymentSettings]);
 
   const refreshSnapshotFromSupabase = async () => {
     const cfg = getSupabaseConfig(paymentSettings);
@@ -783,7 +834,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const snapshot = await pullStoreSnapshotFromSupabase(cfg);
     if (!snapshot) return;
     if (snapshot.products && snapshot.products.length > 0) {
-      setProducts(snapshot.products);
+      setProducts(addMissingSiteProducts(snapshot.products));
     }
     if (snapshot.coupons && snapshot.coupons.length > 0) {
       setCoupons(snapshot.coupons);
@@ -919,6 +970,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         checkoutCardToCard,
         clearCart,
         updateOrderStatus,
+        applyVerifiedPayment,
         addProduct,
         updateProduct,
         deleteProduct,

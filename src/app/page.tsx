@@ -33,6 +33,9 @@ import {
   Clock,
   ChevronDown,
   Heart,
+  BadgeCheck,
+  FileCode2,
+  Trees,
 } from "lucide-react";
 
 const PAGE_SIZE = 12;
@@ -52,11 +55,12 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
   "دکوراتیو و تابلو دیواری": Frame,
   "ماندالا و گره‌های دایره‌ای": Compass,
   "مبلمان و سازه فلزی": Armchair,
+  "طرح CNC چوب و MDF": Trees,
 };
 
 function HomePageInner() {
   const searchParams = useSearchParams();
-  const { products, addToCart, siteConfig, wishlistIds, toggleWishlist } = useStore();
+  const { products, productReviews, addToCart, siteConfig, wishlistIds, toggleWishlist } = useStore();
 
   const [selectedCategory, setSelectedCategory] = useState("همه طرح‌ها");
   const [selectedMachine, setSelectedMachine] = useState<MachineType | "همه">("همه");
@@ -194,10 +198,15 @@ function HomePageInner() {
         }
         if (sortBy === "price-asc") return a.price - b.price;
         if (sortBy === "price-desc") return b.price - a.price;
-        return b.downloads - a.downloads;
+        const ratingFor = (productId: string) => {
+          const reviews = productReviews.filter((review) => review.productId === productId && review.kind === "review");
+          return reviews.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : 0;
+        };
+        return ratingFor(b.id) - ratingFor(a.id);
       });
   }, [
     products,
+    productReviews,
     selectedCategory,
     selectedMachine,
     selectedFormat,
@@ -279,6 +288,28 @@ function HomePageInner() {
             </div>
           )}
         </div>
+      </section>
+
+      <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label="مزیت‌های خرید از طرح دی‌ایکس‌اف">
+        {[
+          { icon: Search, title: "پیش‌نمایش پیش از خرید", detail: "جزئیات طرح را قبل از سفارش ببینید" },
+          { icon: FileCode2, title: "فرمت‌های متنوع", detail: "فرمت‌های هر محصول را بررسی کنید" },
+          { icon: BadgeCheck, title: "لایسنس روشن", detail: "شخصی یا تجاری را خودتان انتخاب کنید" },
+          { icon: CheckCircle2, title: "پیگیری در پنل", detail: "وضعیت سفارش و دانلود را یکجا ببینید" },
+        ].map((item) => (
+          <div
+            key={item.title}
+            className="group flex items-center gap-3 rounded-2xl border border-[#e0e0e2] bg-white px-3.5 py-3.5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#ef394e]/40 hover:shadow-md sm:px-4"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ef394e]/10 text-[#ef394e] transition group-hover:bg-[#ef394e] group-hover:text-white">
+              <item.icon className="h-5 w-5" />
+            </span>
+            <span className="min-w-0">
+              <strong className="block truncate text-[11px] font-black text-[#0c0c0c] sm:text-xs">{item.title}</strong>
+              <small className="mt-1 block text-[10px] leading-5 text-[#62666d] sm:text-[11px]">{item.detail}</small>
+            </span>
+          </div>
+        ))}
       </section>
 
       {/* HERO SPONSOR AD SLOT */}
@@ -458,7 +489,7 @@ function HomePageInner() {
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <span className="font-bold text-[#0c0c0c] hidden sm:inline">مرتب‌سازی:</span>
               {[
-                { id: "popular", label: "پرفروش‌ترین" },
+                { id: "popular", label: "بالاترین امتیاز" },
                 { id: "newest", label: "جدیدترین" },
                 { id: "price-asc", label: "ارزان‌ترین" },
                 { id: "price-desc", label: "گران‌ترین" },
@@ -743,14 +774,16 @@ function HomePageInner() {
 
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-[11px]">
-                          <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            آماده برش (DXF)
+                          <span className={`inline-flex items-center gap-1 font-semibold ${product.cutReady ? "text-emerald-700" : "text-[#62666d]"}`}>
+                            {product.cutReady ? <CheckCircle2 className="h-3.5 w-3.5" /> : <span className="h-3.5 w-3.5 rounded-full border border-[#aeb2b9]" />}
+                            {product.cutReady ? "آماده برش (DXF)" : "فایل برداری"}
                           </span>
-                          <span className="inline-flex items-center gap-1 font-bold text-[#424750]">
-                            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                            {product.rating.toLocaleString("fa-IR")}
-                          </span>
+                          {productReviews.some((review) => review.productId === product.id && review.kind === "review") ? (
+                            <span className="inline-flex items-center gap-1 font-bold text-[#424750]">
+                              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                              {(productReviews.filter((review) => review.productId === product.id && review.kind === "review").reduce((sum, review, _, rows) => sum + review.rating / rows.length, 0)).toLocaleString("fa-IR", { maximumFractionDigits: 1 })}
+                            </span>
+                          ) : <span className="text-[#81858b]">بدون امتیاز ثبت‌شده</span>}
                         </div>
 
                         <h3 className="text-sm font-extrabold text-[#0c0c0c] group-hover:text-[#ef394e] transition line-clamp-2 leading-6">
