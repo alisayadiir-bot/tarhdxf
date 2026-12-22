@@ -49,6 +49,8 @@ export default function CartDrawer() {
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [copiedCard, setCopiedCard] = useState(false);
   const [completedOrderId, setCompletedOrderId] = useState<string | null>(null);
+  const [completionType, setCompletionType] = useState<PaymentMethodType | null>(null);
+  const [paymentFailure, setPaymentFailure] = useState("");
 
   useEffect(() => {
     if (currentUser) {
@@ -62,6 +64,8 @@ export default function CartDrawer() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setCompletedOrderId(null);
+        setCompletionType(null);
+        setPaymentFailure("");
         setIsCartOpen(false);
       }
     };
@@ -144,6 +148,8 @@ export default function CartDrawer() {
       const cfg = getSupabaseConfig(paymentSettings);
       if (!cfg) {
         setCompletedOrderId(order.id);
+        setCompletionType(paymentMethod);
+        setPaymentFailure("اتصال Supabase برای پرداخت آنلاین تنظیم نشده است.");
         setFormError(
           "اتصال Supabase برای پرداخت آنلاین تنظیم نشده است؛ سفارش ثبت شد."
         );
@@ -162,6 +168,10 @@ export default function CartDrawer() {
         return;
       }
       setCompletedOrderId(order.id);
+      setCompletionType(paymentMethod);
+      setPaymentFailure(
+        `اتصال به درگاه برقرار نشد: ${res.error || "خطای نامشخص"}`
+      );
       setFormError(
         `سفارش ثبت شد اما اتصال به درگاه برقرار نشد: ${res.error || "خطای نامشخص"}`
       );
@@ -169,6 +179,8 @@ export default function CartDrawer() {
     }
 
     setCompletedOrderId(order.id);
+    setCompletionType("card_to_card");
+    setPaymentFailure("");
   };
 
   return (
@@ -176,6 +188,8 @@ export default function CartDrawer() {
       className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs"
       onClick={() => {
         setCompletedOrderId(null);
+        setCompletionType(null);
+        setPaymentFailure("");
         setIsCartOpen(false);
       }}
     >
@@ -196,6 +210,8 @@ export default function CartDrawer() {
             aria-label="بستن"
             onClick={() => {
               setCompletedOrderId(null);
+              setCompletionType(null);
+              setPaymentFailure("");
               setIsCartOpen(false);
             }}
             className="rounded-lg p-1.5 text-[#62666d] hover:bg-[#f5f5f7] cursor-pointer"
@@ -210,7 +226,9 @@ export default function CartDrawer() {
               <Clock className="mx-auto h-12 w-12 text-amber-600" />
               <div className="space-y-1">
                 <h3 className="text-lg font-extrabold text-[#0c0c0c]">
-                  فیش کارت‌به‌کارت ثبت شد!
+                  {completionType === "card_to_card"
+                    ? "فیش کارت‌به‌کارت ثبت شد!"
+                    : "اتصال به درگاه برقرار نشد"}
                 </h3>
                 <p className="text-xs text-[#62666d]">
                   کد سفارش:{" "}
@@ -220,18 +238,31 @@ export default function CartDrawer() {
                 </p>
               </div>
               <p className="text-sm text-[#424750] leading-7">
-                سفارش شما در وضعیت <strong>در انتظار تایید مدیر</strong> است. بلافاصله پس از تایید واریز، دکمه دانلود فایل‌ها در پنل کاربری باز می‌شود.
+                {completionType === "card_to_card" ? (
+                  <>سفارش شما در وضعیت <strong>در انتظار تایید مدیر</strong> است. بلافاصله پس از تایید واریز، دکمه دانلود فایل‌ها در پنل کاربری باز می‌شود.</>
+                ) : (
+                  <>سفارش ثبت شد، اما پرداخت آنلاین شروع نشد. لطفاً تنظیمات اتصال درگاه را بررسی کنید.</>
+                )}
               </p>
+              {paymentFailure && (
+                <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold leading-6 text-rose-700">
+                  {paymentFailure}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   setCompletedOrderId(null);
+                  setCompletionType(null);
+                  setPaymentFailure("");
                   setIsCartOpen(false);
                   router.push("/panel");
                 }}
                 className="w-full rounded-xl bg-[#ef394e] px-4 py-3 text-sm font-bold text-white hover:bg-[#d91e36] transition cursor-pointer"
               >
-                پیگیری وضعیت و دانلود در پنل مشتری
+                {completionType === "card_to_card"
+                  ? "پیگیری وضعیت و دانلود در پنل مشتری"
+                  : "مشاهده سفارش در پنل مشتری"}
               </button>
             </div>
           ) : cart.length === 0 ? (
