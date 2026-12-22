@@ -100,7 +100,8 @@ interface StoreContextValue {
   addToCart: (product: DxfProduct, license?: "personal" | "commercial") => void;
   removeFromCart: (productId: string) => void;
   updateLicense: (productId: string, license: "personal" | "commercial") => void;
-  checkoutCardToCard: (payload: CardCheckoutPayload) => StoreOrder;
+  checkoutCardToCard: (payload: CardCheckoutPayload, options?: { preserveCart?: boolean }) => StoreOrder;
+  clearCart: () => void;
   updateOrderStatus: (orderId: string, status: OrderStatus, adminNote?: string) => void;
   addProduct: (
     product: Omit<DxfProduct, "id" | "downloads" | "rating" | "createdAt">
@@ -349,7 +350,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const checkoutCardToCard = (payload: CardCheckoutPayload): StoreOrder => {
+  const checkoutCardToCard = (
+    payload: CardCheckoutPayload,
+    options: { preserveCart?: boolean } = {}
+  ): StoreOrder => {
     const subtotal = cart.reduce((sum, item) => {
       const mult = item.license === "commercial" ? 1.8 : 1;
       return sum + Math.round(item.product.price * mult);
@@ -387,7 +391,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
 
     setOrders((prev) => [newOrder, ...prev]);
-    setCart([]);
+    if (!options.preserveCart) setCart([]);
 
     const cfg = getSupabaseConfig(paymentSettings);
     if (cfg) {
@@ -396,6 +400,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     return newOrder;
   };
+
+  const clearCart = () => setCart([]);
 
   const updateOrderStatus = (
     orderId: string,
@@ -911,6 +917,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         removeFromCart,
         updateLicense,
         checkoutCardToCard,
+        clearCart,
         updateOrderStatus,
         addProduct,
         updateProduct,

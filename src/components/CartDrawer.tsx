@@ -35,6 +35,7 @@ export default function CartDrawer() {
     removeFromCart,
     updateLicense,
     checkoutCardToCard,
+    clearCart,
   } = useStore();
 
   const [customerName, setCustomerName] = useState("");
@@ -121,6 +122,7 @@ export default function CartDrawer() {
       return;
     }
     setFormError("");
+    const isOnlinePayment = paymentMethod === "zarinpal" || paymentMethod === "bitpay";
     const order = checkoutCardToCard({
       customerName,
       customerPhone: normalizedPhone,
@@ -138,7 +140,7 @@ export default function CartDrawer() {
               ? "BPAY"
               : "BNPL",
       discountPercent: appliedPercent,
-    });
+    }, { preserveCart: isOnlinePayment });
     setAppliedPercent(0);
     setCoupon("");
     setTrackingCode("");
@@ -164,6 +166,7 @@ export default function CartDrawer() {
           : await requestBitpayPayment(cfg, { orderId: order.id, callbackUrl });
       setIsRedirecting(false);
       if (res.ok && res.paymentUrl) {
+        clearCart();
         window.location.href = res.paymentUrl;
         return;
       }
