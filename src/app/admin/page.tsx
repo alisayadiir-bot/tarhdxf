@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CATEGORIES } from "@/data/mockData";
 import { normalizeDigits } from "@/lib/smsParser";
+import { getLoyaltyStatus, LOYALTY_TIERS } from "@/lib/loyalty";
 import {
   formatToman,
   ORDER_STATUS_LABELS,
@@ -128,6 +129,9 @@ export default function AdminPanelPage() {
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
   const [orderSearch, setOrderSearch] = useState("");
   const [productSearch, setProductSearch] = useState("");
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customerTierFilter, setCustomerTierFilter] = useState("");
+  const [missingProductFileOnly, setMissingProductFileOnly] = useState(false);
   const [productCatFilter, setProductCatFilter] = useState("همه طرح‌ها");
   const [newDxfFileUrl, setNewDxfFileUrl] = useState("");
   const [newPrivateFilePath, setNewPrivateFilePath] = useState("");
@@ -371,7 +375,7 @@ export default function AdminPanelPage() {
       p.id.toLowerCase().includes(q) ||
       p.category.toLowerCase().includes(q) ||
       (p.catalogName && p.catalogName.toLowerCase().includes(q));
-    return matchCat && matchQ;
+    return matchCat && matchQ && (!missingProductFileOnly || (!p.privateFilePath && !p.dxfFileUrl));
   });
 
   const customerMap = new Map<
@@ -402,6 +406,12 @@ export default function AdminPanelPage() {
   }
   const customerList = Array.from(customerMap.values()).sort(
     (a, b) => b.totalSpent - a.totalSpent
+  );
+  const customerQuery = normalizeDigits(customerSearch.trim()).toLowerCase();
+  const visibleCustomers = customerList.filter((customer) =>
+    (!customerTierFilter || getLoyaltyStatus(customer.totalSpent).name === customerTierFilter) &&
+    (!customerQuery || customer.name.toLowerCase().includes(customerQuery) ||
+      normalizeDigits(customer.phone).includes(customerQuery))
   );
 
   const handleUploadAsset = async (
@@ -654,10 +664,11 @@ export default function AdminPanelPage() {
               <p className="text-xs text-gray-400">تعداد سفارش‌های پرداخت‌شده</p>
               <p className="mt-2 text-xl font-black text-emerald-300 tabular-nums">{paidOrders.length.toLocaleString("fa-IR")}</p>
             </article>
-            <article className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
+            <button type="button" className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5 text-right hover:border-amber-400/40"
+              onClick={() => { setProductSearch(""); setProductCatFilter("همه طرح‌ها"); setMissingProductFileOnly(true); setActiveTab("products"); }}>
               <p className="text-xs text-gray-400">محصول‌های نیازمند بررسی فایل</p>
               <p className={`mt-2 text-xl font-black tabular-nums ${productsMissingDownload ? "text-amber-300" : "text-emerald-300"}`}>{productsMissingDownload.toLocaleString("fa-IR")}</p>
-            </article>
+            </button>
             <article className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
               <p className="text-xs text-gray-400">میانگین فروش به هر مشتری خریدار</p>
               <p className="mt-2 text-xl font-black text-purple-300 tabular-nums">{formatToman(customerList.length ? paidRevenue / Math.max(1, customerList.filter((customer) => customer.totalSpent > 0).length) : 0)}</p>
@@ -1065,6 +1076,10 @@ export default function AdminPanelPage() {
           </form>
 
           <div className="lg:col-span-8 space-y-3">
+            <label className="flex items-center gap-2 text-xs text-gray-300">
+              <input type="checkbox" checked={missingProductFileOnly} onChange={(event) => setMissingProductFileOnly(event.target.checked)} />
+              فقط محصول‌های بدون فایل دانلود
+            </label>
             {/* Search & Category Filter for Products */}
             <div className="flex flex-col sm:flex-row gap-2">
               <input
@@ -2092,6 +2107,22 @@ export default function AdminPanelPage() {
       {/* TAB: CUSTOMERS */}
       {activeTab === "customers" && (
         <div className="space-y-4">
+          <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-white/10 bg-[#0b0e15] p-4">
+            <label className="grid gap-1 text-xs text-gray-300">
+              جست‌وجوی مشتری
+              <input value={customerSearch} onChange={(event) => setCustomerSearch(event.target.value)}
+                placeholder="نام یا شماره تماس" className="rounded-lg border border-white/15 bg-white/5 px-3 py-2" />
+            </label>
+            <label className="grid gap-1 text-xs text-gray-300">
+              سطح باشگاه
+              <select value={customerTierFilter} onChange={(event) => setCustomerTierFilter(event.target.value)}
+                className="rounded-lg border border-white/15 bg-[#141925] px-3 py-2">
+                <option value="">همه سطح‌ها</option>
+                {LOYALTY_TIERS.map((tier) => <option key={tier.name}>{tier.name}</option>)}
+              </select>
+            </label>
+            <span className="pb-2 text-xs text-gray-400">{visibleCustomers.length.toLocaleString("fa-IR")} مشتری</span>
+          </div>
           <div className="rounded-2xl border border-white/10 bg-[#0b0e15] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-right text-xs">
@@ -2102,17 +2133,18 @@ export default function AdminPanelPage() {
                     <th className="px-4 py-3 font-bold">وضعیت حساب</th>
                     <th className="px-4 py-3 font-bold">تعداد سفارش</th>
                     <th className="px-4 py-3 font-bold">جمع خرید تاییدشده</th>
+                    <th className="px-4 py-3 font-bold">سطح و امتیاز باشگاه</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
-                  {customerList.length === 0 ? (
+                  {visibleCustomers.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-gray-400">
-                        هنوز مشتری یا خریداری ثبت نشده است.
+                      <td colSpan={6} className="px-4 py-8 text-center text-gray-400">
+                        مشتری مطابق این فیلترها پیدا نشد.
                       </td>
                     </tr>
                   ) : (
-                    customerList.map((c) => (
+                    visibleCustomers.map((c) => (
                       <tr key={c.phone || c.name} className="hover:bg-white/[0.02]">
                         <td className="px-4 py-3 font-bold text-white">{c.name}</td>
                         <td className="px-4 py-3 font-[family-name:var(--font-mono)] text-cyan-300" dir="ltr">
@@ -2134,6 +2166,9 @@ export default function AdminPanelPage() {
                         </td>
                         <td className="px-4 py-3 font-bold text-amber-300 tabular-nums">
                           {formatToman(c.totalSpent)}
+                        </td>
+                        <td className="px-4 py-3 text-purple-200">
+                          {c.registered ? `${getLoyaltyStatus(c.totalSpent).name} · ${getLoyaltyStatus(c.totalSpent).points.toLocaleString("fa-IR")} امتیاز` : "—"}
                         </td>
                       </tr>
                     ))

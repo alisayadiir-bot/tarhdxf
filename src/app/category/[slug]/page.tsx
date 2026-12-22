@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CATEGORY_SEO_LIST, getCategoryBySlug } from "@/data/categories";
-import { INITIAL_PRODUCTS } from "@/data/mockData";
+import { PUBLISHED_PRODUCTS } from "@/data/publishedCatalog";
 import CategoryLandingClient from "@/components/CategoryLandingClient";
 
 export function generateStaticParams() {
@@ -21,6 +21,9 @@ export async function generateMetadata({
     title: category.seoTitle,
     description: category.seoDescription,
     keywords: category.keywords,
+    robots: PUBLISHED_PRODUCTS.some((product) => product.category === category.name)
+      ? undefined
+      : { index: false, follow: true },
     alternates: {
       canonical: `/category/${category.slug}/`,
     },
@@ -43,7 +46,7 @@ export default async function CategoryPage({
   const category = getCategoryBySlug(slug);
   if (!category) notFound();
 
-  const initialProducts = INITIAL_PRODUCTS.filter(
+  const initialProducts = PUBLISHED_PRODUCTS.filter(
     (p) => p.category === category.name
   );
 

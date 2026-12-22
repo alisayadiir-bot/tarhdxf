@@ -1,5 +1,5 @@
 ﻿import type { MetadataRoute } from "next";
-import { INITIAL_PRODUCTS } from "@/data/mockData";
+import { PUBLISHED_PRODUCTS } from "@/data/publishedCatalog";
 import { BLOG_POSTS } from "@/data/blogPosts";
 import { CATEGORY_SEO_LIST } from "@/data/categories";
 
@@ -72,16 +72,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  const categoryRoutes: MetadataRoute.Sitemap = CATEGORY_SEO_LIST.map((c) => ({
+  const categoryRoutes: MetadataRoute.Sitemap = CATEGORY_SEO_LIST
+    .filter((category) => PUBLISHED_PRODUCTS.some((product) => product.category === category.name))
+    .map((c) => ({
     url: `${base}/category/${c.slug}/`,
     lastModified: now,
     changeFrequency: "weekly",
     priority: 0.9,
   }));
 
-  const productRoutes: MetadataRoute.Sitemap = INITIAL_PRODUCTS.map((p) => ({
+  const productRoutes: MetadataRoute.Sitemap = PUBLISHED_PRODUCTS.map((p) => ({
     url: `${base}/product/${p.slug}/`,
-    lastModified: now,
     changeFrequency: "monthly",
     priority: 0.85,
     images: p.previewImage

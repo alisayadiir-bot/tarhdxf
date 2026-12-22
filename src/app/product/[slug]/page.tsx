@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { INITIAL_PRODUCTS } from "@/data/mockData";
+import { PUBLISHED_PRODUCT_IDS, PUBLISHED_PRODUCTS } from "@/data/publishedCatalog";
 import { getCategoryByName } from "@/data/categories";
 import ProductDetailClient from "@/components/ProductDetailClient";
 
@@ -25,6 +26,7 @@ export async function generateMetadata({
 
   return {
     title: pageTitle,
+    robots: PUBLISHED_PRODUCT_IDS.has(product.id) ? undefined : { index: false, follow: true },
     description: pageDescription,
     keywords: product.tags || [product.category, "فایل DXF", "برش لیزر", "CNC"],
     alternates: {
@@ -56,7 +58,7 @@ export default async function ProductPage({
   const product = INITIAL_PRODUCTS.find((p) => p.slug === slug);
   if (!product) notFound();
 
-  const related = INITIAL_PRODUCTS.filter(
+  const related = PUBLISHED_PRODUCTS.filter(
     (p) => p.category === product.category && p.id !== product.id
   ).slice(0, 3);
 

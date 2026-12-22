@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { formatToman, useStore } from "@/lib/store";
 import { getSignedDxfDownloadUrl, getSupabaseConfig, verifyBitpayPayment, verifyZarinpalPayment } from "@/lib/db";
 import { normalizeDigits } from "@/lib/smsParser";
+import { getLoyaltyStatus, LOYALTY_TIERS } from "@/lib/loyalty";
 import { CustomOrderStatus, MachineType, OrderStatus, StoreOrder } from "@/types";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import {
@@ -295,14 +296,8 @@ function CustomerPanelInner() {
     [userOrders]
   );
   const totalPaidToman = paidOrders.reduce((sum, order) => sum + order.total, 0);
-  const loyaltyPoints = Math.floor(totalPaidToman / 10_000);
-  const customerTier = totalPaidToman >= 5_000_000
-    ? { name: "طلایی", next: null, color: "from-amber-300 to-yellow-600" }
-    : totalPaidToman >= 2_000_000
-      ? { name: "نقره‌ای", next: 5_000_000, color: "from-slate-300 to-slate-500" }
-      : totalPaidToman >= 500_000
-        ? { name: "برنزی", next: 2_000_000, color: "from-orange-300 to-amber-700" }
-        : { name: "عضو پایه", next: 500_000, color: "from-rose-300 to-rose-600" };
+  const customerTier = getLoyaltyStatus(totalPaidToman);
+  const loyaltyPoints = customerTier.points;
   const unlockedDownloads = paidOrders.reduce((sum, order) => sum + order.items.length, 0);
 
   const downloadPurchasedFile = async (
@@ -742,9 +737,45 @@ function CustomerPanelInner() {
                     <Award className="h-14 w-14 text-white/80" />
                   </div>
                   {customerTier.next ? (
-                    <div className="mt-6"><div className="mb-2 flex justify-between text-[11px]"><span>پیشرفت تا سطح بعد</span><span>{formatToman(Math.max(0, customerTier.next - totalPaidToman))} خرید تاییدشده تا سطح بعدی</span></div><div className="h-2 overflow-hidden rounded-full bg-black/15"><div className="h-full rounded-full bg-white" style={{ width: `${Math.min(100, (totalPaidToman / customerTier.next) * 100)}%` }} /></div></div>
+                    <div className="mt-6">
+                      <div className="mb-2 flex flex-wrap justify-between gap-2 text-xs">
+                        <span>پیشرفت تا سطح {customerTier.nextName}</span>
+                        <span>{formatToman(customerTier.next - totalPaidToman)} باقی مانده</span>
+                      </div>
+                      <div role="progressbar" aria-label="پیشرفت تا سطح بعد" aria-valuenow={Math.floor(customerTier.progress)} className="h-2 overflow-hidden rounded-full bg-black/25">
+                        <div className="h-full rounded-full bg-white" style={{ width: `${customerTier.progress}%` }} />
+                      </div>
+                    </div>
                   ) : <p className="mt-5 text-xs font-bold">به بالاترین سطح فعلی باشگاه رسیده‌ای.</p>}
                 </div>
+                <section className="rounded-2xl border border-[#e0e0e2] bg-white p-5">
+                  <h3 className="text-sm font-black">سطح‌های عضویت</h3>
+                  <ul className="mt-3 grid gap-2 sm:grid-cols-4">
+                    {LOYALTY_TIERS.map((tier) => (
+                      <li key={tier.name} aria-current={tier.name === customerTier.name ? "true" : undefined}
+                        className={`rounded-xl border p-3 text-xs ${tier.name === customerTier.name ? "border-rose-300 bg-rose-50" : "border-gray-200"}`}>
+                        <strong>{tier.name}</strong>
+                        <p className="mt-1 text-gray-600">{tier.minimum === 0 ? "از زمان عضویت" : formatToman(tier.minimum)}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+                <section className="rounded-2xl border border-[#e0e0e2] bg-white p-5">
+                  <h3 className="text-sm font-black">خریدهای محاسبه‌شده در باشگاه</h3>
+                  <p className="mt-2 text-xs text-gray-600">جمع خرید تأییدشده: {formatToman(totalPaidToman)}</p>
+                  {paidOrders.length === 0 ? (
+                    <p className="mt-4 text-xs text-gray-600">هنوز خرید تأییدشده‌ای در باشگاه ثبت نشده است.</p>
+                  ) : (
+                    <ul className="mt-3 divide-y divide-gray-100">
+                      {paidOrders.slice(0, 5).map((order) => (
+                        <li key={order.id} className="flex flex-wrap justify-between gap-2 py-2 text-xs">
+                          <span dir="ltr">{order.id}</span><span>{formatToman(order.total)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {paidOrders.length > 5 && <button type="button" className="mt-3 text-xs font-bold text-rose-700" onClick={() => setActiveTab("downloads")}>مشاهدهٔ همهٔ سفارش‌ها</button>}
+                </section>
                 <div className="grid gap-3 sm:grid-cols-3">
                   {[
                     { title: "کسب امتیاز", text: "به‌ازای هر ۱۰٬۰۰۰ تومان خرید تاییدشده، ۱ امتیاز ثبت می‌شود." },
