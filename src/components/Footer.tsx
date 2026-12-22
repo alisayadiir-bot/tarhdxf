@@ -61,7 +61,7 @@ export default function Footer() {
           <div className="sm:col-span-2 lg:col-span-2 space-y-3">
             <div className="flex items-center gap-2.5">
               <img
-                src="/logo.svg"
+                src="/brand-logo.jpg"
                 alt="نشان برند طرح DXF"
                 className="h-9 w-9 rounded-xl shadow-sm"
               />

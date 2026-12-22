@@ -84,7 +84,7 @@ export default async function BlogPostPage({
           name: "tarhdxf",
           logo: {
             "@type": "ImageObject",
-            url: "https://tarhdxf.ir/logo.svg",
+            url: "https://tarhdxf.ir/brand-logo.jpg",
           },
         },
         mainEntityOfPage: `https://tarhdxf.ir/blog/${post.slug}/`,

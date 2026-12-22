@@ -6,7 +6,6 @@ import { useStore, formatToman } from "@/lib/store";
 import {
   getSupabaseConfig,
   requestBitpayPayment,
-  requestZarinpalPayment,
   upsertOrderToSupabase,
 } from "@/lib/db";
 import { normalizeDigits } from "@/lib/smsParser";
@@ -122,7 +121,7 @@ export default function CartDrawer() {
       return;
     }
     setFormError("");
-    const isOnlinePayment = paymentMethod === "zarinpal" || paymentMethod === "bitpay";
+    const isOnlinePayment = paymentMethod === "bitpay";
     const order = checkoutCardToCard({
       customerName,
       customerPhone: normalizedPhone,
@@ -146,7 +145,7 @@ export default function CartDrawer() {
     setTrackingCode("");
     setCardLast4("");
 
-    if (paymentMethod === "zarinpal" || paymentMethod === "bitpay") {
+    if (paymentMethod === "bitpay") {
       const cfg = getSupabaseConfig(paymentSettings);
       if (!cfg) {
         setCompletedOrderId(order.id);
@@ -167,10 +166,7 @@ export default function CartDrawer() {
         return;
       }
       const callbackUrl = `${window.location.origin}/panel?gateway=${paymentMethod}&orderId=${encodeURIComponent(order.id)}`;
-      const res =
-        paymentMethod === "zarinpal"
-          ? await requestZarinpalPayment(cfg, { orderId: order.id, callbackUrl })
-          : await requestBitpayPayment(cfg, { orderId: order.id, callbackUrl });
+      const res = await requestBitpayPayment(cfg, { orderId: order.id, callbackUrl });
       setIsRedirecting(false);
       if (res.ok && res.paymentUrl) {
         clearCart();
@@ -356,19 +352,6 @@ export default function CartDrawer() {
                   انتخاب روش پرداخت:
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                  {paymentSettings.zarinpalEnabled && (
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod("zarinpal")}
-                      className={`rounded-xl border px-2 py-2 font-bold transition cursor-pointer ${
-                        paymentMethod === "zarinpal"
-                          ? "border-amber-500 bg-amber-50 text-amber-800"
-                          : "border-[#e0e0e2] text-[#62666d]"
-                      }`}
-                    >
-                      زرین‌پال (آنلاین)
-                    </button>
-                  )}
                   {paymentSettings.bitpayEnabled && (
                     <button
                       type="button"

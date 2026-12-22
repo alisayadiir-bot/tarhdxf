@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     siteName: "tarhdxf",
     title: pageTitle,
     description: pageDescription,
-    images: [{ url: "/logo.svg", alt: "نشان برند tarhdxf" }],
+    images: [{ url: "/brand-logo.jpg", alt: "نشان برند tarhdxf" }],
   },
 };
 

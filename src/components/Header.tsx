@@ -96,7 +96,7 @@ export default function Header() {
         <div className="flex flex-1 items-center gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
             <img
-              src="/logo.svg"
+              src="/brand-logo.jpg"
               alt="نشان برند طرح DXF"
               className="h-10 w-10 rounded-xl shadow-sm transition-transform group-hover:scale-105"
             />

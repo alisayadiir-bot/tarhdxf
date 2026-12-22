@@ -96,7 +96,7 @@ export default function RootLayout({
         "@type": "Organization",
         name: "tarhdxf",
         url: "https://tarhdxf.ir/",
-        logo: "https://tarhdxf.ir/logo.svg",
+        logo: "https://tarhdxf.ir/brand-logo.jpg",
         description: "فروشگاه فایل‌های آماده DXF و طرح‌های CNC چوب، همراه با امکان ثبت درخواست طراحی اختصاصی.",
       },
       {

@@ -2968,26 +2968,6 @@ export default function AdminPanelPage() {
 
               <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
                 <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
-                  <span>درگاه زرین‌پال (ZarinPal)</span>
-                  <input
-                    type="checkbox"
-                    checked={zarinpalEnabled}
-                    onChange={(e) => setZarinpalEnabled(e.target.checked)}
-                    className="h-4 w-4 accent-amber-500"
-                  />
-                </label>
-                <input
-                  type="text"
-                  dir="ltr"
-                  value={zarinpalMerchantId}
-                  onChange={(e) => setZarinpalMerchantId(e.target.value)}
-                  placeholder="ZarinPal Merchant ID (36-char UUID)"
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
-                />
-              </div>
-
-              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
-                <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
                   <span>درگاه بیت‌پی (BitPay)</span>
                   <input
                     type="checkbox"
