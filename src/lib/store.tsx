@@ -151,9 +151,10 @@ const NEW_SITE_PRODUCT_IDS = new Set([
 ]);
 
 function addMissingSiteProducts(products: DxfProduct[]): DxfProduct[] {
-  const existingIds = new Set(products.map((product) => product.id));
+  const keptProducts = products.filter((product) => NEW_SITE_PRODUCT_IDS.has(product.id));
+  const existingIds = new Set(keptProducts.map((product) => product.id));
   return [
-    ...products,
+    ...keptProducts,
     ...INITIAL_PRODUCTS.filter(
       (product) => NEW_SITE_PRODUCT_IDS.has(product.id) && !existingIds.has(product.id)
     ),
@@ -182,7 +183,9 @@ function normalizeSiteConfig(input: Partial<SiteConfig>): SiteConfig {
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [products, setProducts] = useState<DxfProduct[]>(INITIAL_PRODUCTS);
+  const [products, setProducts] = useState<DxfProduct[]>(
+    INITIAL_PRODUCTS.filter((product) => NEW_SITE_PRODUCT_IDS.has(product.id))
+  );
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [orders, setOrders] = useState<StoreOrder[]>(INITIAL_ORDERS);
