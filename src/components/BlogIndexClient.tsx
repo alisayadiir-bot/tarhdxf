@@ -1,12 +1,20 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { BookOpen, Clock, ArrowLeft, Tag } from "lucide-react";
 
 export default function BlogIndexClient() {
   const { blogPosts } = useStore();
+  const [selectedCategory, setSelectedCategory] = useState("همه مقاله‌ها");
+  const categories = useMemo(
+    () => ["همه مقاله‌ها", ...Array.from(new Set(blogPosts.map((post) => post.category)))],
+    [blogPosts]
+  );
+  const visiblePosts = selectedCategory === "همه مقاله‌ها"
+    ? blogPosts
+    : blogPosts.filter((post) => post.category === selectedCategory);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
@@ -23,8 +31,22 @@ export default function BlogIndexClient() {
         </p>
       </div>
 
+      <nav aria-label="دسته‌بندی مقالات" className="flex gap-2 overflow-x-auto pb-1">
+        {categories.map((category) => (
+          <button
+            key={category}
+            type="button"
+            onClick={() => setSelectedCategory(category)}
+            aria-pressed={selectedCategory === category}
+            className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition ${selectedCategory === category ? "border-[#ef394e] bg-[#ef394e] text-white" : "border-[#e0e0e2] bg-white text-[#424750] hover:border-[#ef394e] hover:text-[#ef394e]"}`}
+          >
+            {category}
+          </button>
+        ))}
+      </nav>
+
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {blogPosts.map((post) => (
+        {visiblePosts.map((post) => (
           <article
             key={post.slug}
             className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#e0e0e2] bg-white shadow-sm hover:shadow-xl hover:border-[#ef394e]/40 transition"

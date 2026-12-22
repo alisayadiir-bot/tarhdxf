@@ -28,6 +28,7 @@ import {
   testSupabaseConnection,
   uploadFileToSupabaseStorage,
 } from "@/lib/db";
+import { compressImageForUpload, formatFileSize } from "@/lib/imageCompression";
 import {
   ShieldCheck,
   TrendingUp,
@@ -402,13 +403,25 @@ export default function AdminPanelPage() {
       return;
     }
     setBusy(true);
-    const res = await uploadFileToSupabaseStorage(cfg, file, prefix);
-    setBusy(false);
-    if (res.ok && res.url) {
-      onSuccess(res.url);
-      notify("فایل با موفقیت روی سرور ابری آپلود شد.");
-    } else {
-      notify(`خطا در آپلود: ${res.error || "نامشخص"}`);
+    try {
+      const isImage = prefix === "img";
+      const prepared = isImage ? await compressImageForUpload(file) : null;
+      const uploadFile = prepared?.file || file;
+      const res = await uploadFileToSupabaseStorage(cfg, uploadFile, prefix);
+      if (res.ok && res.url) {
+        onSuccess(res.url);
+        notify(
+          prepared
+            ? `عکس فشرده و آپلود شد: ${formatFileSize(prepared.originalBytes)} ← ${formatFileSize(prepared.uploadedBytes)}`
+            : "فایل با موفقیت روی سرور ابری آپلود شد."
+        );
+      } else {
+        notify(`خطا در آپلود: ${res.error || "نامشخص"}`);
+      }
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "آماده‌سازی تصویر ناموفق بود.");
+    } finally {
+      setBusy(false);
     }
   };
 

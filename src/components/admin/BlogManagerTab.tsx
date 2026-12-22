@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { getSupabaseConfig, uploadFileToSupabaseStorage } from "@/lib/db";
+import { compressImageForUpload, formatFileSize } from "@/lib/imageCompression";
 import { BlogPost } from "@/types";
 import {
   BookOpen,
@@ -97,13 +98,21 @@ export default function BlogManagerTab({
       return;
     }
     setUploadingCover(true);
-    const res = await uploadFileToSupabaseStorage(cfg, file, "blog");
-    setUploadingCover(false);
-    if (res.ok && res.url) {
-      setCoverImage(res.url);
-      onNotify("تصویر کاور مقاله آپلود شد.");
-    } else {
-      onNotify(res.error || "خطا در آپلود تصویر کاور");
+    try {
+      const prepared = await compressImageForUpload(file, 1400, 0.8);
+      const res = await uploadFileToSupabaseStorage(cfg, prepared.file, "blog");
+      if (res.ok && res.url) {
+        setCoverImage(res.url);
+        onNotify(
+          `کاور فشرده و آپلود شد: ${formatFileSize(prepared.originalBytes)} ← ${formatFileSize(prepared.uploadedBytes)}`
+        );
+      } else {
+        onNotify(res.error || "خطا در آپلود تصویر کاور");
+      }
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : "آماده‌سازی تصویر ناموفق بود.");
+    } finally {
+      setUploadingCover(false);
     }
   };
 

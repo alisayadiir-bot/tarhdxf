@@ -31,6 +31,7 @@ import {
   Armchair,
   Percent,
   Clock,
+  BookOpen,
   ChevronDown,
   Heart,
   BadgeCheck,
@@ -362,6 +363,19 @@ function HomePageInner() {
             );
           })}
         </div>
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-2xl border border-cyan-100 bg-gradient-to-l from-[#102234] to-[#1d3043] p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex items-start gap-3">
+          <span className="rounded-xl bg-cyan-300/15 p-2.5 text-cyan-200"><BookOpen className="h-5 w-5" /></span>
+          <div>
+            <h2 className="text-base font-black">مجلهٔ آموزشی DXF و CNC</h2>
+            <p className="mt-1 text-xs leading-6 text-white/75">راهنماهای مستقل برای آماده‌سازی فایل، برش لیزر و طراحی CNC؛ دسته‌بندی‌شده جدا از محصولات.</p>
+          </div>
+        </div>
+        <Link href="/blog/" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-[#102234] hover:bg-cyan-100">
+          دیدن مقاله‌ها <ArrowLeft className="h-4 w-4" />
+        </Link>
       </section>
 
       {/* 3. AMAZING OFFERS STRIP (شگفت‌انگیزهای امروز) */}
