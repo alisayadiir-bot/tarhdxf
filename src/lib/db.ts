@@ -1,4 +1,4 @@
-import { getAdminAccessToken } from "./adminAuth";
+import { getAdminAccessToken, getAdminClient } from "./adminAuth";
 import {
   AccountingEntry,
   AdBanner,
@@ -251,6 +251,26 @@ export async function upsertProductToSupabase(
     body: JSON.stringify([{ id: product.id, data: product }]),
   });
   return { ok: res.ok, error: res.error };
+}
+
+export async function saveExistingProductToSupabase(cfg: SupabaseConfig, product: DxfProduct) {
+  try {
+    if (!(await getAdminAccessToken(cfg))) {
+      return { ok: false as const, error: "نشست مدیر فعال نیست. دوباره وارد پنل شوید." };
+    }
+    const { data, error } = await getAdminClient(cfg)
+      .from("products")
+      .update({ data: product })
+      .eq("id", product.id)
+      .select("id,data")
+      .single();
+    if (error || data?.id !== product.id || data.data?.price !== product.price) {
+      return { ok: false as const, error: error?.message || "دیتابیس ذخیرهٔ قیمت را تأیید نکرد." };
+    }
+    return { ok: true as const, product: data.data as DxfProduct };
+  } catch (error) {
+    return { ok: false as const, error: error instanceof Error ? error.message : "ارتباط با دیتابیس برقرار نشد." };
+  }
 }
 
 export async function upsertBlogPostToSupabase(

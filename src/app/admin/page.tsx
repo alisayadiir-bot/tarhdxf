@@ -186,6 +186,8 @@ export default function AdminPanelPage() {
   const [uploadingEditDxf, setUploadingEditDxf] = useState(false);
   const [uploadingEditPrivate, setUploadingEditPrivate] = useState(false);
   const [editPrivateError, setEditPrivateError] = useState("");
+  const [editSaveError, setEditSaveError] = useState("");
+  const [savingProduct, setSavingProduct] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [refreshingOrders, setRefreshingOrders] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -422,7 +424,7 @@ export default function AdminPanelPage() {
   const currentProductPage = Math.min(productPage, productPageCount);
   const productOffset = (currentProductPage - 1) * PRODUCT_PAGE_SIZE;
   const visibleProducts = filteredProducts.slice(productOffset, productOffset + PRODUCT_PAGE_SIZE);
-  const productUploadInProgress = uploadingEditImg || uploadingEditDxf || uploadingEditPrivate;
+  const productUploadInProgress = uploadingEditImg || uploadingEditDxf || uploadingEditPrivate || savingProduct;
 
   const customerMap = new Map<
     string,
@@ -1264,12 +1266,17 @@ export default function AdminPanelPage() {
                       min={0}
                       aria-label="قیمت محصول به تومان"
                       defaultValue={p.price}
-                      onBlur={(event) => {
-                        const price = event.target.valueAsNumber;
+                      onBlur={async (event) => {
+                        const input = event.currentTarget;
+                        const price = input.valueAsNumber;
                         if (!Number.isFinite(price) || price < 0) {
                           event.target.value = String(p.price);
                         } else if (price !== p.price) {
-                          updateProduct(p.id, { price });
+                          const result = await updateProduct(p.id, { price });
+                          if (!result.ok) {
+                            input.value = String(p.price);
+                            notify(result.error || "ذخیرهٔ قیمت ناموفق بود.");
+                          }
                         }
                       }}
                       className="w-28 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-amber-300 tabular-nums"
@@ -1278,6 +1285,7 @@ export default function AdminPanelPage() {
                       type="button"
                       onClick={() => {
                         setEditPrivateError("");
+                        setEditSaveError("");
                         setEditingProduct(p);
                       }}
                       className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/15 px-2.5 py-1.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
@@ -1791,8 +1799,10 @@ export default function AdminPanelPage() {
               <button
                 type="button"
                 disabled={productUploadInProgress || !editingProduct.title.trim() || !Number.isFinite(editingProduct.price) || editingProduct.price < 0}
-                onClick={() => {
-                  updateProduct(editingProduct.id, {
+                onClick={async () => {
+                  setSavingProduct(true);
+                  setEditSaveError("");
+                  const result = await updateProduct(editingProduct.id, {
                     title: editingProduct.title,
                     slug: editingProduct.slug,
                     tags: editingProduct.tags,
@@ -1815,13 +1825,19 @@ export default function AdminPanelPage() {
                     seoTitle: editingProduct.seoTitle,
                     seoDescription: editingProduct.seoDescription,
                   });
+                  setSavingProduct(false);
+                  if (!result.ok) {
+                    setEditSaveError(result.error || "ذخیرهٔ تغییرات ناموفق بود.");
+                    return;
+                  }
                   setEditingProduct(null);
-                  notify("تغییرات محصول ثبت شد. وضعیت همگام‌سازی را در پنل بررسی کنید.");
+                  notify("تغییرات محصول در دیتابیس ذخیره شد.");
                 }}
                 className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
               >
-                ذخیره تغییرات محصول
+                {savingProduct ? "در حال ذخیره…" : "ذخیره تغییرات محصول"}
               </button>
+              {editSaveError && <p role="alert" className="w-full text-xs text-rose-300">{editSaveError}</p>}
             </div>
         </ProductEditorDialog>
       )}

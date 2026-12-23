@@ -44,6 +44,7 @@ import {
   upsertBlogPostToSupabase,
   upsertOrderToSupabase,
   upsertProductToSupabase,
+  saveExistingProductToSupabase,
   upsertSettingToSupabase,
 } from "@/lib/db";
 
@@ -111,7 +112,7 @@ interface StoreContextValue {
   updateProduct: (
     productId: string,
     patch: Partial<Omit<DxfProduct, "id" | "createdAt">>
-  ) => void;
+  ) => Promise<{ ok: boolean; error?: string }>;
   deleteProduct: (productId: string) => void;
   updateProductPrice: (productId: string, price: number) => void;
   addBlogPost: (post: BlogPost) => void;
@@ -565,18 +566,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     runCloudSave((cfg) => upsertProductToSupabase(cfg, newProd));
   };
 
-  const updateProduct = (
+  const updateProduct = async (
     productId: string,
     patch: Partial<Omit<DxfProduct, "id" | "createdAt">>
   ) => {
     const existing = products.find((p) => p.id === productId);
-    const updated = existing ? { ...existing, ...patch } : null;
-    setProducts((prev) =>
-      prev.map((p) => (p.id === productId ? { ...p, ...patch } : p))
-    );
-    if (updated) {
-      runCloudSave((cfg) => upsertProductToSupabase(cfg, updated));
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!existing || !cfg) return { ok: false, error: "محصول یا اتصال دیتابیس در دسترس نیست." };
+    setSyncStatus("saving");
+    setLastSyncError(null);
+    const result = await saveExistingProductToSupabase(cfg, { ...existing, ...patch });
+    if (!result.ok) {
+      setSyncStatus("error");
+      setLastSyncError(result.error);
+      return result;
     }
+    setProducts((prev) => prev.map((p) => p.id === productId ? result.product : p));
+    setSyncStatus("saved");
+    return { ok: true };
   };
 
   const deleteProduct = (productId: string) => {
