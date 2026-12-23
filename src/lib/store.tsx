@@ -157,11 +157,14 @@ const NEW_SITE_PRODUCT_IDS = new Set([
 ]);
 
 function addMissingSiteProducts(products: DxfProduct[]): DxfProduct[] {
-  // Keep the five explicitly curated catalog products, plus products created
-  // from the admin panel (dxf-<timestamp>) and the manually imported test set.
+  // Keep curated catalog products, products created in the admin panel, and
+  // explicitly imported TDXF catalog products. Do not revive the old mock list.
   // Previously this fixed allowlist silently hid every newly added product.
   const keptProducts = products.filter(
-    (product) => NEW_SITE_PRODUCT_IDS.has(product.id) || /^dxf-\d+$/.test(product.id)
+    (product) =>
+      NEW_SITE_PRODUCT_IDS.has(product.id) ||
+      /^dxf-\d+$/.test(product.id) ||
+      /^tdxf-\d{4}$/.test(product.id)
   );
   const existingIds = new Set(keptProducts.map((product) => product.id));
   return [
