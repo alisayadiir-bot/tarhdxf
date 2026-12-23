@@ -15,8 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-const GH_PAT_STORAGE_KEY = "tarhdxf_gh_pat";
-const GH_REPO_STORAGE_KEY = "tarhdxf_gh_repo";
+const GH_REPO = "alisayadiir-bot/tarhdxf";
 
 function csvCell(value: string | number | undefined): string {
   const str = String(value ?? "");
@@ -51,7 +50,6 @@ export default function SeoManagerTab({
 
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
   const [ghPat, setGhPat] = useState("");
-  const [ghRepo, setGhRepo] = useState("alisa1368/tarhdxf");
   const [deploying, setDeploying] = useState(false);
 
   useEffect(() => {
@@ -65,17 +63,6 @@ export default function SeoManagerTab({
     );
     setClustersText((siteConfig.keywordClusters || []).join("\n"));
   }, [siteConfig]);
-
-  useEffect(() => {
-    try {
-      const savedPat = localStorage.getItem(GH_PAT_STORAGE_KEY);
-      const savedRepo = localStorage.getItem(GH_REPO_STORAGE_KEY);
-      if (savedPat) setGhPat(savedPat);
-      if (savedRepo) setGhRepo(savedRepo);
-    } catch {
-      // ignore
-    }
-  }, []);
 
   const cfg = getSupabaseConfig(paymentSettings);
   const liveTorobUrl = cfg
@@ -201,22 +188,16 @@ export default function SeoManagerTab({
 
   const handleTriggerGithubRebuild = async () => {
     const token = ghPat.trim();
-    const repo = ghRepo.trim();
-    if (!token || !repo.includes("/")) {
-      onNotify("لطفاً نام مخزن (owner/repo) و GitHub Token (PAT) را وارد کنید.");
+    if (!token) {
+      window.open(`https://github.com/${GH_REPO}/actions/workflows/deploy.yml`, "_blank", "noopener,noreferrer");
+      onNotify("در صفحه GitHub روی Run workflow بزنید تا انتشار شروع شود.");
       return;
-    }
-    try {
-      localStorage.setItem(GH_PAT_STORAGE_KEY, token);
-      localStorage.setItem(GH_REPO_STORAGE_KEY, repo);
-    } catch {
-      // ignore
     }
 
     setDeploying(true);
     try {
       const res = await fetch(
-        `https://api.github.com/repos/${repo}/actions/workflows/deploy.yml/dispatches`,
+        `https://api.github.com/repos/${GH_REPO}/actions/workflows/deploy.yml/dispatches`,
         {
           method: "POST",
           headers: {
@@ -228,6 +209,7 @@ export default function SeoManagerTab({
         }
       );
       if (res.ok || res.status === 204) {
+        setGhPat("");
         onNotify("بیلد و انتشار مجدد سایت در GitHub Actions با موفقیت شروع شد!");
       } else {
         const txt = await res.text();
@@ -428,14 +410,13 @@ export default function SeoManagerTab({
             بازسازی استاتیک سایت (GitHub Pages Rebuild)
           </h3>
           <p className="text-[11px] text-gray-400 leading-6">
-            تغییرات محصولات و مقالات بلافاصله در کلاد ذخیره و نمایش داده می‌شوند؛ اما برای به‌روزرسانی متای استاتیک و Sitemap گوگل، می‌توانید با یک کلیک بیلد مجدد GitHub Actions را اجرا کنید (توکن فقط در مرورگر خودتان ذخیره می‌شود).
+            برای انتشار مجدد بدون توکن، صفحه GitHub را باز کنید و روی Run workflow بزنید. برای اجرای مستقیم می‌توانید توکن محدود مخزن را وارد کنید. توکن ذخیره نمی‌شود.
           </p>
           <input
             type="text"
             dir="ltr"
-            value={ghRepo}
-            onChange={(e) => setGhRepo(e.target.value)}
-            placeholder="owner/repo (مثلاً alisa1368/tarhdxf)"
+            value={GH_REPO}
+            readOnly
             className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
           />
           <input
@@ -443,7 +424,7 @@ export default function SeoManagerTab({
             dir="ltr"
             value={ghPat}
             onChange={(e) => setGhPat(e.target.value)}
-            placeholder="GitHub Personal Access Token (workflow scope)"
+            placeholder="توکن GitHub (اختیاری)"
             className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
           />
           <button
