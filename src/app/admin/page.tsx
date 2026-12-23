@@ -368,7 +368,6 @@ export default function AdminPanelPage() {
   const paidOrders = orders.filter((order) => order.status === "paid");
   const paidRevenue = paidOrders
     .reduce((sum, o) => sum + o.total, 0);
-  const averageOrderValue = paidOrders.length ? paidRevenue / paidOrders.length : 0;
   const productOrderCounts = new Map<string, number>();
   for (const order of paidOrders) {
     for (const item of order.items) {
@@ -700,24 +699,17 @@ export default function AdminPanelPage() {
 
       {activeTab === "dashboard" && (
         <section className="space-y-5" aria-label="نمای کلی مدیریت فروشگاه">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <article className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
-              <p className="text-xs text-gray-400">میانگین مبلغ سفارش پرداخت‌شده</p>
-              <p className="mt-2 text-xl font-black text-cyan-300 tabular-nums">{formatToman(averageOrderValue)}</p>
-            </article>
-            <article className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
-              <p className="text-xs text-gray-400">تعداد سفارش‌های پرداخت‌شده</p>
-              <p className="mt-2 text-xl font-black text-emerald-300 tabular-nums">{paidOrders.length.toLocaleString("fa-IR")}</p>
-            </article>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button type="button" className="rounded-2xl border border-cyan-400/25 bg-cyan-400/5 p-5 text-right hover:bg-cyan-400/10"
+              onClick={() => { setProductSearch(""); setProductCatFilter("همه طرح‌ها"); setMissingProductFileOnly(false); setProductPage(1); setActiveTab("products"); }}>
+              <span className="flex items-center gap-2 font-bold text-cyan-200"><Package className="h-4 w-4" /> مدیریت محصولات</span>
+              <span className="mt-2 block text-xs text-gray-300">جست‌وجو و ویرایش محصولات فروشگاه</span>
+            </button>
             <button type="button" className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5 text-right hover:border-amber-400/40"
-              onClick={() => { setProductSearch(""); setProductCatFilter("همه طرح‌ها"); setMissingProductFileOnly(true); setActiveTab("products"); }}>
+              onClick={() => { setProductSearch(""); setProductCatFilter("همه طرح‌ها"); setMissingProductFileOnly(true); setProductPage(1); setActiveTab("products"); }}>
               <p className="text-xs text-gray-400">محصول‌های نیازمند بررسی فایل</p>
               <p className={`mt-2 text-xl font-black tabular-nums ${productsMissingDownload ? "text-amber-300" : "text-emerald-300"}`}>{productsMissingDownload.toLocaleString("fa-IR")}</p>
             </button>
-            <article className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
-              <p className="text-xs text-gray-400">میانگین فروش به هر مشتری خریدار</p>
-              <p className="mt-2 text-xl font-black text-purple-300 tabular-nums">{formatToman(customerList.length ? paidRevenue / Math.max(1, customerList.filter((customer) => customer.totalSpent > 0).length) : 0)}</p>
-            </article>
           </div>
 
           <div className="grid gap-4 xl:grid-cols-5">
