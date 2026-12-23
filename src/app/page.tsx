@@ -224,10 +224,9 @@ function HomePageInner() {
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-8">
       {/* 1. FULL-WIDTH HERO SLIDER */}
       <section>
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#1e2235] via-[#282c42] to-[#171926] text-white shadow-sm">
-          {activeSlide && (
-            <div className="grid grid-cols-1 sm:grid-cols-12 items-center min-h-[290px] sm:min-h-[340px]">
-              <div className="sm:col-span-7 p-6 sm:p-8 space-y-4">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-[#24293b] via-[#1a1e2d] to-[#10131d] text-white shadow-sm">
+            <div className="grid grid-cols-1 items-center sm:min-h-[355px] sm:grid-cols-12">
+              <div className={`space-y-4 p-6 sm:p-10 ${activeSlide?.previewImage ? "sm:col-span-7" : "sm:col-span-12"}`}>
                 <span
                   className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-white"
                   style={{ backgroundColor: siteConfig.primaryColor || "#ef394e" }}
@@ -235,37 +234,30 @@ function HomePageInner() {
                   <Sparkles className="h-3.5 w-3.5" />
                   {siteConfig.heroBadge}
                 </span>
-                <h1 className="text-2xl sm:text-3xl font-black leading-snug">
+                <h1 className="max-w-xl text-3xl font-black leading-snug sm:text-4xl sm:leading-snug">
                   {siteConfig.heroTitle}
                 </h1>
-                <p className="text-xs sm:text-sm text-gray-300 leading-7">
+                <p className="max-w-lg text-sm leading-7 text-gray-300">
                   {siteConfig.heroDescription}
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <a
                     href="#catalog"
-                    className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold text-white hover:opacity-90 transition"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white transition hover:opacity-90"
                     style={{ backgroundColor: siteConfig.primaryColor || "#ef394e" }}
                   >
                     {siteConfig.heroCtaText}
                     <ArrowLeft className="h-4 w-4" />
                   </a>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewProduct(activeSlide)}
-                    className="rounded-xl bg-white/10 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/20 transition cursor-pointer"
-                  >
-                    پیش‌نمایش این طرح
-                  </button>
                 </div>
               </div>
 
-              <div className="sm:col-span-5 p-4 flex flex-col items-center justify-center">
-                {activeSlide.previewImage && (
+              {activeSlide?.previewImage && (
+              <div className="flex flex-col items-center justify-center px-4 pb-5 sm:col-span-5 sm:py-6">
                   <div className="hero-3d-stage group relative flex h-60 w-full items-center justify-center sm:h-64" style={{ perspective: "1100px" }}>
                     <div className="hero-3d-orbit pointer-events-none absolute h-52 w-52 rounded-full border border-cyan-200/15 sm:h-60 sm:w-60" />
                     <div className="hero-3d-orbit hero-3d-orbit-delayed pointer-events-none absolute h-44 w-64 rounded-[50%] border border-rose-200/15" />
-                    <div className="hero-3d-card relative z-10 w-[86%] cursor-pointer rounded-2xl border border-white/60 bg-white/95 p-2 shadow-2xl shadow-black/40 transition duration-500 group-hover:[transform:rotateY(0deg)_rotateX(0deg)_translateY(-6px)]" style={{ transform: "rotateY(-13deg) rotateX(5deg)" }} onClick={() => setPreviewProduct(activeSlide)}>
+                    <button type="button" className="hero-3d-card relative z-10 w-[86%] cursor-pointer rounded-2xl border border-white/60 bg-white/95 p-2 text-right shadow-2xl shadow-black/40 transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-safe:[transform:rotateY(-10deg)_rotateX(4deg)] motion-safe:hover:[transform:translateY(-4px)]" onClick={() => setPreviewProduct(activeSlide)}>
                       <img
                         src={activeSlide.previewImage}
                         alt={`${activeSlide.title} - پیش‌نمایش فایل DXF ${activeSlide.category}`}
@@ -276,13 +268,10 @@ function HomePageInner() {
                       />
                       <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-2 text-[10px] font-black text-[#111827]">
                         <span className="truncate">{activeSlide.title}</span>
-                        <span className="shrink-0 rounded-md bg-[#111827] px-2 py-1 font-[family-name:var(--font-mono)] text-cyan-200">DXF</span>
+                        <span className="shrink-0 rounded-md bg-[#111827] px-2 py-1 text-white">مشاهدهٔ طرح</span>
                       </div>
-                    </div>
-                    <span className="absolute right-1 top-5 z-20 rounded-xl border border-white/15 bg-[#111827]/90 px-3 py-2 text-[10px] font-black text-cyan-100 shadow-xl backdrop-blur sm:right-0">فایل برداری</span>
-                    <span className="absolute bottom-5 left-0 z-20 rounded-xl border border-white/15 bg-[#ef394e]/90 px-3 py-2 text-[10px] font-black text-white shadow-xl backdrop-blur sm:left-1">پیش‌نمایش واقعی</span>
+                    </button>
                   </div>
-                )}
                 <div className="mt-3 flex items-center gap-1.5">
                   {heroSlides.map((s, idx) => (
                     <button
@@ -290,6 +279,7 @@ function HomePageInner() {
                       type="button"
                       onClick={() => setHeroSlide(idx)}
                       aria-label={`اسلاید ${idx + 1}`}
+                      aria-pressed={heroSlide === idx}
                       className={`h-2 rounded-full transition-all cursor-pointer ${
                         heroSlide === idx ? "w-6 bg-[#ef394e]" : "w-2 bg-white/40"
                       }`}
@@ -297,17 +287,17 @@ function HomePageInner() {
                   ))}
                 </div>
               </div>
+              )}
             </div>
-          )}
         </div>
       </section>
 
       <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label="مزیت‌های خرید از طرح دی‌ایکس‌اف">
         {[
-          { icon: Search, title: "پیش‌نمایش پیش از خرید", detail: "جزئیات طرح را قبل از سفارش ببینید" },
-          { icon: FileCode2, title: "فرمت‌های متنوع", detail: "فرمت‌های هر محصول را بررسی کنید" },
-          { icon: BadgeCheck, title: "لایسنس روشن", detail: "شخصی یا تجاری را خودتان انتخاب کنید" },
-          { icon: CheckCircle2, title: "پیگیری در پنل", detail: "وضعیت سفارش و دانلود را یکجا ببینید" },
+          { icon: Search, title: "پیش‌نمایش هر طرح", detail: "تصویر همان محصول را پیش از خرید ببینید" },
+          { icon: BadgeCheck, title: "مجوز روشن", detail: "پیش از پرداخت، نوع استفاده را انتخاب کنید" },
+          { icon: FileCode2, title: "شناسهٔ یکتای محصول", detail: "کد طرح در سفارش و حساب شما ثبت می‌شود" },
+          { icon: CheckCircle2, title: "دسترسی امن", detail: "لینک فایل در حساب سفارش نگهداری می‌شود" },
         ].map((item) => (
           <div
             key={item.title}
@@ -329,7 +319,8 @@ function HomePageInner() {
 
       {/* 2. QUICK CATEGORY CIRCLES (DIGIKALA ICON BAR) */}
       <section className="rounded-2xl border border-[#e0e0e2] bg-white p-4 sm:p-5 shadow-sm">
-        <div className="flex items-center justify-between gap-4 overflow-x-auto no-scrollbar pb-1">
+        <h2 className="mb-3 text-base font-black text-[#111827]">دسته‌بندی طرح‌ها</h2>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-7">
           {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((cat) => {
             const Icon = CATEGORY_ICONS[cat] || Grid;
             const active = selectedCategory === cat;
@@ -337,11 +328,12 @@ function HomePageInner() {
               <button
                 key={cat}
                 type="button"
+                aria-pressed={active}
                 onClick={() => {
                   setSelectedCategory(cat);
                   document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
                 }}
-                className="flex flex-col items-center gap-2 min-w-[100px] shrink-0 group cursor-pointer"
+                className="group flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-[#e0e0e2] p-2 transition hover:border-[#ef394e]/40"
               >
                 <div
                   className={`flex h-14 w-14 items-center justify-center rounded-2xl border transition ${
@@ -476,7 +468,11 @@ function HomePageInner() {
       <AdBannerSlot position="mid-catalog" />
 
       {/* 4. WOOCOMMERCE / DIGIKALA SHOP ARCHIVE (COLLAPSIBLE FILTER BAR + FULL-WIDTH GRID) */}
-      <section id="catalog" className="space-y-4">
+      <section id="catalog" className="scroll-mt-32 space-y-4" aria-labelledby="catalog-title">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="catalog-title" className="text-xl font-black text-[#111827] sm:text-2xl">کاتالوگ طرح‌ها</h2>
+          <span aria-live="polite" className="text-xs tabular-nums text-[#62666d]">{filteredProducts.length.toLocaleString("fa-IR")} طرح</span>
+        </div>
         {/* Compact Toolbar: Filter Icon Button + Sort + Count */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e0e0e2] bg-white px-4 py-3 shadow-sm">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -484,6 +480,7 @@ function HomePageInner() {
               type="button"
               onClick={() => setFiltersOpen((v) => !v)}
               aria-expanded={filtersOpen}
+              aria-controls="catalog-filters"
               className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
                 filtersOpen || hasActiveFilters
                   ? "border-[#ef394e] bg-[#ef394e] text-white shadow-sm"
@@ -491,7 +488,7 @@ function HomePageInner() {
               }`}
             >
               <SlidersHorizontal className="h-4 w-4" />
-              <span>فیلترها و دسته‌بندی</span>
+              <span>فیلترها</span>
               {hasActiveFilters && (
                 <span className="rounded-md bg-white/25 px-1.5 py-0.5 text-[10px] font-black">
                   فعال
@@ -511,7 +508,16 @@ function HomePageInner() {
 
             <span className="hidden sm:block h-5 w-px bg-[#e0e0e2]" />
 
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <label className="sm:hidden">
+              <span className="sr-only">مرتب‌سازی محصولات</span>
+              <select value={sortBy} onChange={(event) => setSortBy(event.target.value as typeof sortBy)} className="min-h-10 rounded-xl border border-[#e0e0e2] bg-white px-2 text-xs font-semibold text-[#424750]">
+                <option value="popular">بالاترین امتیاز</option>
+                <option value="newest">جدیدترین</option>
+                <option value="price-asc">ارزان‌ترین</option>
+                <option value="price-desc">گران‌ترین</option>
+              </select>
+            </label>
+            <div className="hidden flex-wrap items-center gap-1.5 text-xs sm:flex">
               <span className="font-bold text-[#0c0c0c] hidden sm:inline">مرتب‌سازی:</span>
               {[
                 { id: "popular", label: "بالاترین امتیاز" },
@@ -539,14 +545,17 @@ function HomePageInner() {
             </div>
           </div>
 
-          <span className="text-xs text-[#81858b] tabular-nums">
-            {filteredProducts.length.toLocaleString("fa-IR")} طرح آماده
-          </span>
         </div>
 
         {/* Collapsible Filter Panel (only shown when user clicks the Filter icon) */}
         {filtersOpen && (
-          <div className="rounded-2xl border border-[#e0e0e2] bg-white p-5 shadow-md space-y-5">
+          <div id="catalog-filters" className="space-y-5 rounded-2xl border border-[#e0e0e2] bg-white p-4 shadow-sm sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-bold text-[#111827]">فیلتر طرح‌ها</h3>
+              <button type="button" onClick={() => setFiltersOpen(false)} className="min-h-10 rounded-lg bg-[#f5f5f7] px-3 text-xs font-bold text-[#424750]">
+                نمایش {filteredProducts.length.toLocaleString("fa-IR")} نتیجه
+              </button>
+            </div>
             {/* Search inside catalog */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f0f0f1] pb-4">
               <div className="relative flex-1 max-w-md">
@@ -742,7 +751,7 @@ function HomePageInner() {
                 return (
                   <div
                     key={product.id}
-                    className="group flex flex-col justify-between rounded-2xl border border-[#e0e0e2] bg-white p-4 hover:shadow-xl hover:border-[#ef394e]/40 transition"
+                    className="group flex flex-col justify-between rounded-2xl border border-[#e0e0e2] bg-white p-3 shadow-sm transition hover:border-[#ef394e]/40 hover:shadow-md sm:p-4"
                   >
                     <div className="space-y-3">
                       <div
@@ -756,7 +765,7 @@ function HomePageInner() {
                             width={400}
                             height={300}
                             loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            className="h-full w-full object-contain p-2 transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
                           />
                         ) : (
                           <DxfSvgThumb pattern={product.pattern} />
@@ -852,7 +861,7 @@ function HomePageInner() {
                       <button
                         type="button"
                         onClick={() => handleQuickBuy(product)}
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                           addedId === product.id
                             ? "bg-emerald-600 text-white"
                             : "bg-[#ef394e]/10 text-[#ef394e] hover:bg-[#ef394e] hover:text-white"

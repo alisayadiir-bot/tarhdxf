@@ -17,6 +17,7 @@ import {
   Download,
   Calculator,
   ArrowLeft,
+  ChevronDown,
 } from "lucide-react";
 
 export default function Header() {
@@ -25,6 +26,8 @@ export default function Header() {
   const { products, cart, setIsCartOpen, currentUser, siteConfig, customPages } = useStore();
   const headerPages = customPages.filter((p) => p.enabled && p.showInHeader);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [headerQuery, setHeaderQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const searchContainerRef = useRef<HTMLFormElement>(null);
@@ -48,6 +51,8 @@ export default function Header() {
   useEffect(() => {
     setSearchOpen(false);
     setMobileOpen(false);
+    setCategoriesOpen(false);
+    setMoreOpen(false);
   }, [pathname]);
 
   // Close search dropdown on Escape or outside click
@@ -81,7 +86,7 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-[#e0e0e2] shadow-sm">
+    <header className="sticky top-0 z-40 border-b border-[#e0e0e2] bg-white shadow-sm">
       {/* Top Promo Strip (Digikala style) */}
       <div
         className="text-white text-[11px] sm:text-xs py-1.5 px-4 text-center font-medium"
@@ -261,28 +266,44 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Category Sub-Bar (Desktop) */}
+      {/* Compact category navigation with a scan-friendly mega menu. */}
       <div className="hidden md:block border-t border-[#f0f0f1] bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 sm:px-6 lg:px-8 min-h-10 py-1 text-[11px] lg:text-xs">
-          <nav className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1 xl:gap-x-5">
-            {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((cat) => {
-              const catInfo = getCategoryByName(cat);
-              const href = catInfo
-                ? `/category/${catInfo.slug}`
-                : `/?cat=${encodeURIComponent(cat)}#catalog`;
-              return (
-                <Link
-                  key={cat}
-                  href={href}
-                  className="shrink-0 whitespace-nowrap font-medium text-[#424750] hover:text-[#ef394e] transition py-1.5"
-                >
-                  {cat}
-                </Link>
-              );
-            })}
-          </nav>
+        <div className="relative mx-auto flex max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8 min-h-10 py-1 text-[11px] lg:text-xs">
+          <button
+            type="button"
+            aria-expanded={categoriesOpen}
+            aria-controls="desktop-category-menu"
+            onClick={() => {
+              setCategoriesOpen((open) => !open);
+              setMoreOpen(false);
+            }}
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 font-bold text-[#20232a] hover:bg-[#f5f5f7] hover:text-[#ef394e]"
+          >
+            دسته‌بندی طرح‌ها
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${categoriesOpen ? "rotate-180" : ""}`} />
+          </button>
+          {categoriesOpen && (
+            <div id="desktop-category-menu" className="absolute right-4 top-full z-50 grid w-[min(760px,calc(100vw-2rem))] grid-cols-2 gap-2 rounded-2xl border border-[#e0e0e2] bg-white p-3 shadow-2xl sm:grid-cols-3 lg:grid-cols-4">
+              {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((cat) => {
+                const catInfo = getCategoryByName(cat);
+                const href = catInfo
+                  ? `/category/${catInfo.slug}`
+                  : `/?cat=${encodeURIComponent(cat)}#catalog`;
+                return (
+                  <Link
+                    key={cat}
+                    href={href}
+                    onClick={() => setCategoriesOpen(false)}
+                    className="rounded-xl border border-transparent bg-[#f7f7f8] px-3 py-2.5 font-semibold leading-5 text-[#424750] hover:border-[#ef394e]/30 hover:bg-[#fff7f8] hover:text-[#ef394e]"
+                  >
+                    {cat}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0 whitespace-nowrap">
+          <nav aria-label="پیوندهای اصلی" className="flex min-w-0 flex-1 items-center justify-end gap-2 whitespace-nowrap lg:gap-4">
             <Link
               href="/tools/calculator"
               className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 font-semibold text-[#424750] hover:text-[#ef394e] transition"
@@ -310,22 +331,47 @@ export default function Header() {
               <Sparkles className="h-3.5 w-3.5" />
               طراحی اختصاصی
             </Link>
-            {headerPages.map((pg) => (
-              <Link
-                key={pg.id}
-                href={`/page-view?slug=${encodeURIComponent(pg.slug)}`}
-                className="shrink-0 whitespace-nowrap font-semibold text-[#424750] hover:text-[#ef394e] transition"
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                aria-expanded={moreOpen}
+                aria-controls="desktop-more-menu"
+                onClick={() => {
+                  setMoreOpen((open) => !open);
+                  setCategoriesOpen(false);
+                }}
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 font-semibold text-[#424750] hover:bg-[#f5f5f7] hover:text-[#ef394e]"
               >
-                {pg.title}
-              </Link>
-            ))}
-          </div>
+                بیشتر
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`} />
+              </button>
+              {moreOpen && (
+                <div id="desktop-more-menu" className="absolute left-0 top-full z-50 mt-1 grid min-w-48 gap-1 rounded-xl border border-[#e0e0e2] bg-white p-2 shadow-xl">
+                  {[
+                    { href: "/guide", label: "راهنمای خرید" },
+                    { href: "/faq", label: "سوالات متداول" },
+                    { href: "/contact", label: "تماس با ما" },
+                    ...headerPages.map((pg) => ({ href: `/page-view?slug=${encodeURIComponent(pg.slug)}`, label: pg.title })),
+                  ].map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMoreOpen(false)}
+                      className="rounded-lg px-3 py-2 font-medium text-[#424750] hover:bg-[#f5f5f7] hover:text-[#ef394e]"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </nav>
         </div>
       </div>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-[#e0e0e2] bg-white px-4 py-4 space-y-3">
+        <div className="max-h-[65dvh] space-y-3 overflow-y-auto overscroll-contain border-t border-[#e0e0e2] bg-white px-4 py-4 md:hidden">
           <form onSubmit={handleHeaderSearch} className="relative">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#81858b]" />
             <input
