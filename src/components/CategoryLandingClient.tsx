@@ -246,6 +246,22 @@ export default function CategoryLandingClient({
         })}
       </div>
 
+      {category.buyingGuide && (
+        <section className="space-y-4 rounded-2xl border border-[#e0e0e2] bg-white p-5 sm:p-8" aria-labelledby="category-buying-guide">
+          <h2 id="category-buying-guide" className="text-lg font-black text-[#0c0c0c]">{category.buyingGuide.title}</h2>
+          <ul className="list-disc space-y-2 pr-5 text-sm leading-7 text-[#424750]">
+            {category.buyingGuide.steps.map((step) => <li key={step}>{step}</li>)}
+          </ul>
+          <nav aria-label="راهنما و دسته‌بندی مرتبط" className="flex flex-wrap gap-2">
+            {category.buyingGuide.links.map(({ href, label }) => (
+              <Link key={href} href={href} className="rounded-lg bg-[#f5f5f7] px-3 py-2 text-xs font-bold text-[#424750] hover:text-[#ef394e]">
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </section>
+      )}
+
       {/* Category FAQ */}
       <section className="rounded-2xl border border-[#e0e0e2] bg-white p-6 sm:p-8 shadow-sm space-y-4">
         <h2 className="text-lg font-black text-[#0c0c0c]">
