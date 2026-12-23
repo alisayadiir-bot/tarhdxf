@@ -28,6 +28,7 @@ import {
   getSupabaseConfig,
   testSupabaseConnection,
   uploadFileToSupabaseStorage,
+  uploadPrivateProductFile,
 } from "@/lib/db";
 import { compressImageForUpload, formatFileSize } from "@/lib/imageCompression";
 import {
@@ -143,6 +144,7 @@ export default function AdminPanelPage() {
   const [newFeatured, setNewFeatured] = useState(false);
   const [uploadingNewImg, setUploadingNewImg] = useState(false);
   const [uploadingNewDxf, setUploadingNewDxf] = useState(false);
+  const [uploadingNewPrivate, setUploadingNewPrivate] = useState(false);
   const [editingProduct, setEditingProduct] = useState<DxfProduct | null>(null);
   const [uploadingEditImg, setUploadingEditImg] = useState(false);
   const [uploadingEditDxf, setUploadingEditDxf] = useState(false);
@@ -1008,16 +1010,50 @@ export default function AdminPanelPage() {
               />
             </div>
             <div className="space-y-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3">
-              <label className="block text-[11px] font-bold text-amber-200">مسیر فایل فروش در سطل خصوصی dxf-private</label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-[11px] font-bold text-amber-200">فایل اصلی محصول (خصوصی)</label>
+                <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-amber-500/15 px-2.5 py-1 text-[10px] font-bold text-amber-200 hover:bg-amber-500/25">
+                  <Upload className="h-3 w-3" />
+                  {uploadingNewPrivate ? "در حال بارگذاری..." : "انتخاب فایل ZIP"}
+                  <input
+                    type="file"
+                    accept=".zip,.dxf,.cdr,.dwg,.svg"
+                    className="hidden"
+                    disabled={uploadingNewPrivate}
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (!file) return;
+                      const cfg = getSupabaseConfig(paymentSettings);
+                      if (!cfg) {
+                        notify("اتصال ابری پنل تنظیم نشده است.");
+                        return;
+                      }
+                      setUploadingNewPrivate(true);
+                      try {
+                        const result = await uploadPrivateProductFile(cfg, file);
+                        if (result.ok && result.path) {
+                          setNewPrivateFilePath(result.path);
+                          notify("فایل اصلی به‌صورت خصوصی بارگذاری شد.");
+                        } else {
+                          notify(`بارگذاری فایل ناموفق بود: ${result.error || "خطای نامشخص"}`);
+                        }
+                      } finally {
+                        setUploadingNewPrivate(false);
+                      }
+                    }}
+                  />
+                </label>
+              </div>
               <input
                 type="text"
                 value={newPrivateFilePath}
                 onChange={(e) => setNewPrivateFilePath(e.target.value)}
-                placeholder="مثلاً products/design-001.zip"
+                placeholder="بعد از انتخاب فایل، مسیر خودکار ثبت می‌شود"
                 className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
                 dir="ltr"
               />
-              <p className="text-[10px] leading-5 text-amber-100/75">فایل پولی را در سطل عمومی آپلود نکن؛ فقط مسیر فایل خصوصی را اینجا وارد کن.</p>
+              <p className="text-[10px] leading-5 text-amber-100/75">فایل پولی مستقیم در فضای خصوصی بارگذاری می‌شود؛ دیگر لازم نیست مسیر را دستی از Supabase کپی کنید.</p>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
               <p className="mb-2 text-[11px] text-gray-400">فرمت‌های واقعاً موجود در بسته</p>

@@ -149,10 +149,20 @@ const NEW_SITE_PRODUCT_IDS = new Set([
   "laser-gol-001",
   "laser-gol-002",
   "laser-panel-002",
+  "tdxf-0008",
+  "tdxf-0312",
+  "tdxf-0425",
+  "tdxf-0577",
+  "tdxf-0718",
 ]);
 
 function addMissingSiteProducts(products: DxfProduct[]): DxfProduct[] {
-  const keptProducts = products.filter((product) => NEW_SITE_PRODUCT_IDS.has(product.id));
+  // Keep the five explicitly curated catalog products, plus products created
+  // from the admin panel (dxf-<timestamp>) and the manually imported test set.
+  // Previously this fixed allowlist silently hid every newly added product.
+  const keptProducts = products.filter(
+    (product) => NEW_SITE_PRODUCT_IDS.has(product.id) || /^dxf-\d+$/.test(product.id)
+  );
   const existingIds = new Set(keptProducts.map((product) => product.id));
   return [
     ...keptProducts,
@@ -543,7 +553,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   ) => {
     const newProd: DxfProduct = {
       ...product,
-      id: `dxf-${Date.now().toString().slice(-4)}`,
+      id: `dxf-${Date.now()}`,
       downloads: 0,
       rating: 5.0,
       createdAt: "امروز",

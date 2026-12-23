@@ -484,6 +484,37 @@ export async function uploadFileToSupabaseStorage(
   }
 }
 
+/** Upload a paid product archive directly to the private bucket from the admin panel. */
+export async function uploadPrivateProductFile(
+  cfg: SupabaseConfig,
+  file: File,
+): Promise<{ ok: boolean; path?: string; error?: string }> {
+  try {
+    const ext = file.name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || "zip";
+    const path = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const adminToken = await getAdminAccessToken(cfg);
+    if (!adminToken) return { ok: false, error: "ابتدا در پنل ادمین وارد شوید." };
+
+    const res = await fetch(`${cfg.url}/storage/v1/object/dxf-private/${path}`, {
+      method: "POST",
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${adminToken}`,
+        "Content-Type": file.type || "application/zip",
+        "x-upsert": "false",
+      },
+      body: file,
+    });
+    if (!res.ok) {
+      const message = await res.text();
+      return { ok: false, error: `HTTP ${res.status}: ${message.slice(0, 180)}` };
+    }
+    return { ok: true, path };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "بارگذاری فایل ناموفق بود." };
+  }
+}
+
 async function callEdgeFunction<T>(
   cfg: SupabaseConfig,
   functionName: string,
