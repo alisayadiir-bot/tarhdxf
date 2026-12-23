@@ -1,29 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import FreeDxfGrid from "@/components/FreeDxfGrid";
 import { Download, CheckCircle2, Sparkles, ArrowLeft, Calculator } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "دانلود رایگان ۶ طرح DXF آماده برش لیزر و CNC",
+  title: "دانلود رایگان ۴ طرح DXF برای برش لیزر و CNC",
   description:
-    "دانلود فوری و بدون نیاز به ثبت‌نام ۶ فایل نمونه واقعی DXF با استاندارد Cut-Ready (ماندالا، اسلامی، هندسی، درب، کوهستان و ساعت) برای تست روی دستگاه لیزر، پلاسما و CNC.",
+    "چهار طرح قاب آینه، شاخه گل، پنل دکوراتیو و پنل هندسی را با پیش‌نمایش و فایل واقعی DXF رایگان دانلود کنید.",
   alternates: {
     canonical: "https://tarhdxf.ir/free/",
   },
   openGraph: {
     title: "دانلود رایگان طرح‌های DXF | tarhdxf",
     description:
-      "۶ فایل نمونه واقعی آماده برش بدون نیاز به لاگین برای تست کیفیت در AutoCAD، LightBurn و RDWorks.",
+      "چهار فایل واقعی از کاتالوگ فروشگاه برای دانلود مستقیم و بررسی در نرم‌افزار برش.",
     url: "https://tarhdxf.ir/free/",
     type: "website",
   },
 };
 
 const TEST_CHECKLIST = [
-  "فایل را در AutoCAD، LightBurn یا RDWorks باز کرده و مقیاس ۵۰۰ × ۵۰۰ میلی‌متر را بررسی کنید.",
-  "لایه‌های CUT_OUTER (قاب بیرونی) و CUT_INNER (طرح داخلی) را چک کنید تا ترتیب برش بهینه باشد.",
+  "بستهٔ ZIP را باز کنید و واحد و ابعاد فایل را در نرم‌افزار خود بررسی کنید.",
+  "لایه‌ها و ترتیب برش را با توجه به دستگاه و متریال تنظیم کنید.",
   "پیش از برش روی ورق اصلی، یک‌بار در Preview حرکت هد و نبود پرش‌های اضافی را کنترل نمایید.",
   "در صورت نیاز به ابعاد بزرگ‌تر یا طرح اختصاصی، بدون افت کیفیت در نرم‌افزار مقیاس را تغییر دهید.",
+];
+
+const freeDesigns = [
+  { id: "ghab-ayeneh-001", title: "قاب آینه اسلیمی", formats: "DXF و CDR" },
+  { id: "gol-001", title: "شاخه گل و انگور دکوراتیو", formats: "DXF و CDR" },
+  { id: "panel-001", title: "پنل دکوراتیو گل‌وبوته", formats: "DXF و CDR" },
+  { id: "panel-002", title: "پنل هندسی تکرارشونده", formats: "DXF" },
 ];
 
 export default function FreeDxfPage() {
@@ -36,17 +42,26 @@ export default function FreeDxfPage() {
           دانلود آنی • بدون نیاز به ثبت‌نام
         </span>
         <h1 className="mt-3 text-2xl sm:text-3xl font-black leading-snug">
-          ۶ طرح DXF رایگان و آماده برش برای تست کارگاهی
+          ۴ طرح رایگان از کاتالوگ Tarhdxf
         </h1>
         <p className="mt-2 max-w-3xl text-xs sm:text-sm text-emerald-50/90 leading-7">
-          قبل از خرید از فروشگاه tarhdxf، کیفیت و سازگاری فایل‌های استاندارد DXF (نسخه
-          AC1015) را با یک کلیک و بدون هیچ‌گونه ثبت‌نام یا ورود، روی دستگاه لیزر فایبر، CO2،
-          پلاسما یا CNC روتر خود آزمایش کنید.
+          پیش‌نمایش هر طرح را ببینید و بستهٔ واقعی آن را دانلود کنید. فرمت فایل کنار هر طرح درج شده است.
         </p>
       </section>
 
-      {/* 6 Free DXF Samples */}
-      <FreeDxfGrid />
+      <section aria-label="طرح‌های رایگان" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {freeDesigns.map((design) => (
+          <article key={design.id} className="flex flex-col gap-3 rounded-2xl border border-[#e0e0e2] bg-white p-4">
+            <img src={`/previews/prod-${design.id}.png`} alt={design.title} width={400} height={300} loading="lazy" className="aspect-[4/3] w-full rounded-xl bg-[#f5f5f7] object-contain" />
+            <h2 className="font-bold text-[#0c0c0c]">{design.title}</h2>
+            <p className="text-xs text-[#62666d]">{design.formats} در بستهٔ ZIP</p>
+            <a href={`/free-files/${design.id}.zip`} download className="mt-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white hover:bg-emerald-800">
+              <Download className="h-4 w-4" />
+              دانلود رایگان
+            </a>
+          </article>
+        ))}
+      </section>
 
       {/* Workshop Test Checklist */}
       <section className="rounded-2xl border border-[#e0e0e2] bg-white p-6 sm:p-8 shadow-sm space-y-4">
