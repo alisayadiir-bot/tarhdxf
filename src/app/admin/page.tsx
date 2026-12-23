@@ -25,6 +25,7 @@ import {
 import BlogManagerTab from "@/components/admin/BlogManagerTab";
 import SeoManagerTab from "@/components/admin/SeoManagerTab";
 import SiteNavigationManager from "@/components/admin/SiteNavigationManager";
+import CatalogFileAudit from "@/components/admin/CatalogFileAudit";
 import { getCatalogNavigation } from "@/lib/siteNavigation";
 import {
   getSupabaseConfig,
@@ -165,6 +166,10 @@ export default function AdminPanelPage() {
   const [orderSearch, setOrderSearch] = useState("");
   const [productSearch, setProductSearch] = useState("");
   const [productPage, setProductPage] = useState(1);
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  const [bulkCategory, setBulkCategory] = useState("");
+  const [movingProducts, setMovingProducts] = useState(false);
+  const [bulkResult, setBulkResult] = useState("");
   const [showNewProduct, setShowNewProduct] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
   const [customerTierFilter, setCustomerTierFilter] = useState("");
@@ -424,7 +429,41 @@ export default function AdminPanelPage() {
   const currentProductPage = Math.min(productPage, productPageCount);
   const productOffset = (currentProductPage - 1) * PRODUCT_PAGE_SIZE;
   const visibleProducts = filteredProducts.slice(productOffset, productOffset + PRODUCT_PAGE_SIZE);
+  const selectedProducts = products.filter((product) => selectedProductIds.includes(product.id));
+  const allVisibleSelected = visibleProducts.length > 0 &&
+    visibleProducts.every((product) => selectedProductIds.includes(product.id));
   const productUploadInProgress = uploadingEditImg || uploadingEditDxf || uploadingEditPrivate || savingProduct;
+
+  const moveSelectedProducts = async () => {
+    if (movingProducts || !bulkCategory || !categoryLabels.has(bulkCategory) || !selectedProducts.length) return;
+    setMovingProducts(true);
+    setBulkResult("");
+    const failed: string[] = [];
+    let moved = 0;
+    let unchanged = 0;
+    try {
+      for (const product of selectedProducts) {
+        if (product.category === bulkCategory) {
+          unchanged++;
+          continue;
+        }
+        try {
+          const result = await updateProduct(product.id, {
+            category: bulkCategory,
+            ...(product.catalogName === product.category ? { catalogName: bulkCategory } : {}),
+          });
+          if (result.ok) moved++;
+          else failed.push(product.id);
+        } catch {
+          failed.push(product.id);
+        }
+      }
+      setSelectedProductIds(failed);
+      setBulkResult(`${moved.toLocaleString("fa-IR")} منتقل شد، ${unchanged.toLocaleString("fa-IR")} از قبل در همین دسته بود، ${failed.length.toLocaleString("fa-IR")} ناموفق${failed.length ? ` (${failed.join("، ")})` : ""}.`);
+    } finally {
+      setMovingProducts(false);
+    }
+  };
 
   const customerMap = new Map<
     string,
@@ -1169,6 +1208,13 @@ export default function AdminPanelPage() {
           </form>
 
           <div className="space-y-3">
+            <CatalogFileAudit onEdit={(id) => {
+              const product = products.find((entry) => entry.id === id);
+              if (!product || movingProducts) return;
+              setEditPrivateError("");
+              setEditSaveError("");
+              setEditingProduct(product);
+            }} />
             <label className="flex items-center gap-2 text-xs text-gray-300">
               <input type="checkbox" checked={missingProductFileOnly} onChange={(event) => {
                 setMissingProductFileOnly(event.target.checked);
@@ -1222,6 +1268,33 @@ export default function AdminPanelPage() {
               </p>
             )}
 
+            {(visibleProducts.length > 0 || selectedProducts.length > 0) && (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-[#0b0e15] p-3 text-xs text-gray-200">
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" disabled={movingProducts || !visibleProducts.length} checked={allVisibleSelected} onChange={(event) => {
+                    const checked = event.target.checked;
+                    const visibleIds = visibleProducts.map(({ id }) => id);
+                    setSelectedProductIds((ids) => checked
+                      ? [...new Set([...ids, ...visibleIds])]
+                      : ids.filter((id) => !visibleIds.includes(id)));
+                  }} />
+                  انتخاب محصولات این صفحه
+                </label>
+                {selectedProducts.length > 0 && <>
+                  <span>{selectedProducts.length.toLocaleString("fa-IR")} انتخاب در همهٔ صفحات</span>
+                  <select aria-label="دستهٔ مقصد" value={bulkCategory} disabled={movingProducts} onChange={(event) => setBulkCategory(event.target.value)} className="min-h-9 rounded-lg border border-white/10 bg-[#151a24] px-2">
+                    <option value="">دستهٔ مقصد</option>
+                    {managedCategories.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                  </select>
+                  <button type="button" disabled={!bulkCategory || movingProducts} onClick={moveSelectedProducts} className="rounded-lg bg-cyan-500/15 px-3 py-2 font-bold text-cyan-200 disabled:opacity-50">
+                    {movingProducts ? "در حال جابه‌جایی…" : "انتقال به دسته"}
+                  </button>
+                  <button type="button" disabled={movingProducts} onClick={() => setSelectedProductIds([])} className="underline disabled:opacity-50">پاک کردن انتخاب‌ها</button>
+                </>}
+              </div>
+            )}
+            {bulkResult && <p role="status" className="rounded-lg bg-white/5 p-2 text-xs text-gray-200">{bulkResult}</p>}
+
             {visibleProducts.map((p) => (
               <div
                 key={p.id}
@@ -1229,6 +1302,10 @@ export default function AdminPanelPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <input type="checkbox" aria-label={`انتخاب ${p.title}`} disabled={movingProducts} checked={selectedProductIds.includes(p.id)} onChange={(event) => {
+                      const checked = event.target.checked;
+                      setSelectedProductIds((ids) => checked ? [...ids, p.id] : ids.filter((id) => id !== p.id));
+                    }} />
                     {p.previewImage && (
                       <img
                         src={p.previewImage}
@@ -1242,6 +1319,7 @@ export default function AdminPanelPage() {
                         key={p.title}
                         type="text"
                         aria-label="عنوان محصول"
+                        disabled={movingProducts}
                         defaultValue={p.title}
                         onBlur={(event) => {
                           const title = event.target.value.trim();
@@ -1265,6 +1343,7 @@ export default function AdminPanelPage() {
                       type="number"
                       min={0}
                       aria-label="قیمت محصول به تومان"
+                      disabled={movingProducts}
                       defaultValue={p.price}
                       onBlur={async (event) => {
                         const input = event.currentTarget;
@@ -1288,6 +1367,7 @@ export default function AdminPanelPage() {
                         setEditSaveError("");
                         setEditingProduct(p);
                       }}
+                      disabled={movingProducts}
                       className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/15 px-2.5 py-1.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
                       title="ویرایش کامل محصول"
                     >
@@ -1304,6 +1384,7 @@ export default function AdminPanelPage() {
                       }}
                       className="rounded-lg p-2 text-gray-400 hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer"
                       title="حذف محصول"
+                      disabled={movingProducts}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -1315,6 +1396,7 @@ export default function AdminPanelPage() {
                   type="text"
                   dir="ltr"
                   aria-label="لینک دانلود عمومی"
+                  disabled={movingProducts}
                   defaultValue={p.dxfFileUrl || ""}
                   onBlur={(event) => {
                     const dxfFileUrl = event.target.value.trim();
