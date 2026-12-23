@@ -60,7 +60,9 @@ export default function FloatingSupport() {
   const { local, intl } = normalizeIranPhone(siteConfig.supportPhone || "09395775806");
 
   return (
-    <div ref={containerRef} className="fixed bottom-5 left-5 z-30 flex flex-col items-start gap-2.5">
+    <div ref={containerRef} className={pathname === "/"
+      ? "relative z-30 flex flex-col-reverse items-start gap-2.5 px-4 py-3 md:fixed md:bottom-5 md:left-5 md:flex-col md:p-0"
+      : "fixed bottom-5 left-5 z-30 flex flex-col items-start gap-2.5"}>
       {open && (
         <div
           role="dialog"
@@ -179,9 +181,10 @@ export default function FloatingSupport() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label="باز کردن ویجت پشتیبانی"
-        className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#ef394e] text-white shadow-lg shadow-[#ef394e]/30 hover:bg-[#d91e36] hover:scale-105 transition cursor-pointer"
+        className={`inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#ef394e] text-white shadow-lg shadow-[#ef394e]/30 transition hover:bg-[#d91e36] ${pathname === "/" ? "px-4 md:w-12 md:px-0" : "w-12"}`}
       >
         {open ? <X className="h-5 w-5" /> : <Headphones className="h-5 w-5" />}
+        {pathname === "/" && <span className="text-sm font-bold md:sr-only">پشتیبانی</span>}
       </button>
     </div>
   );

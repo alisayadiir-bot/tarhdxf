@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { CATEGORIES } from "@/data/mockData";
 import { formatToman, useStore } from "@/lib/store";
 import { normalizeDigits } from "@/lib/smsParser";
+import { createProductSearch } from "@/lib/productSearch";
 import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import { DxfProduct, MachineType } from "@/types";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
@@ -80,8 +81,12 @@ function HomePageInner() {
   useEffect(() => {
     const cat = searchParams.get("cat");
     const q = searchParams.get("q");
-    if (cat && CATEGORIES.includes(cat)) setSelectedCategory(cat);
-    if (q !== null) setSearchQuery(q);
+    setSelectedCategory(cat && CATEGORIES.includes(cat) ? cat : "همه طرح‌ها");
+    setSearchQuery(q ?? "");
+    setSelectedMachine("همه");
+    setSelectedFormat("همه");
+    setPriceRange("همه");
+    setOnlyDiscounted(false);
   }, [searchParams]);
 
   // Reset pagination when filters/sort change
@@ -155,6 +160,7 @@ function HomePageInner() {
   };
 
   const filteredProducts = useMemo(() => {
+    const matchesSearch = createProductSearch(searchQuery);
     return products
       .filter((p) => {
         const matchCat =
@@ -173,21 +179,13 @@ function HomePageInner() {
           (priceRange === "over300" && p.price > 300000);
         const matchDiscount =
           !onlyDiscounted || (p.originalPrice && p.originalPrice > p.price);
-        const q = searchQuery.trim().toLowerCase();
-        const matchSearch =
-          !q ||
-          p.title.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q) ||
-          (p.catalogName && p.catalogName.toLowerCase().includes(q)) ||
-          (p.tags && p.tags.some((t) => t.toLowerCase().includes(q)));
         return (
           matchCat &&
           matchMachine &&
           matchFormat &&
           matchPrice &&
           matchDiscount &&
-          matchSearch
+          matchesSearch(p)
         );
       })
       .sort((a, b) => {
@@ -226,18 +224,18 @@ function HomePageInner() {
       <section>
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-[#24293b] via-[#1a1e2d] to-[#10131d] text-white shadow-sm">
             <div className="grid grid-cols-1 items-center sm:min-h-[355px] sm:grid-cols-12">
-              <div className={`space-y-4 p-6 sm:p-10 ${activeSlide?.previewImage ? "sm:col-span-7" : "sm:col-span-12"}`}>
+              <div className={`space-y-3 p-5 sm:space-y-4 sm:p-10 ${activeSlide?.previewImage ? "sm:col-span-7" : "sm:col-span-12"}`}>
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-white"
+                  className="hidden items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-white sm:inline-flex"
                   style={{ backgroundColor: siteConfig.primaryColor || "#ef394e" }}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   {siteConfig.heroBadge}
                 </span>
-                <h1 className="max-w-xl text-3xl font-black leading-snug sm:text-4xl sm:leading-snug">
+                <h1 className="max-w-xl text-xl font-black leading-snug sm:text-4xl sm:leading-snug">
                   {siteConfig.heroTitle}
                 </h1>
-                <p className="max-w-lg text-sm leading-7 text-gray-300">
+                <p className="max-w-lg text-xs leading-5 text-gray-300 sm:text-sm sm:leading-7">
                   {siteConfig.heroDescription}
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -254,9 +252,9 @@ function HomePageInner() {
 
               {activeSlide?.previewImage && (
               <div className="flex flex-col items-center justify-center px-4 pb-5 sm:col-span-5 sm:py-6">
-                  <div className="hero-3d-stage group relative flex h-60 w-full items-center justify-center sm:h-64" style={{ perspective: "1100px" }}>
-                    <div className="hero-3d-orbit pointer-events-none absolute h-52 w-52 rounded-full border border-cyan-200/15 sm:h-60 sm:w-60" />
-                    <div className="hero-3d-orbit hero-3d-orbit-delayed pointer-events-none absolute h-44 w-64 rounded-[50%] border border-rose-200/15" />
+                  <div className="hero-3d-stage group relative flex w-full items-center justify-center sm:h-64" style={{ perspective: "1100px" }}>
+                    <div className="hero-3d-orbit pointer-events-none absolute hidden h-60 w-60 rounded-full border border-cyan-200/15 sm:block" />
+                    <div className="hero-3d-orbit hero-3d-orbit-delayed pointer-events-none absolute hidden h-44 w-64 rounded-[50%] border border-rose-200/15 sm:block" />
                     <button type="button" className="hero-3d-card relative z-10 w-[86%] cursor-pointer rounded-2xl border border-white/60 bg-white/95 p-2 text-right shadow-2xl shadow-black/40 transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-safe:[transform:rotateY(-10deg)_rotateX(4deg)] motion-safe:hover:[transform:translateY(-4px)]" onClick={() => setPreviewProduct(activeSlide)}>
                       <img
                         src={activeSlide.previewImage}
@@ -264,7 +262,7 @@ function HomePageInner() {
                         width={600}
                         height={450}
                         fetchPriority="high"
-                        className="h-40 w-full rounded-xl bg-white object-contain p-2 sm:h-48"
+                        className="h-24 w-full rounded-xl bg-white object-contain p-1 sm:h-48 sm:p-2"
                       />
                       <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-2 text-[10px] font-black text-[#111827]">
                         <span className="truncate">{activeSlide.title}</span>
@@ -468,7 +466,7 @@ function HomePageInner() {
       <AdBannerSlot position="mid-catalog" />
 
       {/* 4. WOOCOMMERCE / DIGIKALA SHOP ARCHIVE (COLLAPSIBLE FILTER BAR + FULL-WIDTH GRID) */}
-      <section id="catalog" className="scroll-mt-32 space-y-4" aria-labelledby="catalog-title">
+      <section id="catalog" className="scroll-mt-40 space-y-4 sm:scroll-mt-32" aria-labelledby="catalog-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="catalog-title" className="text-xl font-black text-[#111827] sm:text-2xl">کاتالوگ طرح‌ها</h2>
           <span aria-live="polite" className="text-xs tabular-nums text-[#62666d]">{filteredProducts.length.toLocaleString("fa-IR")} طرح</span>
@@ -552,7 +550,10 @@ function HomePageInner() {
           <div id="catalog-filters" className="space-y-5 rounded-2xl border border-[#e0e0e2] bg-white p-4 shadow-sm sm:p-5">
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-sm font-bold text-[#111827]">فیلتر طرح‌ها</h3>
-              <button type="button" onClick={() => setFiltersOpen(false)} className="min-h-10 rounded-lg bg-[#f5f5f7] px-3 text-xs font-bold text-[#424750]">
+              <button type="button" onClick={() => {
+                setFiltersOpen(false);
+                requestAnimationFrame(() => document.getElementById("catalog")?.scrollIntoView());
+              }} className="min-h-10 rounded-lg bg-[#f5f5f7] px-3 text-xs font-bold text-[#424750]">
                 نمایش {filteredProducts.length.toLocaleString("fa-IR")} نتیجه
               </button>
             </div>

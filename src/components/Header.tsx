@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { formatToman, useStore } from "@/lib/store";
 import { CATEGORIES } from "@/data/mockData";
 import { getCategoryByName } from "@/data/categories";
+import { createProductSearch } from "@/lib/productSearch";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import {
   ShoppingCart,
@@ -33,18 +34,8 @@ export default function Header() {
   const searchContainerRef = useRef<HTMLFormElement>(null);
 
   const liveResults = useMemo(() => {
-    const q = headerQuery.trim().toLowerCase();
-    if (!q) return [];
-    return products
-      .filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q) ||
-          (p.catalogName && p.catalogName.toLowerCase().includes(q)) ||
-          (p.tags && p.tags.some((t) => t.toLowerCase().includes(q)))
-      )
-      .slice(0, 5);
+    if (!headerQuery.trim()) return [];
+    return products.filter(createProductSearch(headerQuery)).slice(0, 5);
   }, [products, headerQuery]);
 
   // Close search dropdown on route navigation
@@ -369,20 +360,23 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="max-h-[65dvh] space-y-3 overflow-y-auto overscroll-contain border-t border-[#e0e0e2] bg-white px-4 py-4 md:hidden">
-          <form onSubmit={handleHeaderSearch} className="relative">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#81858b]" />
+      <form onSubmit={handleHeaderSearch} role="search" className="flex items-center gap-2 px-4 pb-2 md:hidden">
             <input
-              type="text"
+              type="search"
+              aria-label="جست‌وجوی عنوان یا کد طرح"
               value={headerQuery}
               onChange={(e) => setHeaderQuery(e.target.value)}
-              placeholder="جستجوی طرح، کاتالوگ یا کد..."
-              className="w-full rounded-xl bg-[#f0f0f1] pr-9 pl-3 py-2.5 text-xs text-[#0c0c0c] focus:outline-none"
+              placeholder="جست‌وجوی عنوان یا کد طرح"
+              className="min-h-10 min-w-0 flex-1 rounded-xl bg-[#f0f0f1] px-3 text-base text-[#0c0c0c] focus-visible:outline-[#ef394e]"
             />
-          </form>
+            <button type="submit" aria-label="جست‌وجو" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#ef394e] text-white">
+              <Search className="h-4 w-4" />
+            </button>
+      </form>
 
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="max-h-[60dvh] space-y-3 overflow-y-auto overscroll-contain border-t border-[#e0e0e2] bg-white px-4 py-4 md:hidden">
           <div className="grid grid-cols-2 gap-2">
             {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((cat) => {
               const catInfo = getCategoryByName(cat);

@@ -126,9 +126,9 @@ export default function RootLayout({
         <StoreProvider>
           <Header />
           <main className="flex-1">{children}</main>
+          <FloatingSupport />
           <Footer />
           <CartDrawer />
-          <FloatingSupport />
         </StoreProvider>
       </body>
     </html>
