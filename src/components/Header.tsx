@@ -4,8 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { formatToman, useStore } from "@/lib/store";
-import { CATEGORIES } from "@/data/mockData";
-import { getCategoryByName } from "@/data/categories";
+import { getCatalogNavigation, getCategoryHref, getInfoPages, groupNavigation } from "@/lib/siteNavigation";
 import { createProductSearch } from "@/lib/productSearch";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import {
@@ -25,7 +24,31 @@ export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const { products, cart, setIsCartOpen, currentUser, siteConfig, customPages } = useStore();
-  const headerPages = customPages.filter((p) => p.enabled && p.showInHeader);
+  const categoryGroups = groupNavigation(
+    getCatalogNavigation(siteConfig.categoryNavigation).filter((entry) => !entry.hidden),
+    (entry) => entry.parentId,
+  );
+  const pageGroups = groupNavigation(getInfoPages(customPages), (page) => siteConfig.pageParents?.[page.id]);
+  const categoryMenu = (close: () => void) => categoryGroups.map(({ item, children }) => (
+    <div key={item.id} className="space-y-1 rounded-xl bg-[#f7f7f8] p-1">
+      <Link href={getCategoryHref(item.id, children.length > 0)} onClick={close} className="block rounded-lg px-2 py-2 font-semibold leading-5 text-[#424750] hover:bg-white hover:text-[#ef394e]">
+        {item.label}
+      </Link>
+      {children.map((child) => (
+        <Link key={child.id} href={getCategoryHref(child.id)} onClick={close} className="block rounded-lg border-r border-[#dedee2] px-2 py-1.5 text-[#62666d] hover:text-[#ef394e]">
+          {child.label}
+        </Link>
+      ))}
+    </div>
+  ));
+  const infoMenu = (close: () => void) => pageGroups.map(({ item, children }) => (
+    <div key={item.id} className="rounded-lg border border-[#e0e0e2]">
+      <Link href={item.href} onClick={close} className="block px-3 py-2 font-semibold text-[#424750] hover:text-[#ef394e]">{item.label}</Link>
+      {children.map((child) => (
+        <Link key={child.id} href={child.href} onClick={close} className="block border-t border-[#e0e0e2] px-4 py-2 text-[#62666d] hover:text-[#ef394e]">{child.label}</Link>
+      ))}
+    </div>
+  ));
   const [mobileOpen, setMobileOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -274,23 +297,8 @@ export default function Header() {
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${categoriesOpen ? "rotate-180" : ""}`} />
           </button>
           {categoriesOpen && (
-            <div id="desktop-category-menu" className="absolute right-4 top-full z-50 grid w-[min(760px,calc(100vw-2rem))] grid-cols-2 gap-2 rounded-2xl border border-[#e0e0e2] bg-white p-3 shadow-2xl sm:grid-cols-3 lg:grid-cols-4">
-              {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((cat) => {
-                const catInfo = getCategoryByName(cat);
-                const href = catInfo
-                  ? `/category/${catInfo.slug}`
-                  : `/?cat=${encodeURIComponent(cat)}#catalog`;
-                return (
-                  <Link
-                    key={cat}
-                    href={href}
-                    onClick={() => setCategoriesOpen(false)}
-                    className="rounded-xl border border-transparent bg-[#f7f7f8] px-3 py-2.5 font-semibold leading-5 text-[#424750] hover:border-[#ef394e]/30 hover:bg-[#fff7f8] hover:text-[#ef394e]"
-                  >
-                    {cat}
-                  </Link>
-                );
-              })}
+            <div id="desktop-category-menu" className="absolute right-4 top-full z-50 grid max-h-[60dvh] w-[min(760px,calc(100vw-2rem))] grid-cols-2 items-start gap-2 overflow-y-auto rounded-2xl border border-[#e0e0e2] bg-white p-3 shadow-2xl sm:grid-cols-3 lg:grid-cols-4">
+              {categoryMenu(() => setCategoriesOpen(false))}
             </div>
           )}
 
@@ -337,22 +345,8 @@ export default function Header() {
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`} />
               </button>
               {moreOpen && (
-                <div id="desktop-more-menu" className="absolute left-0 top-full z-50 mt-1 grid min-w-48 gap-1 rounded-xl border border-[#e0e0e2] bg-white p-2 shadow-xl">
-                  {[
-                    { href: "/guide", label: "راهنمای خرید" },
-                    { href: "/faq", label: "سوالات متداول" },
-                    { href: "/contact", label: "تماس با ما" },
-                    ...headerPages.map((pg) => ({ href: `/page-view?slug=${encodeURIComponent(pg.slug)}`, label: pg.title })),
-                  ].map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMoreOpen(false)}
-                      className="rounded-lg px-3 py-2 font-medium text-[#424750] hover:bg-[#f5f5f7] hover:text-[#ef394e]"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
+                <div id="desktop-more-menu" className="absolute left-0 top-full z-50 mt-1 grid max-h-[60dvh] min-w-48 gap-1 overflow-y-auto rounded-xl border border-[#e0e0e2] bg-white p-2 shadow-xl">
+                  {infoMenu(() => setMoreOpen(false))}
                 </div>
               )}
             </div>
@@ -377,23 +371,8 @@ export default function Header() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="max-h-[60dvh] space-y-3 overflow-y-auto overscroll-contain border-t border-[#e0e0e2] bg-white px-4 py-4 md:hidden">
-          <div className="grid grid-cols-2 gap-2">
-            {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((cat) => {
-              const catInfo = getCategoryByName(cat);
-              const href = catInfo
-                ? `/category/${catInfo.slug}`
-                : `/?cat=${encodeURIComponent(cat)}#catalog`;
-              return (
-                <Link
-                  key={cat}
-                  href={href}
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-xl bg-[#f5f5f7] px-3 py-2 text-xs font-medium text-[#424750] hover:text-[#ef394e]"
-                >
-                  {cat}
-                </Link>
-              );
-            })}
+          <div className="grid grid-cols-2 items-start gap-2 text-xs">
+            {categoryMenu(() => setMobileOpen(false))}
           </div>
 
           <div className="grid grid-cols-2 gap-2 border-t border-[#f0f0f1] pt-3">
@@ -401,9 +380,6 @@ export default function Header() {
               { href: "/free", label: "طرح رایگان DXF" },
               { href: "/tools/calculator", label: "ماشین‌حساب برش" },
               { href: "/blog", label: "مقالات آموزشی" },
-              { href: "/guide", label: "راهنمای خرید" },
-              { href: "/faq", label: "سوالات متداول" },
-              { href: "/contact", label: "تماس با ما" },
             ].map((item) => (
               <Link
                 key={item.href}
@@ -414,6 +390,7 @@ export default function Header() {
                 {item.label}
               </Link>
             ))}
+            {infoMenu(() => setMobileOpen(false))}
           </div>
 
           <div className="flex gap-2 pt-1">

@@ -33,8 +33,9 @@ export default function CategoryLandingClient({
   );
 
   const categoryProducts = useMemo(() => {
-    const source = products.length > 0 ? products : initialProducts;
-    return source
+    const source = new Map(initialProducts.map((product) => [product.id, product]));
+    for (const product of products) source.set(product.id, product);
+    return [...source.values()]
       .filter((p) => p.category === category.name)
       .sort((a, b) => {
         if (sortBy === "price-asc") return a.price - b.price;

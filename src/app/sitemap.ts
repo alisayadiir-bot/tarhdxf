@@ -1,11 +1,12 @@
 ﻿import type { MetadataRoute } from "next";
-import { PUBLISHED_PRODUCTS } from "@/data/publishedCatalog";
+import { getPublishedProducts } from "@/data/publishedCatalog";
 import { BLOG_POSTS } from "@/data/blogPosts";
 import { CATEGORY_SEO_LIST } from "@/data/categories";
 
 export const dynamic = "force-static";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const products = await getPublishedProducts();
   const base = "https://tarhdxf.ir";
   const now = new Date();
 
@@ -73,7 +74,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   const categoryRoutes: MetadataRoute.Sitemap = CATEGORY_SEO_LIST
-    .filter((category) => PUBLISHED_PRODUCTS.some((product) => product.category === category.name))
+    .filter((category) => products.some((product) => product.category === category.name))
     .map((c) => ({
     url: `${base}/category/${c.slug}/`,
     lastModified: now,
@@ -81,7 +82,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   }));
 
-  const productRoutes: MetadataRoute.Sitemap = PUBLISHED_PRODUCTS.map((p) => ({
+  const productRoutes: MetadataRoute.Sitemap = products.map((p) => ({
     url: `${base}/product/${p.slug}/`,
     changeFrequency: "monthly",
     priority: 0.85,

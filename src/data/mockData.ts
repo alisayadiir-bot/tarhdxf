@@ -8,18 +8,13 @@ import {
   SiteConfig,
   StoreOrder,
 } from "@/types";
+import { CATEGORY_SEO_LIST } from "./categories";
 
 export const BASE_PATH = "";
 
 export const CATEGORIES = [
   "همه طرح‌ها",
-  "درب و ست ورودی",
-  "نرده و حفاظ نما",
-  "پارتیشن و فضای باز",
-  "دکوراتیو و تابلو دیواری",
-  "ماندالا و گره‌های دایره‌ای",
-  "مبلمان و سازه فلزی",
-  "طرح CNC چوب و MDF",
+  ...CATEGORY_SEO_LIST.map(({ name }) => name),
 ];
 
 export const INITIAL_PRODUCTS: DxfProduct[] = [
@@ -1587,7 +1582,7 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
     id: "laser-ghab-001",
     title: "قاب آینه اسلیمی کد ۰۰۱",
     slug: "ghab-ayeneh-eslimi-001",
-    category: "دکوراتیو و تابلو دیواری",
+    category: "قاب آینه",
     catalogName: "قاب آینه",
     previewImage: `${BASE_PATH}/previews/prod-ghab-ayeneh-001.png`,
     tags: ["قاب آینه", "اسلیمی", "طرح DXF", "دکوراتیو"],
@@ -1610,7 +1605,7 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
     id: "laser-panel-001",
     title: "پنل دکوراتیو گل‌وبوته کد ۰۰۱",
     slug: "panel-decorative-floral-001",
-    category: "پارتیشن و فضای باز",
+    category: "پنل",
     catalogName: "پنل دکوراتیو",
     previewImage: `${BASE_PATH}/previews/prod-panel-001.png`,
     tags: ["پنل", "پارتیشن", "گل‌وبوته", "طرح DXF"],
@@ -1679,7 +1674,7 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
     id: "laser-panel-002",
     title: "پنل هندسی تکرارشونده کد ۰۰۲",
     slug: "panel-geometric-repeat-002",
-    category: "پارتیشن و فضای باز",
+    category: "پنل",
     catalogName: "پنل هندسی",
     previewImage: `${BASE_PATH}/previews/prod-panel-002.png`,
     tags: ["پنل هندسی", "پارتیشن", "طرح تکرارشونده", "DXF"],

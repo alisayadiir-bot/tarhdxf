@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { INITIAL_PRODUCTS } from "@/data/mockData";
-import { PUBLISHED_PRODUCT_IDS, PUBLISHED_PRODUCTS } from "@/data/publishedCatalog";
+import { getPublishedProducts } from "@/data/publishedCatalog";
 import { getCategoryByName } from "@/data/categories";
 import ProductDetailClient from "@/components/ProductDetailClient";
 
-export function generateStaticParams() {
-  return INITIAL_PRODUCTS.map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  const published = await getPublishedProducts();
+  return [...new Set([...INITIAL_PRODUCTS, ...published].map((p) => p.slug))].map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
@@ -15,7 +16,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = INITIAL_PRODUCTS.find((p) => p.slug === slug);
+  const publishedProduct = (await getPublishedProducts()).find((p) => p.slug === slug);
+  const product = publishedProduct ?? INITIAL_PRODUCTS.find((p) => p.slug === slug);
   if (!product) return {};
 
   const pageTitle = product.seoTitle || `${product.title} | دانلود فایل آماده DXF`;
@@ -26,7 +28,7 @@ export async function generateMetadata({
 
   return {
     title: pageTitle,
-    robots: PUBLISHED_PRODUCT_IDS.has(product.id) ? undefined : { index: false, follow: true },
+    robots: publishedProduct ? undefined : { index: false, follow: true },
     description: pageDescription,
     keywords: product.tags || [product.category, "فایل DXF", "برش لیزر", "CNC"],
     alternates: {
@@ -55,10 +57,11 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = INITIAL_PRODUCTS.find((p) => p.slug === slug);
+  const published = await getPublishedProducts();
+  const product = published.find((p) => p.slug === slug) ?? INITIAL_PRODUCTS.find((p) => p.slug === slug);
   if (!product) notFound();
 
-  const related = PUBLISHED_PRODUCTS.filter(
+  const related = published.filter(
     (p) => p.category === product.category && p.id !== product.id
   ).slice(0, 3);
 
@@ -134,7 +137,7 @@ export default async function ProductPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <ProductDetailClient product={product} related={related} />
     </>

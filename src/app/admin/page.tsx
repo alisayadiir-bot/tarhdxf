@@ -24,6 +24,8 @@ import {
 } from "@/types";
 import BlogManagerTab from "@/components/admin/BlogManagerTab";
 import SeoManagerTab from "@/components/admin/SeoManagerTab";
+import SiteNavigationManager from "@/components/admin/SiteNavigationManager";
+import { getCatalogNavigation } from "@/lib/siteNavigation";
 import {
   getSupabaseConfig,
   testSupabaseConnection,
@@ -73,6 +75,7 @@ type AdminTab =
   | "blog"
   | "seo"
   | "pages"
+  | "navigation"
   | "appearance"
   | "coupons"
   | "custom-orders"
@@ -402,7 +405,9 @@ export default function AdminPanelPage() {
   });
 
   const productQuery = normalizeDigits(productSearch.trim()).toLowerCase();
-  const productCategories = [...new Set([...CATEGORIES, ...products.map((p) => p.category)])];
+  const managedCategories = getCatalogNavigation(siteConfig.categoryNavigation);
+  const categoryLabels = new Map(managedCategories.map(({ id, label }) => [id, label]));
+  const productCategories = [...new Set(["همه طرح‌ها", ...categoryLabels.keys(), ...products.map((p) => p.category)])];
   const filteredProducts = products.filter((p) => {
     const matchCat =
       productCatFilter === "همه طرح‌ها" || p.category === productCatFilter;
@@ -669,6 +674,7 @@ export default function AdminPanelPage() {
           { id: "blog", label: `مقالات و بلاگ (${blogPosts.length})`, icon: BookOpen },
           { id: "seo", label: "سئو، ترب و دیجی‌کالا", icon: Search },
           { id: "pages", label: `برگه‌ها و صفحات (${customPages.length})`, icon: FileText },
+          { id: "navigation", label: "دسته‌ها و صفحات مادر", icon: Tag },
           { id: "appearance", label: "قالب، هدر و فوتر", icon: Palette },
           { id: "coupons", label: "کد تخفیف", icon: Tag },
           { id: "custom-orders", label: "طراحی اختصاصی", icon: PenTool },
@@ -946,9 +952,9 @@ export default function AdminPanelPage() {
               onChange={(e) => setNewCategory(e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
             >
-              {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((c) => (
+              {productCategories.filter((c) => c !== "همه طرح‌ها").map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {categoryLabels.get(c) ?? c}
                 </option>
               ))}
             </select>
@@ -1192,7 +1198,7 @@ export default function AdminPanelPage() {
               >
                 {productCategories.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {categoryLabels.get(c) ?? c}
                   </option>
                 ))}
               </select>
@@ -1429,9 +1435,9 @@ export default function AdminPanelPage() {
                   }
                   className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
                 >
-                  {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((c) => (
+                  {productCategories.filter((c) => c !== "همه طرح‌ها").map((c) => (
                     <option key={c} value={c}>
-                      {c}
+                      {categoryLabels.get(c) ?? c}
                     </option>
                   ))}
                 </select>
@@ -2097,6 +2103,8 @@ export default function AdminPanelPage() {
           </div>
         </div>
       )}
+
+      {activeTab === "navigation" && <SiteNavigationManager />}
 
       {/* TAB: CUSTOM PAGES MANAGER */}
       {activeTab === "pages" && (

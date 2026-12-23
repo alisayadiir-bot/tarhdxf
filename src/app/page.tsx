@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CATEGORIES } from "@/data/mockData";
+import { getCatalogNavigation, getCategoryNames } from "@/lib/siteNavigation";
 import { formatToman, useStore } from "@/lib/store";
 import { normalizeDigits } from "@/lib/smsParser";
 import { createProductSearch } from "@/lib/productSearch";
@@ -38,6 +38,8 @@ import {
   BadgeCheck,
   FileCode2,
   Trees,
+  LampDesk,
+  Gift,
 } from "lucide-react";
 
 const PAGE_SIZE = 12;
@@ -58,11 +60,15 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
   "ماندالا و گره‌های دایره‌ای": Compass,
   "مبلمان و سازه فلزی": Armchair,
   "طرح CNC چوب و MDF": Trees,
+  "چراغ و آباژور": LampDesk,
+  "جعبه و هدیه": Gift,
 };
 
 function HomePageInner() {
   const searchParams = useSearchParams();
   const { products, productReviews, addToCart, siteConfig, wishlistIds, toggleWishlist } = useStore();
+  const categories = useMemo(() => getCatalogNavigation(siteConfig.categoryNavigation), [siteConfig.categoryNavigation]);
+  const shownCategories = categories.filter((category) => !category.hidden);
 
   const [selectedCategory, setSelectedCategory] = useState("همه طرح‌ها");
   const [selectedMachine, setSelectedMachine] = useState<MachineType | "همه">("همه");
@@ -81,7 +87,7 @@ function HomePageInner() {
   useEffect(() => {
     const cat = searchParams.get("cat");
     const q = searchParams.get("q");
-    setSelectedCategory(cat && CATEGORIES.includes(cat) ? cat : "همه طرح‌ها");
+    setSelectedCategory(cat || "همه طرح‌ها");
     setSearchQuery(q ?? "");
     setSelectedMachine("همه");
     setSelectedFormat("همه");
@@ -135,12 +141,16 @@ function HomePageInner() {
   };
 
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { "همه طرح‌ها": products.length };
+    const counts: Record<string, number> = Object.create(null);
+    counts["همه طرح‌ها"] = products.length;
     for (const p of products) {
       counts[p.category] = (counts[p.category] || 0) + 1;
     }
+    for (const category of categories) {
+      if (category.parentId) counts[category.parentId] = (counts[category.parentId] || 0) + (counts[category.id] || 0);
+    }
     return counts;
-  }, [products]);
+  }, [products, categories]);
 
   const hasActiveFilters =
     selectedCategory !== "همه طرح‌ها" ||
@@ -161,10 +171,11 @@ function HomePageInner() {
 
   const filteredProducts = useMemo(() => {
     const matchesSearch = createProductSearch(searchQuery);
+    const categoryNames = getCategoryNames(categories, selectedCategory);
     return products
       .filter((p) => {
         const matchCat =
-          selectedCategory === "همه طرح‌ها" || p.category === selectedCategory;
+          selectedCategory === "همه طرح‌ها" || categoryNames.has(p.category);
         const matchMachine =
           selectedMachine === "همه" || p.machines.includes(selectedMachine);
         const matchFormat =
@@ -205,6 +216,7 @@ function HomePageInner() {
       });
   }, [
     products,
+    categories,
     productReviews,
     selectedCategory,
     selectedMachine,
@@ -318,8 +330,8 @@ function HomePageInner() {
       {/* 2. QUICK CATEGORY CIRCLES (DIGIKALA ICON BAR) */}
       <section className="rounded-2xl border border-[#e0e0e2] bg-white p-4 sm:p-5 shadow-sm">
         <h2 className="mb-3 text-base font-black text-[#111827]">دسته‌بندی طرح‌ها</h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-7">
-          {CATEGORIES.filter((c) => c !== "همه طرح‌ها").map((cat) => {
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {shownCategories.map(({ id: cat, label }) => {
             const Icon = CATEGORY_ICONS[cat] || Grid;
             const active = selectedCategory === cat;
             return (
@@ -347,7 +359,7 @@ function HomePageInner() {
                     active ? "text-[#ef394e]" : "text-[#424750]"
                   }`}
                 >
-                  {cat}
+                  {label}
                 </span>
               </button>
             );
@@ -589,7 +601,7 @@ function HomePageInner() {
               <div className="space-y-2 lg:col-span-2">
                 <p className="text-xs font-bold text-[#0c0c0c]">دسته‌بندی محصولات</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {CATEGORIES.map((cat) => {
+                  {[{ id: "همه طرح‌ها", label: "همه طرح‌ها" }, ...shownCategories].map(({ id: cat, label }) => {
                     const count = categoryCounts[cat] ?? 0;
                     const active = selectedCategory === cat;
                     return (
@@ -603,7 +615,7 @@ function HomePageInner() {
                             : "border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] hover:border-[#ef394e]/40"
                         }`}
                       >
-                        <span>{cat}</span>
+                        <span>{label}</span>
                         <span
                           className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                             active

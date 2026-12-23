@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CATEGORY_SEO_LIST, getCategoryBySlug } from "@/data/categories";
-import { PUBLISHED_PRODUCTS } from "@/data/publishedCatalog";
+import { getPublishedProducts } from "@/data/publishedCatalog";
 import CategoryLandingClient from "@/components/CategoryLandingClient";
 
 export function generateStaticParams() {
@@ -21,7 +21,7 @@ export async function generateMetadata({
     title: category.seoTitle,
     description: category.seoDescription,
     keywords: category.keywords,
-    robots: PUBLISHED_PRODUCTS.some((product) => product.category === category.name)
+    robots: (await getPublishedProducts()).some((product) => product.category === category.name)
       ? undefined
       : { index: false, follow: true },
     alternates: {
@@ -46,7 +46,7 @@ export default async function CategoryPage({
   const category = getCategoryBySlug(slug);
   if (!category) notFound();
 
-  const initialProducts = PUBLISHED_PRODUCTS.filter(
+  const initialProducts = (await getPublishedProducts()).filter(
     (p) => p.category === category.name
   );
 
@@ -58,6 +58,15 @@ export default async function CategoryPage({
         name: category.seoTitle,
         description: category.seoDescription,
         url: `https://tarhdxf.ir/category/${category.slug}/`,
+        mainEntity: initialProducts.length ? {
+          "@type": "ItemList",
+          itemListElement: initialProducts.map((product, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            name: product.title,
+            url: `https://tarhdxf.ir/product/${product.slug}/`,
+          })),
+        } : undefined,
       },
       {
         "@type": "BreadcrumbList",
@@ -71,12 +80,12 @@ export default async function CategoryPage({
           {
             "@type": "ListItem",
             position: 2,
-            name: category.name,
+            name: category.label ?? category.name,
             item: `https://tarhdxf.ir/category/${category.slug}/`,
           },
         ],
       },
-      {
+      ...(category.faqs.length ? [{
         "@type": "FAQPage",
         mainEntity: category.faqs.map((faq) => ({
           "@type": "Question",
@@ -86,7 +95,7 @@ export default async function CategoryPage({
             text: faq.a,
           },
         })),
-      },
+      }] : []),
     ],
   };
 
@@ -94,7 +103,7 @@ export default async function CategoryPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <CategoryLandingClient
         category={category}

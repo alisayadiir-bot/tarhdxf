@@ -146,6 +146,8 @@ export interface CustomPage {
 }
 
 export interface SiteConfig {
+  categoryNavigation?: { id: string; label: string; parentId?: string; hidden?: boolean }[];
+  pageParents?: Record<string, string>;
   brandName: string;
   brandSubtitle: string;
   promoText: string;
