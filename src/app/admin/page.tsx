@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CATEGORIES } from "@/data/mockData";
 import { normalizeDigits } from "@/lib/smsParser";
@@ -78,6 +78,37 @@ type AdminTab =
   | "custom-orders"
   | "settings";
 
+const PRODUCT_PAGE_SIZE = 20;
+
+function ProductEditorDialog({ children, onClose, busy }: {
+  children: React.ReactNode;
+  onClose: () => void;
+  busy: boolean;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      dir="rtl"
+      aria-labelledby="product-editor-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b0e15] p-0 text-gray-100 shadow-2xl backdrop:bg-black/75"
+    >
+      <div className="flex max-h-[calc(100dvh-2rem)] flex-col">{children}</div>
+    </dialog>
+  );
+}
+
 export default function AdminPanelPage() {
   const {
     products,
@@ -130,6 +161,8 @@ export default function AdminPanelPage() {
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
   const [orderSearch, setOrderSearch] = useState("");
   const [productSearch, setProductSearch] = useState("");
+  const [productPage, setProductPage] = useState(1);
+  const [showNewProduct, setShowNewProduct] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
   const [customerTierFilter, setCustomerTierFilter] = useState("");
   const [missingProductFileOnly, setMissingProductFileOnly] = useState(false);
@@ -148,6 +181,8 @@ export default function AdminPanelPage() {
   const [editingProduct, setEditingProduct] = useState<DxfProduct | null>(null);
   const [uploadingEditImg, setUploadingEditImg] = useState(false);
   const [uploadingEditDxf, setUploadingEditDxf] = useState(false);
+  const [uploadingEditPrivate, setUploadingEditPrivate] = useState(false);
+  const [editPrivateError, setEditPrivateError] = useState("");
   const [syncing, setSyncing] = useState(false);
   const [refreshingOrders, setRefreshingOrders] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -367,18 +402,23 @@ export default function AdminPanelPage() {
     return matchStatus && matchQ;
   });
 
+  const productQuery = normalizeDigits(productSearch.trim()).toLowerCase();
+  const productCategories = [...new Set([...CATEGORIES, ...products.map((p) => p.category)])];
   const filteredProducts = products.filter((p) => {
     const matchCat =
       productCatFilter === "همه طرح‌ها" || p.category === productCatFilter;
-    const q = productSearch.trim().toLowerCase();
-    const matchQ =
-      !q ||
-      p.title.toLowerCase().includes(q) ||
-      p.id.toLowerCase().includes(q) ||
-      p.category.toLowerCase().includes(q) ||
-      (p.catalogName && p.catalogName.toLowerCase().includes(q));
+    const matchQ = !productQuery || [
+      p.title, p.id, p.slug, p.category, p.catalogName,
+      "sku" in p && typeof p.sku === "string" ? p.sku : undefined,
+      ...(p.tags ?? []),
+    ].some((value) => value && normalizeDigits(value).toLowerCase().includes(productQuery));
     return matchCat && matchQ && (!missingProductFileOnly || (!p.privateFilePath && !p.dxfFileUrl));
   });
+  const productPageCount = Math.max(1, Math.ceil(filteredProducts.length / PRODUCT_PAGE_SIZE));
+  const currentProductPage = Math.min(productPage, productPageCount);
+  const productOffset = (currentProductPage - 1) * PRODUCT_PAGE_SIZE;
+  const visibleProducts = filteredProducts.slice(productOffset, productOffset + PRODUCT_PAGE_SIZE);
+  const productUploadInProgress = uploadingEditImg || uploadingEditDxf || uploadingEditPrivate;
 
   const customerMap = new Map<
     string,
@@ -561,6 +601,7 @@ export default function AdminPanelPage() {
       </div>
 
       {/* KPI Cards */}
+      {activeTab === "dashboard" && (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
           <div className="flex items-center justify-between text-xs text-gray-400">
@@ -611,8 +652,9 @@ export default function AdminPanelPage() {
         </div>
       </div>
 
+      )}
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <nav aria-label="بخش‌های مدیریت" className="flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-[#0b0e15] p-2 sm:flex-wrap">
         {[
           { id: "dashboard", label: "داشبورد", icon: TrendingUp },
           {
@@ -636,8 +678,9 @@ export default function AdminPanelPage() {
           <button
             key={t.id}
             type="button"
+            aria-current={activeTab === t.id ? "page" : undefined}
             onClick={() => setActiveTab(t.id as AdminTab)}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-bold transition cursor-pointer ${
               activeTab === t.id
                 ? "bg-amber-500 text-black"
                 : "border border-white/10 bg-white/5 text-gray-300 hover:text-white"
@@ -647,7 +690,7 @@ export default function AdminPanelPage() {
             {t.label}
           </button>
         ))}
-      </div>
+      </nav>
 
       {notice && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-300">
@@ -875,10 +918,24 @@ export default function AdminPanelPage() {
 
       {/* TAB 2: PRODUCTS (WOOCOMMERCE STYLE) */}
       {activeTab === "products" && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section className="space-y-5" aria-labelledby="products-heading">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="products-heading" className="text-lg font-black text-white">مدیریت محصولات</h2>
+            <button
+              type="button"
+              aria-expanded={showNewProduct}
+              aria-controls="new-product-form"
+              onClick={() => setShowNewProduct((open) => !open)}
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-black hover:bg-amber-400"
+            >
+              <Plus className="h-4 w-4" />
+              {showNewProduct ? "بستن فرم افزودن" : "افزودن محصول"}
+            </button>
+          </div>
           <form
+            id="new-product-form"
             onSubmit={handleAddProduct}
-            className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#0b0e15] p-5 space-y-3 h-fit"
+            className={`${showNewProduct ? "" : "hidden"} rounded-2xl border border-white/10 bg-[#0b0e15] p-5 space-y-3`}
           >
             <h2 className="text-base font-bold text-white flex items-center gap-2">
               <Plus className="h-4 w-4 text-amber-400" />
@@ -1111,9 +1168,12 @@ export default function AdminPanelPage() {
             </button>
           </form>
 
-          <div className="lg:col-span-8 space-y-3">
+          <div className="space-y-3">
             <label className="flex items-center gap-2 text-xs text-gray-300">
-              <input type="checkbox" checked={missingProductFileOnly} onChange={(event) => setMissingProductFileOnly(event.target.checked)} />
+              <input type="checkbox" checked={missingProductFileOnly} onChange={(event) => {
+                setMissingProductFileOnly(event.target.checked);
+                setProductPage(1);
+              }} />
               فقط محصول‌های بدون فایل دانلود
             </label>
             {/* Search & Category Filter for Products */}
@@ -1121,28 +1181,48 @@ export default function AdminPanelPage() {
               <input
                 type="text"
                 value={productSearch}
-                onChange={(e) => setProductSearch(e.target.value)}
-                placeholder={`جستجو در میان ${products.length} محصول...`}
+                onChange={(e) => {
+                  setProductSearch(e.target.value);
+                  setProductPage(1);
+                }}
+                aria-label="جست‌وجوی محصولات"
+                placeholder="جست‌وجو با عنوان، کد یا دسته‌بندی"
                 className="flex-1 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs text-white placeholder:text-gray-500 focus:border-amber-500/50 focus:outline-none"
               />
               <select
                 value={productCatFilter}
-                onChange={(e) => setProductCatFilter(e.target.value)}
+                onChange={(e) => {
+                  setProductCatFilter(e.target.value);
+                  setProductPage(1);
+                }}
+                aria-label="دسته‌بندی محصولات"
                 className="rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
               >
-                {CATEGORIES.map((c) => (
+                {productCategories.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
                 ))}
               </select>
             </div>
-            <p className="text-[11px] text-gray-400">
-              نمایش {filteredProducts.length.toLocaleString("fa-IR")} از{" "}
-              {products.length.toLocaleString("fa-IR")} محصول
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-300">
+              <p aria-live="polite">{filteredProducts.length.toLocaleString("fa-IR")} نتیجه از {products.length.toLocaleString("fa-IR")} محصول</p>
+              {(productSearch || productCatFilter !== "همه طرح‌ها" || missingProductFileOnly) && (
+                <button type="button" className="text-cyan-300 underline" onClick={() => {
+                  setProductSearch("");
+                  setProductCatFilter("همه طرح‌ها");
+                  setMissingProductFileOnly(false);
+                  setProductPage(1);
+                }}>پاک کردن فیلترها</button>
+              )}
+            </div>
+            {!visibleProducts.length && (
+              <p className="rounded-xl border border-white/10 p-6 text-center text-sm text-gray-300">
+                محصولی مطابق جست‌وجو و فیلترها پیدا نشد.
+              </p>
+            )}
 
-            {filteredProducts.map((p) => (
+            {visibleProducts.map((p) => (
               <div
                 key={p.id}
                 className="rounded-2xl border border-white/10 bg-[#0b0e15] p-3.5 space-y-2.5"
@@ -1153,16 +1233,21 @@ export default function AdminPanelPage() {
                       <img
                         src={p.previewImage}
                         alt={p.title}
+                        loading="lazy"
                         className="h-12 w-14 rounded-lg object-cover border border-white/10 shrink-0"
                       />
                     )}
                     <div className="min-w-0 flex-1">
                       <input
+                        key={p.title}
                         type="text"
-                        value={p.title}
-                        onChange={(e) =>
-                          updateProduct(p.id, { title: e.target.value })
-                        }
+                        aria-label="عنوان محصول"
+                        defaultValue={p.title}
+                        onBlur={(event) => {
+                          const title = event.target.value.trim();
+                          event.target.value = title || p.title;
+                          if (title && title !== p.title) updateProduct(p.id, { title });
+                        }}
                         className="w-full bg-transparent text-sm font-bold text-white focus:outline-none focus:underline"
                       />
                       <p className="text-[11px] text-gray-400">
@@ -1176,16 +1261,27 @@ export default function AdminPanelPage() {
 
                   <div className="flex items-center gap-2">
                     <input
+                      key={p.price}
                       type="number"
-                      value={p.price}
-                      onChange={(e) =>
-                        updateProduct(p.id, { price: Number(e.target.value) || 0 })
-                      }
+                      min={0}
+                      aria-label="قیمت محصول به تومان"
+                      defaultValue={p.price}
+                      onBlur={(event) => {
+                        const price = event.target.valueAsNumber;
+                        if (!Number.isFinite(price) || price < 0) {
+                          event.target.value = String(p.price);
+                        } else if (price !== p.price) {
+                          updateProduct(p.id, { price });
+                        }
+                      }}
                       className="w-28 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-amber-300 tabular-nums"
                     />
                     <button
                       type="button"
-                      onClick={() => setEditingProduct(p)}
+                      onClick={() => {
+                        setEditPrivateError("");
+                        setEditingProduct(p);
+                      }}
                       className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/15 px-2.5 py-1.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
                       title="ویرایش کامل محصول"
                     >
@@ -1209,32 +1305,52 @@ export default function AdminPanelPage() {
                 </div>
 
                 <input
+                  key={p.dxfFileUrl ?? ""}
                   type="text"
                   dir="ltr"
-                  value={p.dxfFileUrl || ""}
-                  onChange={(e) =>
-                    updateProduct(p.id, { dxfFileUrl: e.target.value })
-                  }
+                  aria-label="لینک دانلود عمومی"
+                  defaultValue={p.dxfFileUrl || ""}
+                  onBlur={(event) => {
+                    const dxfFileUrl = event.target.value.trim();
+                    event.target.value = dxfFileUrl;
+                    if (dxfFileUrl !== (p.dxfFileUrl || "")) updateProduct(p.id, { dxfFileUrl });
+                  }}
                   placeholder="لینک دانلود فایل اصلی DXF (مثلاً از Supabase Storage)..."
                   className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-1.5 text-[11px] text-cyan-200 placeholder:text-gray-600 focus:border-cyan-400 focus:outline-none"
                 />
               </div>
             ))}
+            {productPageCount > 1 && (
+              <nav aria-label="صفحه‌بندی محصولات" className="flex items-center justify-between gap-2 rounded-xl border border-white/10 px-3 py-2 text-xs">
+                <button type="button" disabled={currentProductPage === 1} onClick={() => setProductPage(currentProductPage - 1)} className="rounded-lg bg-white/10 px-3 py-2 disabled:opacity-40">قبلی</button>
+                <label className="flex items-center gap-2">
+                  صفحه
+                  <select value={currentProductPage} onChange={(event) => setProductPage(Number(event.target.value))} className="rounded-lg bg-[#0d1118] px-2 py-1">
+                    {Array.from({ length: productPageCount }, (_, index) => (
+                      <option key={index + 1} value={index + 1}>{(index + 1).toLocaleString("fa-IR")}</option>
+                    ))}
+                  </select>
+                  از {productPageCount.toLocaleString("fa-IR")}
+                </label>
+                <button type="button" disabled={currentProductPage === productPageCount} onClick={() => setProductPage(currentProductPage + 1)} className="rounded-lg bg-white/10 px-3 py-2 disabled:opacity-40">بعدی</button>
+              </nav>
+            )}
           </div>
-        </div>
+        </section>
       )}
 
       {/* FULL PRODUCT EDIT MODAL */}
       {editingProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-[#0b0e15] p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-base font-black text-white flex items-center gap-2">
-                <Pencil className="h-4 w-4 text-cyan-400" />
-                ویرایش کامل محصول ({editingProduct.id})
+        <ProductEditorDialog onClose={() => setEditingProduct(null)} busy={productUploadInProgress}>
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
+              <h3 id="product-editor-title" className="min-w-0 text-sm font-black text-white">
+                <span className="block truncate">{editingProduct.title || "ویرایش محصول"}</span>
+                <span className="block text-xs font-normal text-gray-400">{editingProduct.id}</span>
               </h3>
               <button
                 type="button"
+                aria-label="بستن ویرایش محصول"
+                disabled={productUploadInProgress}
                 onClick={() => setEditingProduct(null)}
                 className="rounded-lg p-1.5 text-gray-400 hover:bg-white/10 hover:text-white cursor-pointer"
               >
@@ -1242,7 +1358,7 @@ export default function AdminPanelPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid min-h-0 grid-cols-1 gap-3 overflow-y-auto overscroll-contain p-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="block text-[11px] text-gray-400 mb-1">عنوان محصول</label>
                 <input
@@ -1554,10 +1670,46 @@ export default function AdminPanelPage() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] text-gray-400 mb-1">
-                    مسیر فایل فروش در سطل خصوصی dxf-private (برای دانلود امن)
-                  </label>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <label htmlFor="product-private-path" className="text-xs text-gray-300">مسیر فایل خصوصی فروش</label>
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 focus-within:ring-2 focus-within:ring-amber-400">
+                      <Upload className="h-3.5 w-3.5" />
+                      {uploadingEditPrivate ? "در حال بارگذاری…" : "بارگذاری فایل خصوصی"}
+                      <input
+                        type="file"
+                        accept=".zip,.dxf,.cdr,.dwg,.svg"
+                        className="sr-only"
+                        disabled={productUploadInProgress}
+                        onChange={async (event) => {
+                          const file = event.target.files?.[0];
+                          event.target.value = "";
+                          const cfg = getSupabaseConfig(paymentSettings);
+                          if (!file) return;
+                          setEditPrivateError("");
+                          if (!cfg) {
+                            setEditPrivateError("اتصال ابری پنل تنظیم نشده است.");
+                            return;
+                          }
+                          setUploadingEditPrivate(true);
+                          try {
+                            const result = await uploadPrivateProductFile(cfg, file);
+                            const privateFilePath = result.path;
+                            if (result.ok && privateFilePath) {
+                              setEditingProduct((current) => current && { ...current, privateFilePath });
+                            } else {
+                              setEditPrivateError(result.error || "بارگذاری فایل خصوصی ناموفق بود.");
+                            }
+                          } catch {
+                            setEditPrivateError("بارگذاری فایل خصوصی ناموفق بود.");
+                          } finally {
+                            setUploadingEditPrivate(false);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
                   <input
+                    id="product-private-path"
                     type="text"
                     dir="ltr"
                     value={editingProduct.privateFilePath || ""}
@@ -1570,6 +1722,7 @@ export default function AdminPanelPage() {
                     placeholder="مثلاً mandala-2418.zip"
                     className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
                   />
+                  {editPrivateError && <p role="alert" className="mt-2 text-xs text-rose-300">{editPrivateError}</p>}
                 </div>
 
                 <div>
@@ -1628,9 +1781,10 @@ export default function AdminPanelPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-white/10 px-5 py-3">
               <button
                 type="button"
+                disabled={productUploadInProgress}
                 onClick={() => setEditingProduct(null)}
                 className="rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold text-gray-300 hover:text-white cursor-pointer"
               >
@@ -1638,6 +1792,7 @@ export default function AdminPanelPage() {
               </button>
               <button
                 type="button"
+                disabled={productUploadInProgress || !editingProduct.title.trim() || !Number.isFinite(editingProduct.price) || editingProduct.price < 0}
                 onClick={() => {
                   updateProduct(editingProduct.id, {
                     title: editingProduct.title,
@@ -1663,15 +1818,14 @@ export default function AdminPanelPage() {
                     seoDescription: editingProduct.seoDescription,
                   });
                   setEditingProduct(null);
-                  notify("تمام تغییرات محصول ذخیره و به کلاد ارسال شد.");
+                  notify("تغییرات محصول ثبت شد. وضعیت همگام‌سازی را در پنل بررسی کنید.");
                 }}
                 className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
               >
                 ذخیره تغییرات محصول
               </button>
             </div>
-          </div>
-        </div>
+        </ProductEditorDialog>
       )}
 
       {/* TAB: BLOG MANAGER */}
