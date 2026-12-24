@@ -7,6 +7,14 @@ export const PUBLISHED_PRODUCT_IDS = new Set([
   "laser-gol-001",
   "laser-gol-002",
   "laser-panel-002",
+  "dxf-art-009",
+  "dxf-art-art003",
+  "dxf-m-2423",
+  "dxf-m-2428",
+  "dxf-m-2435",
+  "dxf-mot-011",
+  "dxf-mot-04",
+  "dxf-new-2442",
 ]);
 
 const curatedProducts = INITIAL_PRODUCTS.filter((product) =>
