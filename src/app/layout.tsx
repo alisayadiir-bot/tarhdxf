@@ -5,8 +5,9 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import FloatingSupport from "@/components/FloatingSupport";
+import { getPublishedSiteConfig } from "@/data/publishedSiteConfig";
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   metadataBase: new URL("https://tarhdxf.ir/"),
   title: {
     default: "خرید فایل آماده DXF، طرح CNC چوب و طراحی اختصاصی | tarhdxf",
@@ -69,17 +70,37 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export async function generateMetadata(): Promise<Metadata> {
+  const config = await getPublishedSiteConfig();
+  return {
+    ...baseMetadata,
+    title: { default: config.seoTitle || "tarhdxf", template: `%s | ${config.brandName || "tarhdxf"}` },
+    description: config.seoDescription || baseMetadata.description,
+    keywords: config.seoKeywords?.length ? config.seoKeywords : baseMetadata.keywords,
+    openGraph: {
+      type: "website", locale: "fa_IR", siteName: config.brandName,
+      title: config.seoTitle, description: config.seoDescription,
+      images: config.ogImage ? [config.ogImage] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image", title: config.seoTitle,
+      description: config.seoDescription, images: config.ogImage ? [config.ogImage] : undefined,
+    },
+  };
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const config = await getPublishedSiteConfig();
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "Organization",
-        name: "tarhdxf",
+          name: config.brandName,
         url: "https://tarhdxf.ir/",
         logo: "https://tarhdxf.ir/brand-logo.jpg",
         description: "فروشگاه فایل‌های آماده DXF و طرح‌های CNC چوب، همراه با امکان ثبت درخواست طراحی اختصاصی.",
@@ -107,7 +128,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <StoreProvider>
+        <StoreProvider initialSiteConfig={config}>
           <Header />
           <main className="flex-1">{children}</main>
           <FloatingSupport />

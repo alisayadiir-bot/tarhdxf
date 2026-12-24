@@ -34,6 +34,37 @@ body {
   font-feature-settings: "ss01", "cv01";
 }
 
+.storefront-hero {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 18% 28%, color-mix(in srgb, var(--dk-red) 24%, transparent), transparent 38%),
+    radial-gradient(ellipse at 78% 110%, #233d56 0%, transparent 52%),
+    linear-gradient(125deg, #121927, #192435 58%, #101620);
+  border: 1px solid #ffffff20;
+  box-shadow: 0 16px 36px -24px #17243b99;
+}
+
+.storefront-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(#ffffff0b 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff0b 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(110deg, #000, #0009 48%, transparent 90%);
+}
+
+.catalog-preview {
+  background-color: #f5f6f8;
+  background-image:
+    linear-gradient(#dce1e780 1px, transparent 1px),
+    linear-gradient(90deg, #dce1e780 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

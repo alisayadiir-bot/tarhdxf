@@ -1940,7 +1940,7 @@ export default function AdminPanelPage() {
                 ویرایشگر زنده قالب، هدر، فوتر و متون سایت
               </h2>
               <p className="text-xs text-gray-400 mt-1">
-                هر تغییری در این صفحه بلافاصله روی ظاهر سایت اعمال می‌شود. پس از اتمام، دکمه «همگام‌سازی دیتابیس» را بزنید تا در کلود ذخیره شود.
+                تغییرها در پنل پیش‌نمایش می‌شوند و برای ذخیره در سایت ارسال می‌شوند. پس از پایان، ذخیره قالب را بزنید و وضعیت ذخیره را بالای پنل ببینید.
               </p>
             </div>
             <button
@@ -2189,14 +2189,14 @@ export default function AdminPanelPage() {
               type="button"
               onClick={async () => {
                 setSyncing(true);
-                const res = await syncWithSupabase();
+                updateSiteConfig({});
                 setSyncing(false);
-                notify(res.message);
+                notify("درخواست ذخیره قالب ارسال شد. وضعیت ذخیره را بالای پنل بررسی کنید.");
               }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-              ذخیره و همگام‌سازی قالب در دیتابیس
+              ذخیره تنظیمات قالب
             </button>
           </div>
         </div>
@@ -2315,7 +2315,7 @@ export default function AdminPanelPage() {
 
           <div className="lg:col-span-7 space-y-3">
             <div className="rounded-2xl border border-cyan-500/20 bg-cyan-500/[0.04] p-4 text-xs text-cyan-200 leading-6">
-              صفحات پیش‌فرض فروشگاه (<strong>درباره ما</strong>، <strong>تماس با ما</strong>، <strong>سوالات متداول</strong>، <strong>راهنمای خرید</strong>، <strong>قوانین</strong>، <strong>طرح‌های رایگان</strong> و <strong>ماشین‌حساب برش</strong>) ثابت و سئو‌شده هستند. هر برگه جدیدی که اینجا بسازید بدون نیاز به بیلد مجدد، روی آدرس <code className="font-[family-name:var(--font-mono)]" dir="ltr">/page-view?slug=...</code> فعال می‌شود.
+              برگه‌های فعال پس از انتشار خودکار در آدرس <code className="font-[family-name:var(--font-mono)]" dir="ltr">/pages/slug/</code> و نقشه سایت قرار می‌گیرند.
             </div>
             {customPages.length === 0 ? (
               <div className="rounded-2xl border border-white/10 bg-[#0b0e15] p-8 text-center text-xs text-gray-400">
@@ -2341,12 +2341,12 @@ export default function AdminPanelPage() {
                       </span>
                     </div>
                     <p className="text-[11px] text-gray-400 font-[family-name:var(--font-mono)]" dir="ltr">
-                      /page-view?slug={pg.slug}
+                      /pages/{pg.slug}/
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
-                      href={`/page-view?slug=${encodeURIComponent(pg.slug)}`}
+                      href={`/pages/${encodeURIComponent(pg.slug)}/`}
                       className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] text-cyan-300 hover:bg-white/10"
                     >
                       مشاهده

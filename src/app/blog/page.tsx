@@ -1,5 +1,5 @@
 ﻿import type { Metadata } from "next";
-import { BLOG_POSTS } from "@/data/blogPosts";
+import { getPublishedBlogPosts } from "@/data/publishedContent";
 import BlogIndexClient from "@/components/BlogIndexClient";
 
 export const metadata: Metadata = {
@@ -11,13 +11,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function BlogIndexPage() {
+export default async function BlogIndexPage() {
+  const posts = await getPublishedBlogPosts();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Blog",
     name: "مجله تخصصی برش لیزر و CNC tarhdxf",
     url: "https://tarhdxf.ir/blog/",
-    blogPost: BLOG_POSTS.map((post) => ({
+    blogPost: posts.map((post) => ({
       "@type": "BlogPosting",
       headline: post.seoTitle,
       description: post.description,
@@ -34,7 +35,7 @@ export default function BlogIndexPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <BlogIndexClient />
+      <BlogIndexClient initialPosts={posts} />
     </>
   );
 }

@@ -9,13 +9,10 @@ import {
   Download,
   FileSpreadsheet,
   Globe,
-  RefreshCw,
   Rocket,
   Search,
   Sparkles,
 } from "lucide-react";
-
-const GH_REPO = "alisayadiir-bot/tarhdxf";
 
 function csvCell(value: string | number | undefined): string {
   const str = String(value ?? "");
@@ -49,8 +46,6 @@ export default function SeoManagerTab({
   );
 
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
-  const [ghPat, setGhPat] = useState("");
-  const [deploying, setDeploying] = useState(false);
 
   useEffect(() => {
     setSeoTitle(siteConfig.seoTitle || "");
@@ -184,42 +179,6 @@ export default function SeoManagerTab({
     a.click();
     URL.revokeObjectURL(url);
     onNotify("فایل CSV استاندارد دیجی‌کالا دانلود شد.");
-  };
-
-  const handleTriggerGithubRebuild = async () => {
-    const token = ghPat.trim();
-    if (!token) {
-      window.open(`https://github.com/${GH_REPO}/actions/workflows/deploy.yml`, "_blank", "noopener,noreferrer");
-      onNotify("در صفحه GitHub روی Run workflow بزنید تا انتشار شروع شود.");
-      return;
-    }
-
-    setDeploying(true);
-    try {
-      const res = await fetch(
-        `https://api.github.com/repos/${GH_REPO}/actions/workflows/deploy.yml/dispatches`,
-        {
-          method: "POST",
-          headers: {
-            Accept: "application/vnd.github+json",
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ ref: "main" }),
-        }
-      );
-      if (res.ok || res.status === 204) {
-        setGhPat("");
-        onNotify("بیلد و انتشار مجدد سایت در GitHub Actions با موفقیت شروع شد!");
-      } else {
-        const txt = await res.text();
-        onNotify(`خطا در ارسال دستور بیلد (HTTP ${res.status}): ${txt.slice(0, 120)}`);
-      }
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : "خطا در ارتباط با GitHub");
-    } finally {
-      setDeploying(false);
-    }
   };
 
   return (
@@ -403,39 +362,18 @@ export default function SeoManagerTab({
           </div>
         </div>
 
-        {/* GitHub Actions Rebuild Trigger */}
         <div className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5 space-y-3">
           <h3 className="text-sm font-black text-white flex items-center gap-2">
             <Rocket className="h-4 w-4 text-amber-400" />
-            بازسازی استاتیک سایت (GitHub Pages Rebuild)
+            انتشار خودکار تنظیمات
           </h3>
           <p className="text-[11px] text-gray-400 leading-6">
-            برای انتشار مجدد بدون توکن، صفحه GitHub را باز کنید و روی Run workflow بزنید. برای اجرای مستقیم می‌توانید توکن محدود مخزن را وارد کنید. توکن ذخیره نمی‌شود.
+            پس از ذخیره، تغییرات عمومی سئو، قالب و محصولات به‌صورت دوره‌ای بررسی و منتشر می‌شوند. معمولاً تا ۱۵ دقیقه برای شروع انتشار زمان می‌برد. وضعیت ذخیره را در بالای پنل ببینید.
           </p>
-          <input
-            type="text"
-            dir="ltr"
-            value={GH_REPO}
-            readOnly
-            className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
-          />
-          <input
-            type="password"
-            dir="ltr"
-            value={ghPat}
-            onChange={(e) => setGhPat(e.target.value)}
-            placeholder="توکن GitHub (اختیاری)"
-            className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
-          />
-          <button
-            type="button"
-            disabled={deploying}
-            onClick={() => void handleTriggerGithubRebuild()}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 py-2.5 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-50 cursor-pointer"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${deploying ? "animate-spin" : ""}`} />
-            {deploying ? "در حال ارسال دستور بیلد..." : "شروع بیلد و انتشار مجدد سایت"}
-          </button>
+          <a href="https://github.com/alisayadiir-bot/tarhdxf/actions/workflows/deploy.yml"
+            target="_blank" rel="noreferrer" className="inline-flex rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20">
+            مشاهده وضعیت انتشار
+          </a>
         </div>
       </div>
     </div>

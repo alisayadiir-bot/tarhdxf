@@ -155,7 +155,7 @@ export default function Footer() {
               {footerPages.map((pg) => (
                 <li key={pg.id}>
                   <Link
-                    href={`/page-view?slug=${encodeURIComponent(pg.slug)}`}
+                    href={`/pages/${encodeURIComponent(pg.slug)}/`}
                     className="hover:text-[#ef394e] transition"
                   >
                     {pg.title}

@@ -32,7 +32,7 @@ const infoPages = [
 
 export function getInfoPages(pages: CustomPage[], includeHidden = false) {
   return [...infoPages, ...pages.filter((page) => includeHidden || (page.enabled && page.showInHeader))
-    .map((page) => ({ id: page.id, label: page.title, href: `/page-view?slug=${encodeURIComponent(page.slug)}` }))];
+    .map((page) => ({ id: page.id, label: page.title, href: `/pages/${encodeURIComponent(page.slug)}/` }))];
 }
 
 export function groupNavigation<T extends { id: string }>(items: T[], parentOf: (item: T) => string | undefined) {

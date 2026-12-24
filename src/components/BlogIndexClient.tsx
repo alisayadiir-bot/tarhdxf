@@ -3,18 +3,22 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
+import type { BlogPost } from "@/types";
 import { BookOpen, Clock, ArrowLeft, Tag } from "lucide-react";
 
-export default function BlogIndexClient() {
+export default function BlogIndexClient({ initialPosts }: { initialPosts: BlogPost[] }) {
   const { blogPosts } = useStore();
+  const posts = useMemo(() => Array.from(
+    new Map([...blogPosts, ...initialPosts].map((post) => [post.slug, post])).values()
+  ), [blogPosts, initialPosts]);
   const [selectedCategory, setSelectedCategory] = useState("همه مقاله‌ها");
   const categories = useMemo(
-    () => ["همه مقاله‌ها", ...Array.from(new Set(blogPosts.map((post) => post.category)))],
-    [blogPosts]
+    () => ["همه مقاله‌ها", ...Array.from(new Set(posts.map((post) => post.category)))],
+    [posts]
   );
   const visiblePosts = selectedCategory === "همه مقاله‌ها"
-    ? blogPosts
-    : blogPosts.filter((post) => post.category === selectedCategory);
+    ? posts
+    : posts.filter((post) => post.category === selectedCategory);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">

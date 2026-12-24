@@ -17,8 +17,8 @@ export default function BlogPostClient({
   initialPost,
   initialRelatedProducts,
 }: Props) {
-  const { blogPosts, products } = useStore();
-  const post = blogPosts.find((p) => p.slug === slug) ?? initialPost;
+  const { products } = useStore();
+  const post = initialPost;
 
   const relatedProducts =
     products.length > 0

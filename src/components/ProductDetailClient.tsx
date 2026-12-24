@@ -5,6 +5,7 @@ import Link from "next/link";
 import { DxfProduct } from "@/types";
 import { formatToman, useStore } from "@/lib/store";
 import { downloadSampleDxf } from "@/lib/dxfGenerator";
+import { productImageAlt } from "@/lib/productImageAlt";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import {
   CheckCircle2,
@@ -42,6 +43,7 @@ export default function ProductDetailClient({ product, related }: Props) {
     productReviews,
     addProductReview,
     currentUser,
+    siteConfig,
   } = useStore();
 
   const [license, setLicense] = useState<"personal" | "commercial">("personal");
@@ -209,7 +211,7 @@ export default function ProductDetailClient({ product, related }: Props) {
             {liveProduct.previewImage ? (
               <img
                 src={liveProduct.previewImage}
-                alt={`${liveProduct.title} - فایل آماده DXF ${liveProduct.category} (${liveProduct.dimensions}) مناسب ${liveProduct.machines.join(" و ")}`}
+                alt={productImageAlt(liveProduct, siteConfig.imageAltTemplate)}
                 width={800}
                 height={600}
                 fetchPriority="high"
@@ -692,7 +694,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                   {item.previewImage ? (
                     <img
                       src={item.previewImage}
-                      alt={`${item.title} - فایل آماده DXF ${item.category} مناسب ${item.machines.join(" و ")}`}
+                      alt={productImageAlt(item, siteConfig.imageAltTemplate)}
                       width={400}
                       height={300}
                       loading="lazy"
@@ -747,7 +749,7 @@ export default function ProductDetailClient({ product, related }: Props) {
               {liveProduct.previewImage ? (
                 <img
                   src={liveProduct.previewImage}
-                  alt={`نمای بزرگ ${liveProduct.title} - فایل آماده DXF ${liveProduct.category}`}
+                  alt={`نمای بزرگ ${productImageAlt(liveProduct, siteConfig.imageAltTemplate)}`}
                   width={1200}
                   height={900}
                   className="max-h-[75vh] w-auto object-contain rounded-xl bg-white"

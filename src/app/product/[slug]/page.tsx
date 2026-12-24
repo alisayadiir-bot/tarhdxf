@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { INITIAL_PRODUCTS } from "@/data/mockData";
 import { getPublishedProducts } from "@/data/publishedCatalog";
+import { getPublishedSiteConfig } from "@/data/publishedSiteConfig";
+import { productImageAlt } from "@/lib/productImageAlt";
 import { getCategoryByName } from "@/data/categories";
 import ProductDetailClient from "@/components/ProductDetailClient";
 
@@ -24,7 +26,8 @@ export async function generateMetadata({
   const pageDescription =
     product.seoDescription ||
     `${product.description} ابعاد ${product.dimensions} — مناسب ${product.machines.join("، ")}.`;
-  const richAlt = `${product.title} - فایل آماده DXF ${product.category} مناسب ${product.machines.join(" و ")}`;
+  const config = await getPublishedSiteConfig();
+  const richAlt = productImageAlt(product, config.imageAltTemplate);
 
   return {
     title: pageTitle,

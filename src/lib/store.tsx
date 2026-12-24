@@ -196,7 +196,10 @@ function normalizeSiteConfig(input: Partial<SiteConfig>): SiteConfig {
   return config;
 }
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
+export function StoreProvider({ children, initialSiteConfig }: {
+  children: React.ReactNode;
+  initialSiteConfig?: SiteConfig;
+}) {
   const pathname = usePathname();
   const [products, setProducts] = useState<DxfProduct[]>(
     INITIAL_PRODUCTS.filter((product) => NEW_SITE_PRODUCT_IDS.has(product.id))
@@ -211,7 +214,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(
     DEFAULT_PAYMENT_SETTINGS
   );
-  const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(initialSiteConfig ?? DEFAULT_SITE_CONFIG);
   const [customPages, setCustomPages] = useState<CustomPage[]>([]);
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>(BLOG_POSTS);
   const [users, setUsers] = useState<UserAccount[]>([]);

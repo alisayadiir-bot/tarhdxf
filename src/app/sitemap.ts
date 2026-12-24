@@ -1,12 +1,14 @@
 ﻿import type { MetadataRoute } from "next";
 import { getPublishedProducts } from "@/data/publishedCatalog";
-import { BLOG_POSTS } from "@/data/blogPosts";
+import { getPublishedBlogPosts, getPublishedCustomPages } from "@/data/publishedContent";
 import { CATEGORY_SEO_LIST } from "@/data/categories";
 
 export const dynamic = "force-static";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const products = await getPublishedProducts();
+  const posts = await getPublishedBlogPosts();
+  const pages = await getPublishedCustomPages();
   const base = "https://tarhdxf.ir";
   const now = new Date();
 
@@ -91,7 +93,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       : undefined,
   }));
 
-  const blogRoutes: MetadataRoute.Sitemap = BLOG_POSTS.map((post) => ({
+  const blogRoutes: MetadataRoute.Sitemap = posts.map((post) => ({
     url: `${base}/blog/${post.slug}/`,
     lastModified: new Date(post.updatedAt),
     changeFrequency: "monthly",
@@ -101,5 +103,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       : undefined,
   }));
 
-  return [...staticRoutes, ...categoryRoutes, ...productRoutes, ...blogRoutes];
+  const pageRoutes: MetadataRoute.Sitemap = pages.map((page) => ({
+    url: `${base}/pages/${encodeURIComponent(page.slug)}/`,
+    changeFrequency: "monthly",
+  }));
+  return [...staticRoutes, ...categoryRoutes, ...productRoutes, ...blogRoutes, ...pageRoutes];
 }
