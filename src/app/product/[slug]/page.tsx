@@ -7,6 +7,7 @@ import { productImageAlt } from "@/lib/productImageAlt";
 import { productSeoMetadata } from "@/lib/productSeo";
 import { getCategoryByName } from "@/data/categories";
 import ProductDetailClient from "@/components/ProductDetailClient";
+import ProductSelectionNote from "@/components/ProductSelectionNote";
 
 export async function generateStaticParams() {
   const published = await getPublishedProducts();
@@ -141,6 +142,7 @@ export default async function ProductPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <ProductDetailClient product={product} related={related} />
+      <ProductSelectionNote product={product} />
     </>
   );
 }
