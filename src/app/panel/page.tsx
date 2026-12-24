@@ -338,11 +338,6 @@ function CustomerPanelInner() {
       return;
     }
 
-    if (product.dxfFileUrl) {
-      window.location.assign(product.dxfFileUrl);
-      return;
-    }
-
     setDownloadError({
       orderId,
       message: `فایل اصلی طرح «${product.title}» هنوز در پنل مدیریت بارگذاری نشده است. سفارش پرداخت‌شده است؛ لطفاً فایل محصول را در پنل مدیریت اضافه کنید.`,

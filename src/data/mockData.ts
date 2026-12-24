@@ -21,7 +21,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   // --- ماندالا و گره‌های دایره‌ای (تصاویر واقعی از پوشه mandala) ---
   {
     id: "dxf-m-2418",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2418-2000f50497.zip",
     title: "ماندالای هندسی ۱۲ پر کد ۲۴۱۸",
     slug: "mandala-2418",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -46,7 +45,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2419",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2419-73cb4331d2.zip",
     title: "ماندالای اسلیمی ظریف کد ۲۴۱۹",
     slug: "mandala-2419",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -69,7 +67,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2430",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2430-429c8cb8fd.zip",
     title: "ماندالای لوکس پرجزئیات کد ۲۴۳۰",
     slug: "mandala-2430",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -94,7 +91,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2436",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2436-d47667212a.zip",
     title: "ماندالای ستاره‌ای مدرن کد ۲۴۳۶",
     slug: "mandala-2436",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -119,7 +115,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   // --- دکوراتیو و تابلو دیواری (تصاویر واقعی از پوشه‌های new، art، motafareghe، tablo) ---
   {
     id: "dxf-new-001",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-new-001-0aa3722e2c.zip",
     title: "پنل دکوراتیو مدرن سری ویژه کد ۰۰۱",
     slug: "decorative-panel-001",
     category: "دکوراتیو و تابلو دیواری",
@@ -144,7 +139,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-new-002",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-new-002-14761cadd6.zip",
     title: "پنل هنری فوق‌پرکار کد ۰۰۲",
     slug: "art-panel-002",
     category: "دکوراتیو و تابلو دیواری",
@@ -169,7 +163,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-art-005",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-art-005-fb9204dca7.zip",
     title: "تابلو دکوراتیو هنری سری ART-005",
     slug: "art-wall-005",
     category: "دکوراتیو و تابلو دیواری",
@@ -192,7 +185,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-art-0013",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-art-0013-358659cf7d.zip",
     title: "تابلو مدرن مینیمال سری ART-0013",
     slug: "art-wall-0013",
     category: "دکوراتیو و تابلو دیواری",
@@ -238,7 +230,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-tablo-t1",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-tablo-t1-8a8804ff77.zip",
     title: "پکیج ۱۰ طرح قاب بیضی کلاسیک (Oval T1)",
     slug: "oval-insert-pack-t1",
     category: "دکوراتیو و تابلو دیواری",
@@ -264,7 +255,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   // --- درب و ست ورودی (پوشش کاتالوگ‌های درب تک لت، درب ماشین رو، ست درب و حفاظ، فایل ۲ درب مشترک) ---
   {
     id: "dxf-door-single",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-door-single-cc9e560ff9.zip",
     title: "درب تک لت نفررو مدرن کد ۲۴۴۶",
     slug: "single-leaf-door-2446",
     category: "درب و ست ورودی",
@@ -289,7 +279,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-door-double",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-door-double-aa0d7f66c9.zip",
     title: "درب ماشین رو دو لت ویلایی کد ۲۴۴۷",
     slug: "double-car-gate-2447",
     category: "درب و ست ورودی",
@@ -314,7 +303,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-door-set",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-door-set-35a1aa0c8a.zip",
     title: "ست درب و حفاظ هم‌خوان کد ۲۴۴۸",
     slug: "door-and-guard-set-2448",
     category: "درب و ست ورودی",
@@ -340,7 +328,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   // --- نرده و حفاظ نما (نرده رمپ راست، نرده پیچ، تراس و بالکن، حفاظ کندانسور و پکیج) ---
   {
     id: "dxf-railing-ramp",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-railing-ramp-b8f570fdf2.zip",
     title: "طرح نرده رمپ راست و پاگرد استاندارد",
     slug: "straight-ramp-railing",
     category: "نرده و حفاظ نما",
@@ -363,7 +350,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-railing-spiral",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-railing-spiral-fe6751aac0.zip",
     title: "نرده پیچ و پله گرد لوکس کد ۲۴۴۵",
     slug: "spiral-stair-railing-2445",
     category: "نرده و حفاظ نما",
@@ -387,7 +373,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-terrace-guard",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-terrace-guard-ff99bff294.zip",
     title: "حفاظ پنجره، تراس و بالکن مدرن کد ۲۴۱۷",
     slug: "terrace-balcony-window-2417",
     category: "نرده و حفاظ نما",
@@ -599,7 +584,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-01",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-01-9e42ffc7d1.zip",
     title: "تابلو دیواری فانتزی پرطرفدار کد ۰۱",
     slug: "wall-decor-mot-01",
     category: "دکوراتیو و تابلو دیواری",
@@ -622,7 +606,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-02",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-02-b5038e3e8f.zip",
     title: "تابلو دکوراتیو مدرن کد ۰۲",
     slug: "wall-decor-mot-02",
     category: "دکوراتیو و تابلو دیواری",
@@ -645,7 +628,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-art-004",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-art-004-ddd464d91f.zip",
     title: "تابلو هنری مشبک سری ART-004",
     slug: "art-panel-004",
     category: "دکوراتیو و تابلو دیواری",
@@ -787,7 +769,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   // --- ۳۶ تک‌محصول عکس‌دار جدید (سئوی مجزا برای جذب مشتری بیشتر) ---
   {
     id: "dxf-m-2420",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2420-59d425a948.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2420",
     slug: "mandala-2420",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -809,7 +790,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2421",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2421-60df1b01b5.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2421",
     slug: "mandala-2421",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -831,7 +811,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2422",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2422-99331027f9.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2422",
     slug: "mandala-2422",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -874,7 +853,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2424",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2424-a9a91c4822.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2424",
     slug: "mandala-2424",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -896,7 +874,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2425",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2425-f2d20c7a2a.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2425",
     slug: "mandala-2425",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -918,7 +895,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2426",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2426-45fdf92140.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2426",
     slug: "mandala-2426",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -940,7 +916,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2427",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2427-a1e8b1f6d7.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2427",
     slug: "mandala-2427",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -983,7 +958,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2429",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2429-4bb48788a9.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2429",
     slug: "mandala-2429",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -1005,7 +979,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2431",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2431-86fd013dbf.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2431",
     slug: "mandala-2431",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -1027,7 +1000,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2432",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2432-e343183e35.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2432",
     slug: "mandala-2432",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -1049,7 +1021,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2433",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2433-27d1f40be1.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2433",
     slug: "mandala-2433",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -1071,7 +1042,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2434",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2434-30594045b8.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2434",
     slug: "mandala-2434",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -1114,7 +1084,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2437",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2437-f3404c2f20.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2437",
     slug: "mandala-2437",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -1136,7 +1105,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-m-2438",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-m-2438-ff748a35c9.zip",
     title: "ماندالای دایره‌ای برش لیزر کد 2438",
     slug: "mandala-2438",
     category: "ماندالا و گره‌های دایره‌ای",
@@ -1179,7 +1147,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-new-2443",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-new-2443-eb1ab8d611.zip",
     title: "پنل دکوراتیو مدرن برش لیزر کد 2443",
     slug: "decorative-panel-2443",
     category: "دکوراتیو و تابلو دیواری",
@@ -1222,7 +1189,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-art-art007",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-art-art007-fc78e844ce.zip",
     title: "تابلو دکوراتیو هنری سری art007",
     slug: "art-wall-art007",
     category: "دکوراتیو و تابلو دیواری",
@@ -1265,7 +1231,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-05",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-05-17906607a3.zip",
     title: "دیوارکوب و تابلو مدرن کد 05",
     slug: "wall-decor-mot-05",
     category: "دکوراتیو و تابلو دیواری",
@@ -1287,7 +1252,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-06",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-06-6fb65baef3.zip",
     title: "دیوارکوب و تابلو مدرن کد 06",
     slug: "wall-decor-mot-06",
     category: "دکوراتیو و تابلو دیواری",
@@ -1309,7 +1273,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-07",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-07-ddff3cad49.zip",
     title: "دیوارکوب و تابلو مدرن کد 07",
     slug: "wall-decor-mot-07",
     category: "دکوراتیو و تابلو دیواری",
@@ -1331,7 +1294,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-08",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-08-697743ecde.zip",
     title: "دیوارکوب و تابلو مدرن کد 08",
     slug: "wall-decor-mot-08",
     category: "دکوراتیو و تابلو دیواری",
@@ -1353,7 +1315,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-010",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-010-9787b6b683.zip",
     title: "دیوارکوب و تابلو مدرن کد 010",
     slug: "wall-decor-mot-010",
     category: "دکوراتیو و تابلو دیواری",
@@ -1396,7 +1357,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-012",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-012-fba58ba1cd.zip",
     title: "دیوارکوب و تابلو مدرن کد 012",
     slug: "wall-decor-mot-012",
     category: "دکوراتیو و تابلو دیواری",
@@ -1418,7 +1378,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-013",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-013-c00b20331b.zip",
     title: "دیوارکوب و تابلو مدرن کد 013",
     slug: "wall-decor-mot-013",
     category: "دکوراتیو و تابلو دیواری",
@@ -1440,7 +1399,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-015",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-015-1edcb8aa0c.zip",
     title: "دیوارکوب و تابلو مدرن کد 015",
     slug: "wall-decor-mot-015",
     category: "دکوراتیو و تابلو دیواری",
@@ -1462,7 +1420,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-016",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-016-4a75a446cf.zip",
     title: "دیوارکوب و تابلو مدرن کد 016",
     slug: "wall-decor-mot-016",
     category: "دکوراتیو و تابلو دیواری",
@@ -1484,7 +1441,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-017",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-017-2237ea015c.zip",
     title: "دیوارکوب و تابلو مدرن کد 017",
     slug: "wall-decor-mot-017",
     category: "دکوراتیو و تابلو دیواری",
@@ -1506,7 +1462,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-018",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-018-53d4c619f5.zip",
     title: "دیوارکوب و تابلو مدرن کد 018",
     slug: "wall-decor-mot-018",
     category: "دکوراتیو و تابلو دیواری",
@@ -1528,7 +1483,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-019",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-019-083c48b775.zip",
     title: "دیوارکوب و تابلو مدرن کد 019",
     slug: "wall-decor-mot-019",
     category: "دکوراتیو و تابلو دیواری",
@@ -1550,7 +1504,6 @@ export const INITIAL_PRODUCTS: DxfProduct[] = [
   },
   {
     id: "dxf-mot-020",
-    dxfFileUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co/storage/v1/object/public/dxf-files/dxf-mot-020-eba87c3cc2.zip",
     title: "دیوارکوب و تابلو مدرن کد 020",
     slug: "wall-decor-mot-020",
     category: "دکوراتیو و تابلو دیواری",
