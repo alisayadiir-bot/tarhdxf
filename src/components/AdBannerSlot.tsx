@@ -4,6 +4,8 @@ import React from "react";
 import Link from "next/link";
 import { AdSlotPosition } from "@/types";
 import { useStore } from "@/lib/store";
+import { getSupabaseConfig } from "@/lib/db";
+import { trackAdClick } from "@/lib/advertising";
 import { ExternalLink, Megaphone } from "lucide-react";
 
 interface Props {
@@ -11,15 +13,21 @@ interface Props {
 }
 
 export default function AdBannerSlot({ position }: Props) {
-  const { ads, recordAdClick } = useStore();
-  const activeAds = ads.filter((a) => a.position === position && a.enabled);
+  const { ads, paymentSettings } = useStore();
+  const recordAdClick = (id: string) => trackAdClick(id, getSupabaseConfig(paymentSettings));
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tehran" });
+  const activeAds = ads.filter((a) => {
+    const { startsOn, endsOn } = a as typeof a & { startsOn?: string; endsOn?: string };
+    return a.position === position && a.enabled && (!startsOn || startsOn <= today) && (!endsOn || endsOn >= today);
+  });
 
   if (activeAds.length === 0) return null;
 
   return (
     <div className="space-y-3">
       {activeAds.map((ad) => {
-        const rawUrl = (ad.linkUrl || "#").trim();
+        const candidate = (ad.linkUrl || "").trim();
+        const rawUrl = /^(https?:\/\/|tel:|mailto:|\/[^/])/i.test(candidate) ? candidate : "#";
         const isExternal = /^(https?:\/\/|tel:|mailto:)/i.test(rawUrl);
         const isInternal = rawUrl.startsWith("/") && !isExternal;
         const internalHref = isInternal

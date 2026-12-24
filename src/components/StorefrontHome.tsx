@@ -905,6 +905,14 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
 
       {/* FOOTER SPONSOR AD SLOT */}
       <AdBannerSlot position="footer" />
+      <section className="mx-auto my-6 flex max-w-7xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-rose-200 bg-gradient-to-l from-rose-50 to-white p-5">
+        <div>
+          <p className="text-xs font-bold text-rose-700">همکاری تجاری</p>
+          <h2 className="mt-1 text-lg font-black text-[#182331]">معرفی خدمات و تجهیزات کارگاهی</h2>
+          <p className="mt-1 text-xs leading-6 text-gray-600">برای نمایش تبلیغ مرتبط با CNC و برش لیزر در فروشگاه درخواست همکاری بدهید.</p>
+        </div>
+        <Link href="/advertise/" className="rounded-xl bg-[#ef394e] px-4 py-3 text-xs font-bold text-white hover:bg-rose-700">درخواست تبلیغات</Link>
+      </section>
 
       {/* SEO GUIDE & FAQ SECTION (Boosts Google rankings for "طرح DXF", "فایل برش لیزر", "طرح CNC") */}
       <section className="rounded-2xl border border-[#e0e0e2] bg-white p-6 sm:p-8 shadow-sm space-y-6">

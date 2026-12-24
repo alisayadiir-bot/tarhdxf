@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CATEGORIES } from "@/data/mockData";
 import { normalizeDigits } from "@/lib/smsParser";
@@ -13,7 +13,6 @@ import {
 } from "@/lib/store";
 import {
   AccountingEntryType,
-  AdSlotPosition,
   CustomOrderStatus,
   CustomPage,
   DxfProduct,
@@ -26,6 +25,11 @@ import BlogManagerTab from "@/components/admin/BlogManagerTab";
 import SeoManagerTab from "@/components/admin/SeoManagerTab";
 import SiteNavigationManager from "@/components/admin/SiteNavigationManager";
 import CatalogFileAudit from "@/components/admin/CatalogFileAudit";
+import AdminNavigation from "@/components/admin/AdminNavigation";
+import AdRequestManager from "@/components/admin/AdRequestManager";
+import AdCampaignManager from "@/components/admin/AdCampaignManager";
+import CustomerCrm from "@/components/admin/CustomerCrm";
+import { getAdminClient } from "@/lib/adminAuth";
 import { getCatalogNavigation } from "@/lib/siteNavigation";
 import {
   getSupabaseConfig,
@@ -71,6 +75,7 @@ type AdminTab =
   | "accounting"
   | "customers"
   | "ads"
+  | "ad-requests"
   | "sms"
   | "products"
   | "blog"
@@ -116,14 +121,13 @@ function ProductEditorDialog({ children, onClose, busy }: {
 export default function AdminPanelPage() {
   const {
     products,
-    orders,
+    orders: allOrders,
     customRequests,
     coupons,
     paymentSettings,
     siteConfig,
     customPages,
     users,
-    ads,
     accountingEntries,
     smsLogs,
     blogPosts,
@@ -147,9 +151,6 @@ export default function AdminPanelPage() {
     updateCustomPage,
     deleteCustomPage,
     updateCustomRequest,
-    addAd,
-    toggleAd,
-    deleteAd,
     addAccountingEntry,
     deleteAccountingEntry,
     processIncomingBankSms,
@@ -164,6 +165,9 @@ export default function AdminPanelPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
   const [orderSearch, setOrderSearch] = useState("");
+  const [showTestOrders, setShowTestOrders] = useState(false);
+  const [testOverrides, setTestOverrides] = useState<Record<string, boolean>>({});
+  const [changingTestOrder, setChangingTestOrder] = useState<string | null>(null);
   const [productSearch, setProductSearch] = useState("");
   const [productPage, setProductPage] = useState(1);
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
@@ -290,19 +294,6 @@ export default function AdminPanelPage() {
   const [accAmount, setAccAmount] = useState("");
   const [accNote, setAccNote] = useState("");
 
-  // Ad Manager Form State
-  const [adPosition, setAdPosition] = useState<AdSlotPosition>("hero");
-  const [adSponsor, setAdSponsor] = useState("");
-  const [adBadge, setAdBadge] = useState("تبلیغ اسپانسر");
-  const [adTitle, setAdTitle] = useState("");
-  const [adSubtitle, setAdSubtitle] = useState("");
-  const [adCta, setAdCta] = useState("مشاهده و سفارش");
-  const [adLink, setAdLink] = useState("https://");
-  const [adImage, setAdImage] = useState("");
-  const [adGradient, setAdGradient] = useState(
-    "from-[#0f172a] via-[#1e293b] to-[#334155]"
-  );
-
   // SMS Tester State
   const [smsTestText, setSmsTestText] = useState(
     "بانک پاسارگاد\nواریز به حساب 5022****5012\nمبلغ: 2,100,000 ریال\nشماره پیگیری: 592041"
@@ -313,6 +304,20 @@ export default function AdminPanelPage() {
     setNotice(msg);
     setTimeout(() => setNotice(null), 3000);
   };
+
+  const productQuery = normalizeDigits(productSearch.trim()).toLowerCase();
+  const filteredProducts = useMemo(() => products.filter((p) => {
+    const matchCat = productCatFilter === "همه طرح‌ها" || p.category === productCatFilter;
+    const matchQ = !productQuery || [
+      p.title, p.id, p.slug, p.category, p.catalogName,
+      "sku" in p && typeof p.sku === "string" ? p.sku : undefined, ...(p.tags ?? []),
+    ].some((value) => value && normalizeDigits(value).toLowerCase().includes(productQuery));
+    return matchCat && matchQ && (!missingProductFileOnly || (!p.privateFilePath && !p.dxfFileUrl));
+  }), [products, productCatFilter, productQuery, missingProductFileOnly]);
+  const selectedProducts = useMemo(() => {
+    const ids = new Set(selectedProductIds);
+    return products.filter((product) => ids.has(product.id));
+  }, [products, selectedProductIds]);
 
   if (!isAdminAuthenticated) {
     return (
@@ -375,6 +380,25 @@ export default function AdminPanelPage() {
     );
   }
 
+  const isTestOrder = (order: (typeof allOrders)[number]) =>
+    testOverrides[order.id] ?? (order as typeof order & { isTest?: boolean }).isTest === true;
+  const orders = allOrders.filter((order) => !isTestOrder(order));
+  const testOrders = allOrders.filter(isTestOrder);
+  const changeTestFlag = async (id: string, isTest: boolean) => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg || changingTestOrder) return;
+    setChangingTestOrder(id);
+    try {
+      const { data, error } = await getAdminClient(cfg).rpc("set_order_test_flag", {
+        p_order_id: id, p_is_test: isTest,
+      });
+      if (error || data !== true) throw new Error("ذخیره انجام نشد.");
+      setTestOverrides((prev) => ({ ...prev, [id]: isTest }));
+      notify(isTest ? "سفارش از آمار مالی جدا شد." : "سفارش به آمار بازگردانده شد.");
+    } catch {
+      notify("تغییر ذخیره نشد. اتصال و نشست مدیریت را بررسی کنید.");
+    } finally { setChangingTestOrder(null); }
+  };
   const paidOrders = orders.filter((order) => order.status === "paid");
   const paidRevenue = paidOrders
     .reduce((sum, o) => sum + o.total, 0);
@@ -399,7 +423,7 @@ export default function AdminPanelPage() {
   const productsMissingDownload = products.filter(
     (product) => !product.privateFilePath && !product.dxfFileUrl
   ).length;
-  const filteredOrders = orders.filter((o) => {
+  const filteredOrders = (showTestOrders ? testOrders : orders).filter((o) => {
     const matchStatus = orderFilter === "all" || o.status === orderFilter;
     const q = orderSearch.trim().toLowerCase();
     const matchQ =
@@ -411,25 +435,13 @@ export default function AdminPanelPage() {
     return matchStatus && matchQ;
   });
 
-  const productQuery = normalizeDigits(productSearch.trim()).toLowerCase();
   const managedCategories = getCatalogNavigation(siteConfig.categoryNavigation);
   const categoryLabels = new Map(managedCategories.map(({ id, label }) => [id, label]));
   const productCategories = [...new Set(["همه طرح‌ها", ...categoryLabels.keys(), ...products.map((p) => p.category)])];
-  const filteredProducts = products.filter((p) => {
-    const matchCat =
-      productCatFilter === "همه طرح‌ها" || p.category === productCatFilter;
-    const matchQ = !productQuery || [
-      p.title, p.id, p.slug, p.category, p.catalogName,
-      "sku" in p && typeof p.sku === "string" ? p.sku : undefined,
-      ...(p.tags ?? []),
-    ].some((value) => value && normalizeDigits(value).toLowerCase().includes(productQuery));
-    return matchCat && matchQ && (!missingProductFileOnly || (!p.privateFilePath && !p.dxfFileUrl));
-  });
   const productPageCount = Math.max(1, Math.ceil(filteredProducts.length / PRODUCT_PAGE_SIZE));
   const currentProductPage = Math.min(productPage, productPageCount);
   const productOffset = (currentProductPage - 1) * PRODUCT_PAGE_SIZE;
   const visibleProducts = filteredProducts.slice(productOffset, productOffset + PRODUCT_PAGE_SIZE);
-  const selectedProducts = products.filter((product) => selectedProductIds.includes(product.id));
   const allVisibleSelected = visibleProducts.length > 0 &&
     visibleProducts.every((product) => selectedProductIds.includes(product.id));
   const productUploadInProgress = uploadingEditImg || uploadingEditDxf || uploadingEditPrivate || savingProduct;
@@ -699,8 +711,7 @@ export default function AdminPanelPage() {
 
       )}
       {/* Navigation Tabs */}
-      <nav aria-label="بخش‌های مدیریت" className="flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-[#0b0e15] p-2 sm:flex-wrap">
-        {[
+      <AdminNavigation active={activeTab} onSelect={(id) => setActiveTab(id as AdminTab)} items={[
           { id: "dashboard", label: "داشبورد", icon: TrendingUp },
           {
             id: "orders",
@@ -710,7 +721,8 @@ export default function AdminPanelPage() {
           { id: "accounting", label: "حسابداری و سود", icon: Calculator },
           { id: "customers", label: `مشتریان (${customerList.length})`, icon: Users },
           { id: "sms", label: "پیامک بانکی (آزادسازی خودکار)", icon: MessageSquareCode },
-          { id: "ads", label: `تبلیغات (${ads.filter((a) => a.enabled).length})`, icon: Megaphone },
+          { id: "ads", label: "کمپین‌های تبلیغاتی", icon: Megaphone },
+          { id: "ad-requests", label: "درخواست‌های تبلیغات", icon: MessageSquareCode },
           { id: "products", label: "محصولات", icon: Package },
           { id: "blog", label: `مقالات و بلاگ (${blogPosts.length})`, icon: BookOpen },
           { id: "seo", label: "سئو، ترب و دیجی‌کالا", icon: Search },
@@ -720,23 +732,7 @@ export default function AdminPanelPage() {
           { id: "coupons", label: "کد تخفیف", icon: Tag },
           { id: "custom-orders", label: "طراحی اختصاصی", icon: PenTool },
           { id: "settings", label: "تنظیمات و دیتابیس", icon: CreditCard },
-        ].map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-current={activeTab === t.id ? "page" : undefined}
-            onClick={() => setActiveTab(t.id as AdminTab)}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-bold transition cursor-pointer ${
-              activeTab === t.id
-                ? "bg-amber-500 text-black"
-                : "border border-white/10 bg-white/5 text-gray-300 hover:text-white"
-            }`}
-          >
-            <t.icon className="h-4 w-4" />
-            {t.label}
-          </button>
-        ))}
-      </nav>
+        ]} />
 
       {notice && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-300">
@@ -802,6 +798,13 @@ export default function AdminPanelPage() {
       {/* TAB: ORDERS & CARD-TO-CARD VERIFICATION */}
       {activeTab === "orders" && (
         <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-[#0b0e15] p-3">
+            <button type="button" onClick={() => setShowTestOrders(!showTestOrders)}
+              className="rounded-xl border border-cyan-400/30 px-3 py-2 text-xs font-bold text-cyan-200">
+              {showTestOrders ? "بازگشت به سفارش‌های اصلی" : `آرشیو آزمایشی (${testOrders.length.toLocaleString("fa-IR")})`}
+            </button>
+            <span className="text-xs text-gray-400">سفارش آزمایشی در آمار فروش و حسابداری محاسبه نمی‌شود.</span>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               {[
@@ -911,7 +914,12 @@ export default function AdminPanelPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      {order.status !== "paid" && (
+                      <button type="button" disabled={changingTestOrder !== null}
+                        onClick={() => void changeTestFlag(order.id, !showTestOrders)}
+                        className="rounded-xl border border-white/20 px-3 py-2 text-xs font-bold text-gray-200 disabled:opacity-50">
+                        {showTestOrders ? "بازگردانی به سفارش‌ها" : "آرشیو به‌عنوان آزمایشی"}
+                      </button>
+                      {!showTestOrders && order.status !== "paid" && (
                         <button
                           type="button"
                           onClick={async () => {
@@ -926,7 +934,7 @@ export default function AdminPanelPage() {
                           تایید پرداخت و آزادسازی دانلود
                         </button>
                       )}
-                      {order.status !== "rejected" && (
+                      {!showTestOrders && order.status !== "rejected" && (
                         <button
                           type="button"
                           onClick={async () => {
@@ -2395,6 +2403,7 @@ export default function AdminPanelPage() {
       {/* TAB: CUSTOMERS */}
       {activeTab === "customers" && (
         <div className="space-y-4">
+          <CustomerCrm customers={customerList} />
           <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-white/10 bg-[#0b0e15] p-4">
             <label className="grid gap-1 text-xs text-gray-300">
               جست‌وجوی مشتری
@@ -2870,172 +2879,8 @@ export default function AdminPanelPage() {
         );
       })()}
 
-      {/* TAB: AD MANAGER (مدیریت تبلیغات و اسپانسرها) */}
-      {activeTab === "ads" && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!adTitle.trim() || !adSponsor.trim()) return;
-              addAd({
-                position: adPosition,
-                enabled: true,
-                sponsorName: adSponsor.trim(),
-                badge: adBadge.trim() || "آگهی",
-                title: adTitle.trim(),
-                subtitle: adSubtitle.trim(),
-                ctaText: adCta.trim() || "مشاهده",
-                linkUrl: adLink.trim() || "#",
-                imageUrl: adImage.trim() || undefined,
-                gradient: adGradient,
-              });
-              setAdSponsor("");
-              setAdTitle("");
-              setAdSubtitle("");
-              notify("بنر تبلیغاتی جدید اضافه شد و در سایت فعال گردید.");
-            }}
-            className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#0b0e15] p-5 space-y-3 h-fit"
-          >
-            <h2 className="text-sm font-bold text-white flex items-center gap-2">
-              <Megaphone className="h-4 w-4 text-amber-400" />
-              افزودن بنر تبلیغاتی جدید (کسب درآمد)
-            </h2>
-
-            <select
-              value={adPosition}
-              onChange={(e) => setAdPosition(e.target.value as AdSlotPosition)}
-              className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
-            >
-              <option value="hero">جایگاه ۱: زیر اسلایدر اصلی (Hero)</option>
-              <option value="mid-catalog">جایگاه ۲: بالای کاتالوگ محصولات (Mid-Catalog)</option>
-              <option value="footer">جایگاه ۳: پایین کاتالوگ قبل از فوتر (Footer)</option>
-            </select>
-
-            <input
-              type="text"
-              required
-              value={adSponsor}
-              onChange={(e) => setAdSponsor(e.target.value)}
-              placeholder="نام اسپانسر / کارگاه تبلیغ‌دهنده"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-            />
-            <input
-              type="text"
-              value={adBadge}
-              onChange={(e) => setAdBadge(e.target.value)}
-              placeholder="برچسب (مثلاً: تبلیغ اسپانسر)"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-            />
-            <input
-              type="text"
-              required
-              value={adTitle}
-              onChange={(e) => setAdTitle(e.target.value)}
-              placeholder="تیتر اصلی بنر تبلیغاتی"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-            />
-            <textarea
-              rows={2}
-              value={adSubtitle}
-              onChange={(e) => setAdSubtitle(e.target.value)}
-              placeholder="توضیحات کوتاه زیر تیتر"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="text"
-                value={adCta}
-                onChange={(e) => setAdCta(e.target.value)}
-                placeholder="متن دکمه"
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-              />
-              <input
-                type="text"
-                dir="ltr"
-                value={adLink}
-                onChange={(e) => setAdLink(e.target.value)}
-                placeholder="لینک مقصد (https:// یا tel:)"
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-              />
-            </div>
-            <input
-              type="text"
-              dir="ltr"
-              value={adImage}
-              onChange={(e) => setAdImage(e.target.value)}
-              placeholder="آدرس تصویر بنر (اختیاری)"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-            />
-            <select
-              value={adGradient}
-              onChange={(e) => setAdGradient(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
-            >
-              <option value="from-[#0f172a] via-[#1e293b] to-[#334155]">سرمه‌ای تیره</option>
-              <option value="from-[#7c2d12] via-[#c2410c] to-[#ea580c]">نارنجی صنعتی</option>
-              <option value="from-[#064e3b] via-[#047857] to-[#059669]">سبز زمردی</option>
-              <option value="from-[#881337] via-[#be123c] to-[#e11d48]">قرمز زرشکی</option>
-            </select>
-
-            <button
-              type="submit"
-              className="w-full rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
-            >
-              انتشار بنر تبلیغاتی
-            </button>
-          </form>
-
-          <div className="lg:col-span-7 space-y-3">
-            {ads.map((ad) => (
-              <div
-                key={ad.id}
-                className="rounded-2xl border border-white/10 bg-[#0b0e15] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                    <span className="rounded-md bg-cyan-500/20 px-2 py-0.5 font-bold text-cyan-300">
-                      {ad.position}
-                    </span>
-                    <span className="text-gray-400">{ad.sponsorName}</span>
-                    <span className="rounded-md bg-white/10 px-2 py-0.5 text-amber-300 tabular-nums">
-                      {ad.clicks.toLocaleString("fa-IR")} کلیک
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-bold text-white">{ad.title}</h3>
-                  <p className="text-xs text-gray-400 line-clamp-1">{ad.subtitle}</p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      toggleAd(ad.id);
-                      notify("وضعیت نمایش تبلیغ تغییر کرد.");
-                    }}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
-                      ad.enabled
-                        ? "bg-emerald-500/20 text-emerald-300"
-                        : "bg-white/5 text-gray-400"
-                    }`}
-                  >
-                    {ad.enabled ? "فعال" : "غیرفعال"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      deleteAd(ad.id);
-                      notify("بنر تبلیغاتی حذف شد.");
-                    }}
-                    className="rounded-lg p-1.5 text-gray-400 hover:text-rose-400 cursor-pointer"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {activeTab === "ad-requests" && <AdRequestManager />}
+      {activeTab === "ads" && <AdCampaignManager />}
 
       {/* TAB: BANK SMS AUTO-UNLOCK ENGINE */}
       {activeTab === "sms" && (

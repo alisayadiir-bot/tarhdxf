@@ -91,6 +91,11 @@ export default function Footer() {
             <h3 className="text-sm font-bold text-[#0c0c0c]">دسترسی سریع</h3>
             <ul className="space-y-2 text-xs text-[#62666d]">
               <li>
+                <Link href="/advertise/" className="font-bold text-[#c42b40] hover:text-[#ef394e]">
+                  تبلیغات و همکاری با ما
+                </Link>
+              </li>
+              <li>
                 <Link href="/free" className="hover:text-[#ef394e] transition">
                   دانلود طرح رایگان DXF
                 </Link>
