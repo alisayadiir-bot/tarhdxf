@@ -389,7 +389,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                 </div>
               </div>
 
-              <button
+              {liveProduct.formats.includes("DXF") && <button
                 type="button"
                 onClick={() =>
                   downloadSampleDxf(
@@ -401,7 +401,7 @@ export default function ProductDetailClient({ product, related }: Props) {
               >
                 <Download className="h-4 w-4" />
                 دانلود نمونه تست رایگان DXF
-              </button>
+              </button>}
             </div>
 
             {/* License selector */}
@@ -471,7 +471,7 @@ export default function ProductDetailClient({ product, related }: Props) {
               ) : (
                 <>
                   <ShoppingCart className="h-4 w-4" />
-                  خرید و دانلود آنی DXF
+                  خرید و دانلود آنی {liveProduct.formats.join(" / ")}
                 </>
               )}
             </button>
