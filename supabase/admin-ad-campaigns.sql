@@ -1,4 +1,11 @@
 begin;
+alter table public.ads enable row level security;
+drop policy if exists "Public read ads" on public.ads;
+create policy "Public read ads" on public.ads for select to anon, authenticated using (
+  enabled
+  and coalesce(nullif(data->>'startsOn',''),'0000-00-00') <= to_char(now() at time zone 'Asia/Tehran','YYYY-MM-DD')
+  and coalesce(nullif(data->>'endsOn',''),'9999-12-31') >= to_char(now() at time zone 'Asia/Tehran','YYYY-MM-DD')
+);
 create table if not exists public.admin_ad_campaign_terms (
   campaign_id text primary key references public.ads(id) on delete cascade,
   contract_value bigint not null default 0 check (contract_value >= 0)

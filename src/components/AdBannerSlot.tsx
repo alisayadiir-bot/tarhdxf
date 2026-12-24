@@ -1,11 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { AdSlotPosition } from "@/types";
+import { AdSlotPosition, type AdBanner } from "@/types";
 import { useStore } from "@/lib/store";
 import { getSupabaseConfig } from "@/lib/db";
-import { trackAdClick } from "@/lib/advertising";
+import { readPublicAdCampaigns, trackAdClick } from "@/lib/advertising";
 import { ExternalLink, Megaphone } from "lucide-react";
 
 interface Props {
@@ -13,7 +13,17 @@ interface Props {
 }
 
 export default function AdBannerSlot({ position }: Props) {
-  const { ads, paymentSettings } = useStore();
+  const { paymentSettings } = useStore();
+  const [ads, setAds] = useState<AdBanner[]>([]);
+  const cfg = getSupabaseConfig(paymentSettings);
+  const url = cfg?.url, anonKey = cfg?.anonKey;
+  useEffect(() => {
+    let active = true;
+    if (!url || !anonKey) { setAds([]); return; }
+    void readPublicAdCampaigns({ url, anonKey }).then((rows) => { if (active) setAds(rows); })
+      .catch(() => { if (active) setAds([]); });
+    return () => { active = false; };
+  }, [url, anonKey]);
   const recordAdClick = (id: string) => trackAdClick(id, getSupabaseConfig(paymentSettings));
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tehran" });
   const activeAds = ads.filter((a) => {

@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseConfig, type SupabaseConfig } from "@/lib/db";
+import type { AdBanner } from "@/types";
 
 export type Placement = "hero" | "mid-catalog" | "footer" | "unsure";
 export const placementLabels: Record<Placement, string> = {
@@ -43,4 +44,20 @@ export function trackAdClick(id: string, cfg: SupabaseConfig | null) {
       method: "POST", headers, body: JSON.stringify({ p_id: id }), keepalive: true,
     }).catch(() => undefined);
   } catch { /* Storage can be disabled. */ }
+}
+
+let campaignRead: { key: string; at: number; promise: Promise<AdBanner[]> } | undefined;
+export function readPublicAdCampaigns(cfg: SupabaseConfig): Promise<AdBanner[]> {
+  const key = cfg.url + "|" + cfg.anonKey;
+  if (campaignRead?.key === key && Date.now() - campaignRead.at < 15000) return campaignRead.promise;
+  const headers: Record<string, string> = { apikey: cfg.anonKey };
+  if (cfg.anonKey.startsWith("eyJ")) headers.Authorization = `Bearer ${cfg.anonKey}`;
+  const promise = fetch(`${cfg.url}/rest/v1/ads?select=id,enabled,clicks,data&enabled=eq.true`, { headers, cache: "no-store" })
+    .then(async (res) => {
+      if (!res.ok) throw new Error("Campaigns unavailable");
+      const rows = await res.json() as { id: string; enabled: boolean; clicks: number; data: AdBanner }[];
+      return rows.map((row) => ({ ...row.data, id: row.id, enabled: row.enabled, clicks: row.clicks }));
+    }).catch((error) => { if (campaignRead?.key === key) campaignRead = undefined; throw error; });
+  campaignRead = { key, at: Date.now(), promise };
+  return promise;
 }
