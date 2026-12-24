@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { CATEGORY_SEO_LIST, getCategoryBySlug } from "@/data/categories";
 import { getPublishedProducts } from "@/data/publishedCatalog";
 import CategoryLandingClient from "@/components/CategoryLandingClient";
+import CategorySelectionGuide from "@/components/CategorySelectionGuide";
+import { getPublishedBlogPosts } from "@/data/publishedContent";
+import { SEO_TOPICS } from "@/data/seoTopics";
 
 export function generateStaticParams() {
   return CATEGORY_SEO_LIST.map((c) => ({ slug: c.slug }));
@@ -20,7 +23,7 @@ export async function generateMetadata({
   return {
     title: category.seoTitle,
     description: category.seoDescription,
-    keywords: category.keywords,
+    keywords: [...category.keywords, ...(SEO_TOPICS.find((topic) => topic.slug === slug)?.keywords ?? [])],
     robots: (await getPublishedProducts()).some((product) => product.category === category.name)
       ? undefined
       : { index: false, follow: true },
@@ -109,6 +112,9 @@ export default async function CategoryPage({
         category={category}
         initialProducts={initialProducts}
       />
+      {["doors-gates", "panels"].includes(category.slug) && initialProducts.length > 0 && (
+        <CategorySelectionGuide slug={category.slug} posts={await getPublishedBlogPosts()} />
+      )}
     </>
   );
 }

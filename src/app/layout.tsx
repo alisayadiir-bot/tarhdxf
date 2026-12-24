@@ -35,9 +35,6 @@ const baseMetadata: Metadata = {
     "طرح تابلو دکوراتیو لیزر",
     "tarhdxf",
   ],
-  alternates: {
-    canonical: "https://tarhdxf.ir/",
-  },
   robots: {
     index: true,
     follow: true,

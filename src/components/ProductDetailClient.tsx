@@ -6,6 +6,7 @@ import { DxfProduct } from "@/types";
 import { formatToman, useStore } from "@/lib/store";
 import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import { productImageAlt } from "@/lib/productImageAlt";
+import { getCategoryHref } from "@/lib/siteNavigation";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import {
   CheckCircle2,
@@ -187,7 +188,7 @@ export default function ProductDetailClient({ product, related }: Props) {
         </Link>
         <span>/</span>
         <Link
-          href={`/?cat=${encodeURIComponent(liveProduct.category)}#catalog`}
+          href={getCategoryHref(liveProduct.category)}
           className="hover:text-[#ef394e]"
         >
           {liveProduct.category}

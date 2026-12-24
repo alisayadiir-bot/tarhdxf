@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { getCatalogNavigation, getCategoryNames } from "@/lib/siteNavigation";
+import { getCatalogNavigation, getCategoryHref, getCategoryNames } from "@/lib/siteNavigation";
 import { formatToman, useStore } from "@/lib/store";
 import { normalizeDigits } from "@/lib/smsParser";
 import { createProductSearch } from "@/lib/productSearch";
@@ -337,15 +337,11 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
           {shownCategories.map(({ id: cat, label }) => {
             const Icon = CATEGORY_ICONS[cat] || Grid;
             const active = selectedCategory === cat;
+            const href = getCategoryHref(cat, shownCategories.some((category) => category.parentId === cat));
             return (
-              <button
+              <Link
                 key={cat}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  setSelectedCategory(cat);
-                  document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
-                }}
+                href={href}
                 className="group flex min-h-20 cursor-pointer items-center gap-2.5 rounded-2xl border border-[#e0e0e2] bg-[#fafafa] p-2.5 text-right transition hover:border-[#ef394e]/50 hover:bg-white hover:shadow-sm sm:flex-col sm:justify-center sm:gap-2 sm:p-3"
               >
                 <div
@@ -365,7 +361,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                   {label}
                   <small className="mt-1 block font-medium text-[#62666d]">{(categoryCounts[cat] || 0).toLocaleString("fa-IR")} طرح</small>
                 </span>
-              </button>
+              </Link>
             );
           })}
         </div>

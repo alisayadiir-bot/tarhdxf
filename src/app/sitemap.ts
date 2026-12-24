@@ -10,66 +10,55 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = await getPublishedBlogPosts();
   const pages = await getPublishedCustomPages();
   const base = "https://tarhdxf.ir";
-  const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${base}/`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 1,
     },
     {
       url: `${base}/blog/`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${base}/free/`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.85,
     },
     {
       url: `${base}/tools/calculator/`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: `${base}/about/`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.6,
     },
     {
       url: `${base}/contact/`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
       url: `${base}/faq/`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.75,
     },
     {
       url: `${base}/guide/`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.75,
     },
     {
       url: `${base}/custom-design/`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.85,
     },
     {
       url: `${base}/terms/`,
-      lastModified: now,
       changeFrequency: "yearly",
       priority: 0.5,
     },
@@ -79,7 +68,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((category) => products.some((product) => product.category === category.name))
     .map((c) => ({
     url: `${base}/category/${c.slug}/`,
-    lastModified: now,
     changeFrequency: "weekly",
     priority: 0.9,
   }));

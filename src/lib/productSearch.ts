@@ -17,7 +17,7 @@ export function createProductSearch(query: string) {
     const sku = "sku" in product && typeof product.sku === "string" ? product.sku : "";
     const searchable = normalize([
       product.id, sku, product.slug, product.title, product.description,
-      product.category, product.catalogName, ...(product.tags ?? []),
+      product.category, product.catalogName, ...product.formats, ...product.machines, ...(product.tags ?? []),
     ].join(" "));
     return terms.every((term) => searchable.includes(term));
   };
