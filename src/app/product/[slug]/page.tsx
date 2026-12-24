@@ -4,6 +4,7 @@ import { INITIAL_PRODUCTS } from "@/data/mockData";
 import { getPublishedProducts } from "@/data/publishedCatalog";
 import { getPublishedSiteConfig } from "@/data/publishedSiteConfig";
 import { productImageAlt } from "@/lib/productImageAlt";
+import { productSeoMetadata } from "@/lib/productSeo";
 import { getCategoryByName } from "@/data/categories";
 import ProductDetailClient from "@/components/ProductDetailClient";
 
@@ -22,10 +23,7 @@ export async function generateMetadata({
   const product = publishedProduct ?? INITIAL_PRODUCTS.find((p) => p.slug === slug);
   if (!product) return {};
 
-  const pageTitle = product.seoTitle || `${product.title} | دانلود فایل آماده DXF`;
-  const pageDescription =
-    product.seoDescription ||
-    `${product.description} ابعاد ${product.dimensions} — مناسب ${product.machines.join("، ")}.`;
+  const { title: pageTitle, description: pageDescription } = productSeoMetadata(product);
   const config = await getPublishedSiteConfig();
   const richAlt = productImageAlt(product, config.imageAltTemplate);
 

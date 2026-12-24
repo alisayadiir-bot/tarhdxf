@@ -14,6 +14,12 @@ const curatedProducts = INITIAL_PRODUCTS.filter((product) =>
 );
 
 function publicProduct(product: DxfProduct): DxfProduct {
+  // This legacy listing has a placeholder title in the database. The curated
+  // catalog identifies the same product by its stable ID and slug.
+  if (product.id === "laser-panel-001" && product.title.trim() === "طرح cnc پنل") {
+    const curated = curatedProducts.find((item) => item.id === product.id);
+    if (curated) product = { ...product, title: curated.title, description: curated.description, seoDescription: curated.seoDescription };
+  }
   const { id, title, slug, category, price, originalPrice, dimensions,
     recommendedThickness, formats, machines, pattern, defaultMaterial,
     downloads, rating, featured, cutReady, previewImage, catalogName,
