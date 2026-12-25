@@ -13,6 +13,7 @@ import { DxfProduct, MachineType } from "@/types";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import ProductPreviewModal from "@/components/ProductPreviewModal";
 import AdBannerSlot from "@/components/AdBannerSlot";
+import { DiscountCarousel } from "@/components/DiscountOffers";
 import {
   Sparkles,
   Search,
@@ -24,7 +25,6 @@ import {
   ArrowLeft,
   SlidersHorizontal,
   PenTool,
-  Flame,
   DoorOpen,
   Shield,
   Grid,
@@ -379,84 +379,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
           </nav>
         )}
       </div>
-      {/* 3. AMAZING OFFERS STRIP (شگفت‌انگیزهای امروز) */}
-      {amazingOffers.length > 0 && (
-        <section
-          className="rounded-2xl p-4 sm:p-5 shadow-sm"
-          style={{
-            background: `linear-gradient(to left, ${siteConfig.primaryColor || "#ef4056"}, #be123c)`,
-          }}
-        >
-          <div className="flex items-stretch gap-4 overflow-x-auto no-scrollbar pb-1">
-            {/* Title & Countdown */}
-            <div className="flex flex-col justify-between min-w-[165px] shrink-0 text-white p-2">
-              <div className="space-y-2">
-                <div className="inline-flex items-center gap-1 rounded-lg bg-white/20 px-2.5 py-1 text-[11px] font-bold">
-                  <Flame className="h-3.5 w-3.5" />
-                  پیشنهاد شگفت‌انگیز
-                </div>
-                <h2 className="text-xl font-black leading-snug">
-                  {siteConfig.amazingTitle}
-                </h2>
-              </div>
-
-              <span className="pt-4 text-[11px] text-white/90">طرح‌های دارای تخفیف فعال</span>
-            </div>
-
-            {/* Discounted Product Cards */}
-            {amazingOffers.map((p) => {
-              const discountPct = p.originalPrice
-                ? Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100)
-                : 0;
-              return (
-                <div
-                  key={p.id}
-                  onClick={() => setPreviewProduct(p)}
-                  className="flex flex-col justify-between w-[200px] shrink-0 rounded-xl bg-white p-3 cursor-pointer hover:shadow-lg transition"
-                >
-                  <div>
-                    <div className="h-32 w-full overflow-hidden rounded-lg bg-[var(--dk-bg)] mb-2.5">
-                      {p.previewImage ? (
-                        <img
-                          src={p.previewImage}
-                          alt={`${p.title} - فایل آماده DXF ${p.category} مناسب ${p.machines.join(" و ")}`}
-                          width={200}
-                          height={128}
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <DxfSvgThumb pattern={p.pattern} />
-                      )}
-                    </div>
-                    <h3 className="text-xs font-bold text-[var(--dk-text)] line-clamp-2 leading-5">
-                      {p.title}
-                    </h3>
-                  </div>
-
-                  <div className="mt-3 pt-2 border-t border-[var(--dk-soft)] flex items-end justify-between">
-                    {discountPct > 0 && (
-                      <span className="rounded-full bg-[var(--dk-red)] px-2 py-0.5 text-[11px] font-black text-white tabular-nums">
-                        {discountPct.toLocaleString("fa-IR")}٪
-                      </span>
-                    )}
-                    <div className="text-left">
-                      {p.originalPrice && (
-                        <span className="block text-[10px] text-[#a1a3a8] line-through tabular-nums">
-                          {p.originalPrice.toLocaleString("fa-IR")}
-                        </span>
-                      )}
-                      <span className="text-xs font-black text-[var(--dk-text)] tabular-nums">
-                        {formatToman(p.price)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      <DiscountCarousel products={amazingOffers} title={siteConfig.amazingTitle} color={siteConfig.primaryColor} />
 
       {/* MID-CATALOG AD SLOT */}
       <AdBannerSlot position="mid-catalog" />
