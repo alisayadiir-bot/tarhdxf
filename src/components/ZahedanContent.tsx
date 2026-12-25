@@ -67,7 +67,7 @@ export default function ZahedanContent({ initial }: { initial: ZahedanConfig }) 
         </article>;
       })}</div>
     </section>
-    <WorkshopBanner />
+    <WorkshopBanner title={cfg.bannerTitle} text={cfg.bannerText} />
     <section className="grid gap-4 rounded-2xl border border-[#e2d5c5] bg-[#fffaf3] p-5 sm:grid-cols-2 sm:p-6">
       <div className="flex items-start gap-3"><MapPin className="shrink-0 text-[#895d3b]"/><div><h2 className="font-black">{cfg.addressHeading}</h2><p className="mt-1 text-sm leading-7">{cfg.address}</p></div></div>
       <div className="flex items-start gap-3"><Clock className="shrink-0 text-[#895d3b]"/><div><h2 className="font-black">{cfg.hoursHeading}</h2><p className="mt-1 text-sm leading-7">{cfg.hours}</p></div></div>

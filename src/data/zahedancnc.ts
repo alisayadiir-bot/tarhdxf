@@ -2,12 +2,13 @@ export type WoodSection = { id: string; sample?: "table" | "wall" | "shelf" | "n
 export type ZahedanConfig = {
   enabled: boolean; title: string; subtitle: string; seoTitle: string; seoDescription: string;
   address: string; hours: string; instagram: string; telegram: string; phone: string; heroImage: string;
-  heroCaption: string;
+  bannerTitle: string; bannerText: string; heroCaption: string;
   catalogHeading: string; addressHeading: string; hoursHeading: string; orderHeading: string; orderDescription: string;
   orderEnabled: boolean; sections: WoodSection[];
 };
 
 export const DEFAULT_ZAHEDAN: ZahedanConfig = {
+  bannerTitle: "کسب‌وکارتان را به مشتریان زاهدان CNC معرفی کنید", bannerText: "جایگاه نمایش محصولات چوبی، ابزار و خدمات کارگاهی",
   enabled: true,
   title: "زاهدان سی‌ان‌سی | zahedancnc",
   subtitle: "محصولات چوبی با طراحی کارگاه، از میزهای دکوراتیو تا تابلوهای چوبی. برای ساخت در ابعاد دلخواه درخواست بدهید.",

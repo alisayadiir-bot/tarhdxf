@@ -26,16 +26,16 @@ export default function PageServices({ page }: { page: AdPageTarget }) {
   </section>;
 }
 
-export function WorkshopBanner() {
+export function WorkshopBanner({title,text}:{title:string;text:string}) {
   return <aside aria-label="تبلیغات کارگاه" className="space-y-3">
     <AdBannerSlot position="footer" pageTarget="zahedancnc" />
-    <Link href="/advertise/?page=zahedancnc#request" className="relative isolate flex flex-wrap items-center justify-between gap-5 overflow-hidden rounded-2xl bg-[#193f38] p-6 text-white sm:px-9">
+    {title.trim() && <Link href="/advertise/?page=zahedancnc#request" className="relative isolate flex flex-wrap items-center justify-between gap-5 overflow-hidden rounded-2xl bg-[#193f38] p-6 text-white sm:px-9">
       <span aria-hidden className="absolute -left-20 -top-32 -z-10 size-96 rounded-full opacity-25" style={{background:"repeating-radial-gradient(circle,#efc991 0 1px,transparent 2px 11px)"}}/>
       <div><span className="flex items-center gap-2 text-xs font-bold text-[#ffdbac]"><Megaphone size={18}/> همکاری تبلیغاتی</span>
-        <h2 className="mt-2 text-xl font-black">کسب‌وکارتان را به مشتریان زاهدان CNC معرفی کنید</h2>
-        <p className="mt-2 text-sm text-white/85">جایگاه نمایش محصولات چوبی، ابزار و خدمات کارگاهی</p>
+        <h2 className="mt-2 text-xl font-black">{title}</h2>
+        <p className="mt-2 text-sm text-white/85">{text}</p>
       </div>
       <span className="rounded-xl bg-[#ffdbac] px-5 py-3 text-sm font-black text-[#342517]">درخواست تبلیغات ←</span>
-    </Link>
+    </Link>}
   </aside>;
 }

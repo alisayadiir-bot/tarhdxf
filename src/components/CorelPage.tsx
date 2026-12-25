@@ -1,4 +1,3 @@
-import CorelVideos from "./CorelVideos";
 import Link from "next/link";
 import { GraduationCap } from "lucide-react";
 import type { BlogPost, CustomPage } from "@/types";
@@ -17,9 +16,6 @@ export default function CorelPage({ page, posts }: { page: CustomPage; posts: Bl
         <a href="#lessons" className="rounded-xl border border-white/30 px-4 py-3 text-sm font-bold">ویدئوهای رایگان</a></div>
     </header>
     <CorelCourses />
-    <section id="lessons" className="scroll-mt-52 space-y-5">
-      <CorelVideos />
-    </section>
     <EditorialFeed posts={posts} destination={`page:${page.id}`} />
   </main>;
 }

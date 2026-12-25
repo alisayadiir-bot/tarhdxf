@@ -177,6 +177,10 @@ export default function AdminPanelPage() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authErr, setAuthErr] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
+  useEffect(() => {
+    const section = new URLSearchParams(window.location.search).get("section");
+    if (section === "corel-courses" || section === "zahedancnc" || section === "pages" || section === "blog") setActiveTab(section);
+  }, []);
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
   const [orderSearch, setOrderSearch] = useState("");
   const [showTestOrders, setShowTestOrders] = useState(false);
@@ -664,7 +668,7 @@ export default function AdminPanelPage() {
           { id: "ad-requests", label: "درخواست‌های تبلیغات", icon: MessageSquareCode },
           { id: "products", label: "محصولات", icon: Package },
           { id: "zahedancnc", label: "صفحه زاهدان CNC", icon: Trees },
-          { id: "corel-courses", label: "دوره‌های کورل‌دراو", icon: BookOpen },
+          { id: "corel-courses", label: "کورل‌دراو و آپارات", icon: BookOpen },
           { id: "blog", label: `مقالات و بلاگ (${blogPosts.length})`, icon: BookOpen },
           { id: "seo", label: "سئو، ترب و دیجی‌کالا", icon: Search },
           { id: "pages", label: `برگه‌ها و صفحات (${customPages.length})`, icon: FileText },
@@ -751,6 +755,20 @@ export default function AdminPanelPage() {
         </div>
       </div>
 
+      {activeTab === "dashboard" && <section className="space-y-3">
+        <h2 className="font-black text-white">مدیریت سریع محتوا</h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {([
+            ["corel-courses","آموزش کورل‌دراو","دوره‌ها، نمونه‌ها و آپارات", BookOpen],
+            ["zahedancnc","زاهدان CNC","مدل‌ها، تصاویر و اطلاعات کارگاه", Trees],
+            ["pages","برگه‌ها و سئو","عنوان و معرفی صفحه کورل", FileText],
+            ["blog","انتشار محتوا","مقاله، ویدئو و انتخاب صفحه", BookOpen],
+          ] as const).map(([id,title,sub,Icon]) => <button key={id} type="button" onClick={()=>setActiveTab(id)}
+            className="flex items-center gap-3 rounded-2xl border border-cyan-300/20 bg-cyan-400/5 p-4 text-right transition hover:bg-cyan-400/10">
+            <Icon className="shrink-0 text-cyan-300"/><span className="text-sm font-bold text-white">{title}<span className="mt-1 block text-xs font-normal text-slate-300">{sub}</span></span>
+          </button>)}
+        </div>
+      </section>}
       {/* KPI Cards */}
       {activeTab === "dashboard" && (
       <div className="admin-metrics grid grid-cols-2 gap-3 lg:grid-cols-4">

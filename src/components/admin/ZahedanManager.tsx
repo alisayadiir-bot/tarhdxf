@@ -12,6 +12,7 @@ const fields: [keyof Omit<ZahedanConfig, "enabled" | "orderEnabled" | "sections"
   ["address", "نشانی"], ["hours", "ساعت کاری"], ["instagram", "لینک اینستاگرام"], ["telegram", "شناسه تلگرام بدون @ (برای پنهان کردن خالی بگذارید)"], ["phone", "شماره تماس اختیاری"], ["heroImage", "نشانی تصویر اصلی"],
   ["catalogHeading", "عنوان کاتالوگ"], ["addressHeading", "عنوان نشانی"], ["hoursHeading", "عنوان ساعت کاری"],
   ["orderHeading", "عنوان فرم سفارش"], ["orderDescription", "توضیح فرم سفارش"],
+  ["bannerTitle","عنوان بنر تبلیغات (خالی برای پنهان کردن)"], ["bannerText","متن بنر تبلیغات"],
   ["heroCaption", "توضیح تصویر اصلی"],
 ];
 
@@ -19,16 +20,17 @@ export default function ZahedanManager() {
   const { paymentSettings } = useStore();
   const cfg = getSupabaseConfig(paymentSettings);
   const url = cfg?.url, key = cfg?.anonKey;
+  const [ready,setReady] = useState(false);
   const [draft, setDraft] = useState<ZahedanConfig>(DEFAULT_ZAHEDAN);
   const [busy, setBusy] = useState(true), [message, setMessage] = useState("");
   useEffect(() => {
-    let active = true;
+    let active = true; setReady(false);
     if (!url || !key) { setBusy(false); setMessage("اتصال مدیریت تنظیم نشده است."); return; }
     void (async () => {
       const { data, error } = await getAdminClient({ url, anonKey: key }).from("settings").select("data").eq("id", "zahedancnc_page").maybeSingle();
       if (!active) return;
       if (error) setMessage("خواندن تنظیمات ناموفق بود.");
-      else if (data?.data) setDraft({ ...DEFAULT_ZAHEDAN, ...data.data });
+      else { setDraft({ ...DEFAULT_ZAHEDAN, ...data?.data }); setReady(true); }
       setBusy(false);
     })().catch(() => { if (active) { setBusy(false); setMessage("ارتباط با پایگاه داده برقرار نشد."); } });
     return () => { active = false; };
@@ -45,7 +47,7 @@ export default function ZahedanManager() {
     } catch { setMessage("بارگذاری تصویر ناموفق بود."); } finally { setBusy(false); }
   };
   const save = async () => {
-    if (!cfg || busy) return;
+    if (!ready || !cfg || busy) return;
     if (!draft.title.trim() || !draft.seoTitle.trim() || !draft.seoDescription.trim()) { setMessage("عنوان و توضیحات سئو را تکمیل کنید."); return; }
     setBusy(true); setMessage("");
     try {
@@ -67,7 +69,7 @@ export default function ZahedanManager() {
       <textarea rows={field === "subtitle" || field === "seoDescription" ? 3 : 1} value={draft[field]} onChange={(e) => setDraft({ ...draft, [field]: e.target.value })} className="block w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white" />
     </label>)}</div>
     <label className="inline-flex cursor-pointer rounded-lg bg-cyan-500/15 px-3 py-2 text-xs text-cyan-200">بارگذاری تصویر اصلی
-      <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f, (heroImage) => setDraft((d) => ({ ...d, heroImage }))); }} />
+      <input type="file" accept="image/*" className="hidden" disabled={busy || !ready} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f, (heroImage) => setDraft((d) => ({ ...d, heroImage }))); }} />
     </label>
     <h3 className="font-black">محصولات و دسته‌های نمایشی</h3>
     {draft.sections.map((s, index) => <div key={s.id} className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4">
@@ -87,11 +89,11 @@ export default function ZahedanManager() {
         <option value="table">میز</option><option value="wall">تابلو</option><option value="shelf">شلف</option>
       </select>
       <label className="inline-flex cursor-pointer rounded-lg bg-cyan-500/15 px-3 py-2 text-xs text-cyan-200">بارگذاری عکس محصول
-        <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f, (imageUrl) => section(s.id, { imageUrl })); }} />
+        <input type="file" accept="image/*" className="hidden" disabled={busy || !ready} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f, (imageUrl) => section(s.id, { imageUrl })); }} />
       </label>
     </div>)}
     <button type="button" onClick={() => setDraft((d) => ({ ...d, sections: [...d.sections, { id: crypto.randomUUID(), title: "", description: "", imageUrl: "", illustration: "table" }] }))} className="rounded-xl border border-white/20 px-4 py-2 text-sm">افزودن بخش</button>
-    <div className="flex flex-wrap gap-3"><button type="button" disabled={busy} onClick={() => void save()} className="rounded-xl bg-amber-500 px-5 py-3 text-sm font-black text-black disabled:opacity-50">{busy ? "در حال پردازش..." : "ذخیره تنظیمات صفحه"}</button>
+    <div className="sticky bottom-2 z-10 flex flex-wrap gap-3 rounded-xl bg-[#101926] p-3 shadow-xl"><button type="button" disabled={busy || !ready} onClick={() => void save()} className="rounded-xl bg-amber-500 px-5 py-3 text-sm font-black text-black disabled:opacity-50">{busy ? "در حال پردازش..." : "ذخیره تنظیمات صفحه"}</button>
       <a href="/zahedancnc/" target="_blank" rel="noopener noreferrer" className="rounded-xl border border-white/20 px-4 py-3 text-sm">مشاهده صفحه</a></div>
     {message && <p role="status" className="text-xs leading-6 text-cyan-200">{message}</p>}
   </section>;
