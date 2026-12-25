@@ -147,10 +147,7 @@ export default function CategoryLandingClient({
               className="group flex flex-col justify-between rounded-2xl border border-[#e0e0e2] bg-white p-4 hover:shadow-xl hover:border-[#ef394e]/40 transition"
             >
               <div className="space-y-3">
-                <div
-                  onClick={() => setPreviewProduct(product)}
-                  className="relative cursor-pointer overflow-hidden rounded-xl bg-[#f5f5f7] aspect-[4/3]"
-                >
+                <div className="relative overflow-hidden rounded-xl bg-[#f5f5f7] aspect-[4/3]">
                   {product.previewImage ? (
                     <img
                       src={product.previewImage}
@@ -158,13 +155,19 @@ export default function CategoryLandingClient({
                       width={400}
                       height={300}
                       loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="h-full w-full object-contain p-2"
                     />
                   ) : (
                     <DxfSvgThumb pattern={product.pattern} />
                   )}
+                  <button
+                    type="button"
+                    aria-label={`پیش‌نمایش ${product.title}`}
+                    onClick={() => setPreviewProduct(product)}
+                    className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#d91e36]"
+                  />
                   {discountPct > 0 && (
-                    <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[#ef394e] px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm tabular-nums">
+                    <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-full bg-[#ef394e] px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm tabular-nums">
                       {discountPct.toLocaleString("fa-IR")}٪
                     </span>
                   )}
@@ -198,8 +201,8 @@ export default function CategoryLandingClient({
                       </span>
                     ))}
                     <span
-                      dir="ltr"
-                      className="font-[family-name:var(--font-mono)] rounded bg-[#f5f5f7] px-1.5 py-0.5 text-[10px] font-semibold text-[#424750] tabular-nums"
+                      dir="auto"
+                      className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-[11px] font-semibold text-[#424750] tabular-nums"
                     >
                       {product.dimensions}
                     </span>

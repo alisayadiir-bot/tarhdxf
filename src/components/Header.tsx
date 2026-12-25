@@ -124,7 +124,7 @@ export default function Header() {
             <img
               src="/brand-logo.jpg"
               alt="نشان برند طرح DXF"
-              className="h-10 w-10 shrink-0 rounded-xl shadow-sm transition-transform group-hover:scale-105"
+              className="h-10 w-10 shrink-0 rounded-xl shadow-sm"
             />
             <div className="min-w-0 overflow-hidden leading-tight">
               <span
@@ -160,7 +160,7 @@ export default function Header() {
               }}
               placeholder="جستجو در میان طرح‌های آماده DXF (درب، نرده، ماندالا، آتشکده...)"
               aria-label="جستجوی طرح‌های DXF"
-              className="w-full rounded-xl bg-[#f0f0f1] pr-10 pl-9 py-2.5 text-xs text-[#0c0c0c] placeholder:text-[#81858b] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ef394e]/30 transition"
+              className="w-full rounded-xl bg-[#f0f0f1] pr-10 pl-9 py-2.5 text-sm text-[#0c0c0c] placeholder:text-[#81858b] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91e36] transition-colors"
             />
             {headerQuery && (
               <button

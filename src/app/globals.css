@@ -34,6 +34,18 @@ body {
   font-feature-settings: "ss01", "cv01";
 }
 
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--dk-red-dark);
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  .hero-3d-card {
+    animation: none;
+    will-change: auto;
+  }
+}
+
 .storefront-hero {
   isolation: isolate;
   background:

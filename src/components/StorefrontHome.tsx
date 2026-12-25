@@ -255,7 +255,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
       <section>
         <div className="storefront-hero relative overflow-hidden rounded-3xl text-white shadow-sm">
             <div className="relative grid grid-cols-1 items-center sm:min-h-[355px] sm:grid-cols-12">
-              <div className={`space-y-3 p-5 sm:space-y-4 sm:p-10 ${activeSlide?.previewImage ? "sm:col-span-7" : "sm:col-span-12"}`}>
+              <div className={`space-y-2.5 p-4 sm:space-y-4 sm:p-10 ${activeSlide?.previewImage ? "sm:col-span-7" : "sm:col-span-12"}`}>
                 <span
                   className="hidden items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-white sm:inline-flex"
                   style={{ backgroundColor: siteConfig.primaryColor || "#ef394e" }}
@@ -263,7 +263,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                   <Sparkles className="h-3.5 w-3.5" />
                   {siteConfig.heroBadge}
                 </span>
-                <h1 className="max-w-xl text-xl font-black leading-snug sm:text-4xl sm:leading-snug">
+                <h1 className="max-w-xl text-lg font-extrabold leading-snug sm:text-4xl sm:leading-snug">
                   {siteConfig.heroTitle}
                 </h1>
                 <p className="max-w-lg text-xs leading-5 text-gray-300 sm:text-sm sm:leading-7">
@@ -282,21 +282,21 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
               </div>
 
               {activeSlide?.previewImage && (
-              <div className="flex flex-col items-center justify-center px-4 pb-5 sm:col-span-5 sm:py-6">
+              <div className="flex flex-col items-center justify-center px-4 pb-3 sm:col-span-5 sm:py-6">
                   <div className="hero-3d-stage group relative flex w-full items-center justify-center sm:h-64" style={{ perspective: "1100px" }}>
                     <div className="hero-3d-orbit pointer-events-none absolute hidden h-60 w-60 rounded-full border border-cyan-200/15 sm:block" />
                     <div className="hero-3d-orbit hero-3d-orbit-delayed pointer-events-none absolute hidden h-44 w-64 rounded-[50%] border border-rose-200/15 sm:block" />
-                    <button type="button" className="hero-3d-card relative z-10 w-[86%] cursor-pointer rounded-2xl border border-white/60 bg-white/95 p-2 text-right shadow-2xl shadow-black/40 transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-safe:hover:[transform:translateY(-4px)]" onClick={() => setPreviewProduct(activeSlide)}>
+                    <button type="button" className="hero-3d-card relative z-10 flex w-full items-center gap-3 cursor-pointer rounded-xl border border-white/60 bg-white/95 p-2 text-right shadow-lg shadow-black/25 transition sm:block sm:w-[86%] sm:rounded-2xl sm:shadow-2xl sm:shadow-black/40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-safe:hover:[transform:translateY(-4px)]" onClick={() => setPreviewProduct(activeSlide)}>
                       <img
                         src={heroPreviews[activeSlide.previewImage || ""] || activeSlide.previewImage}
                       alt={productImageAlt(activeSlide, siteConfig.imageAltTemplate)}
                         width={600}
                         height={450}
                         fetchPriority="high"
-                        className="h-24 w-full rounded-xl bg-white object-contain p-1 sm:h-48 sm:p-2"
+                        className="h-16 w-20 shrink-0 rounded-lg bg-white object-contain p-1 sm:h-48 sm:w-full sm:rounded-xl sm:p-2"
                       />
-                      <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-2 text-[10px] font-black text-[#111827]">
-                        <span className="truncate">{activeSlide.title}</span>
+                      <div className="flex min-w-0 flex-1 flex-col items-start justify-between gap-1 px-1 text-[11px] font-bold text-[#111827] sm:flex-row sm:items-center sm:gap-2 sm:px-2 sm:pb-1 sm:pt-2">
+                        <span className="line-clamp-2 sm:truncate">{activeSlide.title}</span>
                         <span className="shrink-0 rounded-md bg-[#111827] px-2 py-1 text-white">مشاهدهٔ طرح</span>
                       </div>
                     </button>
@@ -309,7 +309,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                       onClick={() => setHeroSlide(idx)}
                       aria-label={`اسلاید ${idx + 1}`}
                       aria-pressed={heroSlide === idx}
-                      className={`h-2 rounded-full transition-all cursor-pointer ${
+                      className={`h-2 rounded-full transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
                         heroSlide === idx ? "w-6 bg-[#ef394e]" : "w-2 bg-white/40"
                       }`}
                     />
@@ -562,7 +562,8 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="جستجو در کاتالوگ..."
-                  className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] pr-9 pl-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus:outline-none"
+                  aria-label="جستجو در کاتالوگ"
+                  className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] pr-9 pl-3 py-2 text-sm text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91e36]"
                 />
               </div>
 
@@ -751,10 +752,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                     className="group flex flex-col justify-between rounded-2xl border border-[#e0e0e2] bg-white p-3 shadow-sm transition hover:border-[#ef394e]/40 hover:shadow-lg sm:p-4"
                   >
                     <div className="space-y-3">
-                      <div
-                        onClick={() => setPreviewProduct(product)}
-                        className="catalog-preview relative cursor-pointer overflow-hidden rounded-xl aspect-[4/3]"
-                      >
+                      <div className="catalog-preview relative overflow-hidden rounded-xl aspect-[4/3]">
                         {product.previewImage ? (
                           <img
                             src={product.previewImage}
@@ -767,6 +765,12 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                         ) : (
                           <DxfSvgThumb pattern={product.pattern} />
                         )}
+                        <button
+                          type="button"
+                          aria-label={`پیش‌نمایش ${product.title}`}
+                          onClick={() => setPreviewProduct(product)}
+                          className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#d91e36]"
+                        />
                         <button
                           type="button"
                           onClick={(e) => {
@@ -792,12 +796,12 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                           />
                         </button>
                         {product.catalogName && (
-                          <span className="absolute top-2.5 right-2.5 rounded-lg bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[#0c0c0c] shadow-sm">
+                          <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-lg bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[#0c0c0c] shadow-sm">
                             {product.catalogName}
                           </span>
                         )}
                         {discountPct > 0 && (
-                          <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[#ef394e] px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm tabular-nums">
+                          <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-full bg-[#ef394e] px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm tabular-nums">
                             {discountPct.toLocaleString("fa-IR")}٪
                           </span>
                         )}
@@ -833,8 +837,8 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                             </span>
                           ))}
                           <span
-                            dir="ltr"
-                            className="font-[family-name:var(--font-mono)] rounded bg-[#f5f5f7] px-1.5 py-0.5 text-[10px] font-semibold text-[#424750] tabular-nums"
+                            dir="auto"
+                            className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-[11px] font-semibold text-[#424750] tabular-nums"
                           >
                             {product.dimensions}
                           </span>

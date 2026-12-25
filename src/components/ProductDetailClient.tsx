@@ -216,7 +216,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                 width={800}
                 height={600}
                 fetchPriority="high"
-                className="h-full w-full object-contain bg-white p-2 transition-transform duration-300 group-hover:scale-[1.03]"
+                className="h-full w-full object-contain bg-white p-2"
               />
             ) : (
               <DxfSvgThumb pattern={liveProduct.pattern} />
@@ -325,10 +325,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                     <span className="block text-[10px] text-[#81858b]">
                       ابعاد استاندارد
                     </span>
-                    <strong
-                      dir="ltr"
-                      className="font-[family-name:var(--font-mono)] text-[#0c0c0c]"
-                    >
+                    <strong dir="auto" className="text-sm text-[#0c0c0c]">
                       {liveProduct.dimensions}
                     </strong>
                   </div>
@@ -368,7 +365,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                       دستگاه‌های برش سازگار
                     </span>
                     <strong className="text-[#0c0c0c]">
-                      {liveProduct.machines.join(" • ")}
+                      {liveProduct.machines.length ? liveProduct.machines.join("، ") : "سازگاری دستگاه نیازمند بررسی است"}
                     </strong>
                   </div>
                 </div>
@@ -539,7 +536,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
                 placeholder="مثلاً علی رضایی"
-                className="w-full rounded-xl border border-[#e0e0e2] bg-white px-3.5 py-2.5 text-xs text-[#0c0c0c] focus:border-[#ef394e] focus:outline-none"
+                className="w-full rounded-xl border border-[#e0e0e2] bg-white px-3.5 py-2.5 text-sm text-[#0c0c0c] focus:border-[#ef394e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91e36]"
               />
             </div>
 
@@ -587,7 +584,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                     ? "کیفیت خطوط، نتیجه برش روی ورق یا تجربه استفاده در نرم‌افزار..."
                     : "مثلاً سوال درباره ضخامت ورق یا تغییر ابعاد..."
                 }
-                className="w-full rounded-xl border border-[#e0e0e2] bg-white px-3.5 py-2.5 text-xs text-[#0c0c0c] focus:border-[#ef394e] focus:outline-none"
+                className="w-full rounded-xl border border-[#e0e0e2] bg-white px-3.5 py-2.5 text-sm text-[#0c0c0c] focus:border-[#ef394e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91e36]"
               />
             </div>
 
