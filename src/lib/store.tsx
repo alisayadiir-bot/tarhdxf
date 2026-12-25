@@ -45,6 +45,7 @@ import {
   upsertOrderToSupabase,
   upsertProductToSupabase,
   saveExistingProductToSupabase,
+  saveAccountingEntryToSupabase,
   upsertSettingToSupabase,
 } from "@/lib/db";
 
@@ -91,6 +92,7 @@ interface StoreContextValue {
   recordAdClick: (adId: string) => void;
   addAccountingEntry: (entry: Omit<AccountingEntry, "id">) => void;
   deleteAccountingEntry: (entryId: string) => void;
+  setAccountingTestFlag: (entryId: string, isTest: boolean) => Promise<{ ok: boolean; error?: string }>;
   processIncomingBankSms: (smsText: string) => SmsMatchResult;
   syncWithSupabase: () => Promise<{ ok: boolean; message: string }>;
   refreshOrdersFromSupabase: () => Promise<{ ok: boolean; count: number; error?: string }>;
@@ -123,6 +125,7 @@ interface StoreContextValue {
   deleteCoupon: (code: string) => void;
   updatePaymentSettings: (settings: PaymentSettings) => void;
   updateSiteConfig: (patch: Partial<SiteConfig>) => void;
+  saveAdPlacements: (placements: import("@/types").AdSlotPosition[]) => Promise<{ ok: boolean; error?: string }>;
   resetSiteConfig: () => void;
   addCustomPage: (page: Omit<CustomPage, "id" | "updatedAt">) => CustomPage;
   updateCustomPage: (id: string, patch: Partial<Omit<CustomPage, "id">>) => void;
@@ -673,6 +676,16 @@ export function StoreProvider({ children, initialSiteConfig }: {
     runCloudSave((cfg) => upsertSettingToSupabase(cfg, "site_config", nextConfig));
   };
 
+  const saveAdPlacements: StoreContextValue["saveAdPlacements"] = async (placements) => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!isAdminAuthenticated || !cfg) return { ok: false, error: "برای ذخیره وارد حساب مدیریت شوید." };
+    const nextConfig = normalizeSiteConfig({ ...siteConfig, adPlacements: placements });
+    const result = await upsertSettingToSupabase(cfg, "site_config", nextConfig);
+    if (!result.ok) return result;
+    setSiteConfig(nextConfig);
+    return { ok: true };
+  };
+
   const resetSiteConfig = () => {
     setSiteConfig(DEFAULT_SITE_CONFIG);
     runCloudSave((cfg) =>
@@ -798,6 +811,16 @@ export function StoreProvider({ children, initialSiteConfig }: {
     }
   };
 
+  const setAccountingTestFlag: StoreContextValue["setAccountingTestFlag"] = async (entryId, isTest) => {
+    const entry = accountingEntries.find((item) => item.id === entryId);
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!entry || !cfg || !isAdminAuthenticated) return { ok: false, error: "اتصال مدیریت برقرار نیست." };
+    const updated = { ...entry, isTest };
+    const result = await saveAccountingEntryToSupabase(cfg, updated);
+    if (result.ok) setAccountingEntries((prev) => prev.map((item) => item.id === entryId ? updated : item));
+    return result;
+  };
+
   const toggleWishlist = (productId: string) => {
     setWishlistIds((prev) =>
       prev.includes(productId)
@@ -901,11 +924,13 @@ export function StoreProvider({ children, initialSiteConfig }: {
     if (!remoteOrders) {
       return { ok: false, count: 0, error: "دریافت سفارش‌ها از دیتابیس ناموفق بود." };
     }
-    if (remoteOrders && remoteOrders.length > 0) {
+    if (isAdminAuthenticated) {
+      setOrders(remoteOrders);
+    } else if (remoteOrders.length > 0) {
       setOrders((prev) => mergeOrdersWithRemote(prev, remoteOrders));
     }
     return { ok: true, count: remoteOrders.length };
-  }, [paymentSettings]);
+  }, [paymentSettings, isAdminAuthenticated]);
 
   const refreshSnapshotFromSupabase = async () => {
     const cfg = getSupabaseConfig(paymentSettings);
@@ -921,7 +946,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
     if (snapshot.ads && snapshot.ads.length > 0) {
       setAds(snapshot.ads);
     }
-    if (snapshot.accountingEntries && snapshot.accountingEntries.length > 0) {
+    if (isAdminAuthenticated && snapshot.accountingEntries) {
       setAccountingEntries(snapshot.accountingEntries);
     }
     if (snapshot.customRequests && snapshot.customRequests.length > 0) {
@@ -951,7 +976,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
     if (!hydrated || !isSupabaseConnected) return;
     void refreshSnapshotFromSupabase();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, isSupabaseConnected]);
+  }, [hydrated, isSupabaseConnected, isAdminAuthenticated]);
 
   useEffect(() => {
     if (!hydrated || !isSupabaseConnected) return;
@@ -1060,6 +1085,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
         deleteCoupon,
         updatePaymentSettings,
         updateSiteConfig,
+        saveAdPlacements,
         resetSiteConfig,
         addCustomPage,
         updateCustomPage,
@@ -1072,6 +1098,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
         recordAdClick,
         addAccountingEntry,
         deleteAccountingEntry,
+        setAccountingTestFlag,
         processIncomingBankSms,
         syncWithSupabase,
         refreshOrdersFromSupabase,

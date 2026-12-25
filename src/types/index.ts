@@ -77,6 +77,8 @@ export type OrderStatus = "pending_verification" | "paid" | "rejected";
 export type PaymentMethodType = "card_to_card" | "zarinpal" | "bitpay" | "snapp_pay" | "digipay";
 
 export interface StoreOrder {
+  isTest?: boolean;
+  isArchived?: boolean;
   id: string;
   userId?: string;
   customerName: string;
@@ -146,6 +148,7 @@ export interface CustomPage {
 }
 
 export interface SiteConfig {
+  adPlacements?: AdSlotPosition[];
   categoryNavigation?: { id: string; label: string; parentId?: string; hidden?: boolean }[];
   pageParents?: Record<string, string>;
   brandName: string;
@@ -194,6 +197,7 @@ export interface AdBanner {
 export type AccountingEntryType = "income" | "expense";
 
 export interface AccountingEntry {
+  isTest?: boolean;
   id: string;
   type: AccountingEntryType;
   category: string;

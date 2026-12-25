@@ -296,6 +296,16 @@ export async function upsertSettingToSupabase(
   return { ok: res.ok, error: res.error };
 }
 
+export async function saveAccountingEntryToSupabase(
+  cfg: SupabaseConfig, entry: AccountingEntry
+): Promise<{ ok: boolean; error?: string }> {
+  const res = await supabaseFetch(cfg, "accounting_entries", {
+    method: "POST",
+    body: JSON.stringify([{ id: entry.id, type: entry.type, amount: entry.amount, data: entry }]),
+  });
+  return { ok: res.ok, error: res.error };
+}
+
 export async function upsertOrderToSupabase(
   cfg: SupabaseConfig,
   order: StoreOrder

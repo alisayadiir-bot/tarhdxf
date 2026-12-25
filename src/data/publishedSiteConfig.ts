@@ -26,6 +26,10 @@ export const getPublishedSiteConfig = cache(async (): Promise<SiteConfig> => {
     if (!Array.isArray(rows) || !rows[0]?.data) throw new Error("Site settings unavailable");
     const data = rows[0].data;
     const config: SiteConfig = { ...DEFAULT_SITE_CONFIG };
+    if (Array.isArray(data.adPlacements)) {
+      config.adPlacements = data.adPlacements.filter((value): value is "hero" | "mid-catalog" | "footer" =>
+        value === "hero" || value === "mid-catalog" || value === "footer");
+    }
     for (const key of stringKeys) {
       if (typeof data[key] === "string") config[key] = data[key];
     }

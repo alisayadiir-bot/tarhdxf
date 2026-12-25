@@ -16,7 +16,7 @@ const siteFields = [
   "heroTitle", "heroDescription", "heroCtaText", "amazingTitle", "footerAbout",
   "supportPhone", "supportEmail", "copyrightText", "footerTagline", "telegramUrl",
   "eitaaUrl", "instagramUrl", "seoTitle", "seoDescription", "seoKeywords",
-  "ogImage", "imageAltTemplate", "keywordClusters", "categoryNavigation", "pageParents",
+  "ogImage", "imageAltTemplate", "keywordClusters", "categoryNavigation", "pageParents", "adPlacements",
 ];
 const pick = (obj, fields) => Object.fromEntries(fields.filter((k) => obj?.[k] !== undefined).map((k) => [k, obj[k]]));
 function stable(value) {

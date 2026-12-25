@@ -26,6 +26,7 @@ import SeoManagerTab from "@/components/admin/SeoManagerTab";
 import SiteNavigationManager from "@/components/admin/SiteNavigationManager";
 import CatalogFileAudit from "@/components/admin/CatalogFileAudit";
 import AdminNavigation from "@/components/admin/AdminNavigation";
+import ModulesCenter from "@/components/admin/ModulesCenter";
 import AdRequestManager from "@/components/admin/AdRequestManager";
 import AdCampaignManager from "@/components/admin/AdCampaignManager";
 import CustomerCrm from "@/components/admin/CustomerCrm";
@@ -71,6 +72,7 @@ import {
 
 type AdminTab =
   | "dashboard"
+  | "modules"
   | "orders"
   | "accounting"
   | "customers"
@@ -153,6 +155,7 @@ export default function AdminPanelPage() {
     updateCustomRequest,
     addAccountingEntry,
     deleteAccountingEntry,
+    setAccountingTestFlag,
     processIncomingBankSms,
     syncWithSupabase,
     refreshOrdersFromSupabase,
@@ -166,6 +169,11 @@ export default function AdminPanelPage() {
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
   const [orderSearch, setOrderSearch] = useState("");
   const [showTestOrders, setShowTestOrders] = useState(false);
+  const [showArchivedOrders, setShowArchivedOrders] = useState(false);
+  const [archiveOverrides, setArchiveOverrides] = useState<Record<string, boolean>>({});
+  const [changingArchive, setChangingArchive] = useState<string | null>(null);
+  const [showTestAccounting, setShowTestAccounting] = useState(false);
+  const [changingAccounting, setChangingAccounting] = useState<string | null>(null);
   const [testOverrides, setTestOverrides] = useState<Record<string, boolean>>({});
   const [changingTestOrder, setChangingTestOrder] = useState<string | null>(null);
   const [productSearch, setProductSearch] = useState("");
@@ -384,6 +392,24 @@ export default function AdminPanelPage() {
     testOverrides[order.id] ?? (order as typeof order & { isTest?: boolean }).isTest === true;
   const orders = allOrders.filter((order) => !isTestOrder(order));
   const testOrders = allOrders.filter(isTestOrder);
+  const isArchivedOrder = (order: (typeof allOrders)[number]) => archiveOverrides[order.id] ?? order.isArchived === true;
+  const activeOrders = orders.filter((order) => !isArchivedOrder(order));
+  const archivedOrders = orders.filter(isArchivedOrder);
+  const changeOrderArchive = async (id: string, archived: boolean) => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg || changingArchive) return;
+    setChangingArchive(id);
+    try {
+      const { data, error } = await getAdminClient(cfg).rpc("set_order_archive_flag", {
+        p_order_id: id, p_archived: archived,
+      });
+      if (error || data !== true) throw new Error("ذخیره انجام نشد.");
+      setArchiveOverrides((prev) => ({ ...prev, [id]: archived }));
+      notify(archived ? "سفارش از فهرست فعال به آرشیو منتقل شد." : "سفارش به فهرست فعال بازگشت.");
+    } catch {
+      notify("آرشیو ذخیره نشد. اتصال مدیریت و نصب ابزار آرشیو را بررسی کنید.");
+    } finally { setChangingArchive(null); }
+  };
   const changeTestFlag = async (id: string, isTest: boolean) => {
     const cfg = getSupabaseConfig(paymentSettings);
     if (!cfg || changingTestOrder) return;
@@ -413,17 +439,17 @@ export default function AdminPanelPage() {
     .filter((row): row is { product: DxfProduct; count: number } => Boolean(row.product))
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
-  const pendingOrdersCount = orders.filter(
+  const pendingOrdersCount = activeOrders.filter(
     (o) => o.status === "pending_verification"
   ).length;
-  const pendingCardOrdersCount = orders.filter(
+  const pendingCardOrdersCount = activeOrders.filter(
     (o) => o.status === "pending_verification" && o.paymentMethod === "card_to_card"
   ).length;
   const pendingOnlineOrdersCount = pendingOrdersCount - pendingCardOrdersCount;
   const productsMissingDownload = products.filter(
     (product) => !product.privateFilePath && !product.dxfFileUrl
   ).length;
-  const filteredOrders = (showTestOrders ? testOrders : orders).filter((o) => {
+  const filteredOrders = (showTestOrders ? testOrders : showArchivedOrders ? archivedOrders : activeOrders).filter((o) => {
     const matchStatus = orderFilter === "all" || o.status === orderFilter;
     const q = orderSearch.trim().toLowerCase();
     const matchQ =
@@ -582,8 +608,36 @@ export default function AdminPanelPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 my-6">
-      <div className="rounded-3xl bg-[#090c12] text-gray-100 p-5 sm:p-8 shadow-xl space-y-7">
+    <div dir="rtl" className="mx-auto my-6 max-w-[1700px] px-3 sm:px-6">
+      <div className="grid items-start gap-4 lg:grid-cols-[250px_minmax(0,1fr)]">
+      <aside className="min-w-0">
+      {/* Navigation Tabs */}
+      <AdminNavigation active={activeTab} onSelect={(id) => setActiveTab(id as AdminTab)} items={[
+          { id: "dashboard", label: "داشبورد", icon: TrendingUp },
+          { id: "modules", label: "مرکز امکانات مدیریت", icon: PenTool },
+          {
+            id: "orders",
+            label: `سفارش‌ها (${pendingOrdersCount})`,
+            icon: ShoppingBag,
+          },
+          { id: "accounting", label: "حسابداری و سود", icon: Calculator },
+          { id: "customers", label: `مشتریان (${customerList.length})`, icon: Users },
+          { id: "sms", label: "پیامک بانکی (آزادسازی خودکار)", icon: MessageSquareCode },
+          { id: "ads", label: "کمپین‌های تبلیغاتی", icon: Megaphone },
+          { id: "ad-requests", label: "درخواست‌های تبلیغات", icon: MessageSquareCode },
+          { id: "products", label: "محصولات", icon: Package },
+          { id: "blog", label: `مقالات و بلاگ (${blogPosts.length})`, icon: BookOpen },
+          { id: "seo", label: "سئو، ترب و دیجی‌کالا", icon: Search },
+          { id: "pages", label: `برگه‌ها و صفحات (${customPages.length})`, icon: FileText },
+          { id: "navigation", label: "دسته‌ها و صفحات مادر", icon: Tag },
+          { id: "appearance", label: "قالب، هدر و فوتر", icon: Palette },
+          { id: "coupons", label: "کد تخفیف", icon: Tag },
+          { id: "custom-orders", label: "طراحی اختصاصی", icon: PenTool },
+          { id: "settings", label: "تنظیمات و دیتابیس", icon: CreditCard },
+        ]} />
+
+      </aside>
+      <div className="min-w-0 rounded-3xl bg-[#090c12] text-gray-100 p-4 sm:p-6 shadow-xl space-y-7">
       {/* Top Bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-6">
         <div className="flex items-center gap-3">
@@ -710,35 +764,14 @@ export default function AdminPanelPage() {
       </div>
 
       )}
-      {/* Navigation Tabs */}
-      <AdminNavigation active={activeTab} onSelect={(id) => setActiveTab(id as AdminTab)} items={[
-          { id: "dashboard", label: "داشبورد", icon: TrendingUp },
-          {
-            id: "orders",
-            label: `سفارش‌ها (${pendingOrdersCount})`,
-            icon: ShoppingBag,
-          },
-          { id: "accounting", label: "حسابداری و سود", icon: Calculator },
-          { id: "customers", label: `مشتریان (${customerList.length})`, icon: Users },
-          { id: "sms", label: "پیامک بانکی (آزادسازی خودکار)", icon: MessageSquareCode },
-          { id: "ads", label: "کمپین‌های تبلیغاتی", icon: Megaphone },
-          { id: "ad-requests", label: "درخواست‌های تبلیغات", icon: MessageSquareCode },
-          { id: "products", label: "محصولات", icon: Package },
-          { id: "blog", label: `مقالات و بلاگ (${blogPosts.length})`, icon: BookOpen },
-          { id: "seo", label: "سئو، ترب و دیجی‌کالا", icon: Search },
-          { id: "pages", label: `برگه‌ها و صفحات (${customPages.length})`, icon: FileText },
-          { id: "navigation", label: "دسته‌ها و صفحات مادر", icon: Tag },
-          { id: "appearance", label: "قالب، هدر و فوتر", icon: Palette },
-          { id: "coupons", label: "کد تخفیف", icon: Tag },
-          { id: "custom-orders", label: "طراحی اختصاصی", icon: PenTool },
-          { id: "settings", label: "تنظیمات و دیتابیس", icon: CreditCard },
-        ]} />
 
       {notice && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-300">
           {notice}
         </div>
       )}
+
+      {activeTab === "modules" && <ModulesCenter onSelect={(id) => setActiveTab(id as AdminTab)} />}
 
       {activeTab === "dashboard" && (
         <section className="space-y-5" aria-label="نمای کلی مدیریت فروشگاه">
@@ -759,13 +792,13 @@ export default function AdminPanelPage() {
             <article className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5 xl:col-span-3">
               <div className="flex items-center justify-between gap-3"><div><h2 className="font-black text-white">آخرین سفارش‌ها</h2><p className="mt-1 text-[11px] text-gray-500">وضعیت ثبت و پرداخت</p></div><button type="button" onClick={() => setActiveTab("orders")} className="text-xs font-bold text-cyan-300 hover:underline">رفتن به سفارش‌ها</button></div>
               <div className="mt-4 space-y-2">
-                {orders.slice(0, 5).map((order) => (
+                {activeOrders.slice(0, 5).map((order) => (
                   <div key={order.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.025] px-3 py-2.5 text-xs">
                     <div><strong className="font-[family-name:var(--font-mono)] text-white">{order.id}</strong><span className="mx-2 text-gray-600">·</span><span className="text-gray-300">{order.customerName}</span></div>
                     <div className="flex items-center gap-3"><span className="font-bold tabular-nums text-white">{formatToman(order.total)}</span><span className={`rounded-full px-2.5 py-1 font-bold ${ORDER_STATUS_LABELS[order.status].badge}`}>{ORDER_STATUS_LABELS[order.status].label}</span></div>
                   </div>
                 ))}
-                {orders.length === 0 && <p className="rounded-xl bg-white/[0.03] p-4 text-xs text-gray-400">هنوز سفارشی ثبت نشده است.</p>}
+                {activeOrders.length === 0 && <p className="rounded-xl bg-white/[0.03] p-4 text-xs text-gray-400">سفارش فعالی وجود ندارد.</p>}
               </div>
             </article>
 
@@ -799,11 +832,15 @@ export default function AdminPanelPage() {
       {activeTab === "orders" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-[#0b0e15] p-3">
-            <button type="button" onClick={() => setShowTestOrders(!showTestOrders)}
+            <button type="button" onClick={() => { setShowTestOrders(!showTestOrders); setShowArchivedOrders(false); }}
               className="rounded-xl border border-cyan-400/30 px-3 py-2 text-xs font-bold text-cyan-200">
               {showTestOrders ? "بازگشت به سفارش‌های اصلی" : `آرشیو آزمایشی (${testOrders.length.toLocaleString("fa-IR")})`}
             </button>
-            <span className="text-xs text-gray-400">سفارش آزمایشی در آمار فروش و حسابداری محاسبه نمی‌شود.</span>
+            <button type="button" onClick={() => { setShowArchivedOrders(!showArchivedOrders); setShowTestOrders(false); }}
+              className="rounded-xl border border-amber-400/30 px-3 py-2 text-xs font-bold text-amber-200">
+              {showArchivedOrders ? "بازگشت به سفارش‌های فعال" : `آرشیو سفارش و پرداخت (${archivedOrders.length.toLocaleString("fa-IR")})`}
+            </button>
+            <span className="text-xs text-gray-400">آرشیو عادی سابقه مالی و دانلود را حفظ می‌کند. سفارش آزمایشی از آمار مالی جداست.</span>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex flex-wrap items-center gap-2">
@@ -914,12 +951,17 @@ export default function AdminPanelPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      {!showTestOrders && <button type="button" disabled={changingArchive !== null}
+                        onClick={() => void changeOrderArchive(order.id, !showArchivedOrders)}
+                        className="rounded-xl border border-amber-400/30 px-3 py-2 text-xs font-bold text-amber-200 disabled:opacity-50">
+                        {showArchivedOrders ? "بازگردانی از آرشیو" : "آرشیو سفارش / درخواست پرداخت"}
+                      </button>}
                       <button type="button" disabled={changingTestOrder !== null}
                         onClick={() => void changeTestFlag(order.id, !showTestOrders)}
                         className="rounded-xl border border-white/20 px-3 py-2 text-xs font-bold text-gray-200 disabled:opacity-50">
                         {showTestOrders ? "بازگردانی به سفارش‌ها" : "آرشیو به‌عنوان آزمایشی"}
                       </button>
-                      {!showTestOrders && order.status !== "paid" && (
+                      {!showTestOrders && !showArchivedOrders && order.status !== "paid" && (
                         <button
                           type="button"
                           onClick={async () => {
@@ -2620,7 +2662,15 @@ export default function AdminPanelPage() {
             isAuto: true,
           }));
 
-        const manualRows = accountingEntries.map((e) => ({ ...e, isAuto: false }));
+        const testAccountingCount = accountingEntries.filter((e) => e.isTest).length;
+        const changeAccountingTest = async (id: string, isTest: boolean) => {
+          setChangingAccounting(id);
+          try {
+            const result = await setAccountingTestFlag(id, isTest);
+            notify(result.ok ? "وضعیت سند ذخیره شد." : "ذخیره انجام نشد. اتصال مدیریت را بررسی کنید.");
+          } finally { setChangingAccounting(null); }
+        };
+        const manualRows = accountingEntries.filter((e) => !e.isTest).map((e) => ({ ...e, isAuto: false }));
         const allRows = [...orderIncomeEntries, ...manualRows];
 
         const totalIncome = allRows
@@ -2669,6 +2719,21 @@ export default function AdminPanelPage() {
 
         return (
           <div className="space-y-6">
+            <section className="rounded-2xl border border-white/10 bg-[#0b0e15] p-4">
+              <button type="button" onClick={() => setShowTestAccounting(!showTestAccounting)}
+                className="rounded-xl border border-cyan-400/30 px-3 py-2 text-xs font-bold text-cyan-200">
+                {showTestAccounting ? "بستن آرشیو آزمایشی" : `آرشیو اسناد آزمایشی (${testAccountingCount.toLocaleString("fa-IR")})`}
+              </button>
+              <p className="mt-2 text-xs text-gray-400">اسناد آرشیوشده در درآمد، هزینه و خروجی حسابداری محاسبه نمی‌شوند.</p>
+              {showTestAccounting && <div className="mt-3 space-y-2">
+                {accountingEntries.filter((e) => e.isTest).map((e) => <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 p-3 text-xs">
+                  <span>{e.title} · {formatToman(e.amount)}</span>
+                  <button type="button" disabled={changingAccounting !== null} onClick={() => void changeAccountingTest(e.id, false)}
+                    className="text-cyan-300">بازگردانی</button>
+                </div>)}
+                {!testAccountingCount && <p className="text-xs text-gray-400">سند آزمایشی آرشیوشده‌ای وجود ندارد.</p>}
+              </div>}
+            </section>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
                 <p className="text-xs text-emerald-200">کل درآمدهای ثبت‌شده</p>
@@ -2856,6 +2921,13 @@ export default function AdminPanelPage() {
                           {row.type === "income" ? "+" : "-"}
                           {formatToman(row.amount)}
                         </span>
+                        {!row.isAuto && (
+                          <button type="button" disabled={changingAccounting !== null}
+                            onClick={() => void changeAccountingTest(row.id, true)}
+                            className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-gray-300">
+                            آرشیو آزمایشی
+                          </button>
+                        )}
                         {!row.isAuto && (
                           <button
                             type="button"
@@ -3326,6 +3398,7 @@ export default function AdminPanelPage() {
           </div>
         </div>
       )}
+      </div>
       </div>
     </div>
   );

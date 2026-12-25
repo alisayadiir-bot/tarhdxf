@@ -13,17 +13,18 @@ interface Props {
 }
 
 export default function AdBannerSlot({ position }: Props) {
-  const { paymentSettings } = useStore();
+  const { paymentSettings, siteConfig } = useStore();
   const [ads, setAds] = useState<AdBanner[]>([]);
   const cfg = getSupabaseConfig(paymentSettings);
   const url = cfg?.url, anonKey = cfg?.anonKey;
+  const enabled = !siteConfig.adPlacements || siteConfig.adPlacements.includes(position);
   useEffect(() => {
     let active = true;
-    if (!url || !anonKey) { setAds([]); return; }
+    if (!enabled || !url || !anonKey) { setAds([]); return; }
     void readPublicAdCampaigns({ url, anonKey }).then((rows) => { if (active) setAds(rows); })
       .catch(() => { if (active) setAds([]); });
     return () => { active = false; };
-  }, [url, anonKey]);
+  }, [url, anonKey, enabled]);
   const recordAdClick = (id: string) => trackAdClick(id, getSupabaseConfig(paymentSettings));
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tehran" });
   const activeAds = ads.filter((a) => {
@@ -31,6 +32,7 @@ export default function AdBannerSlot({ position }: Props) {
     return a.position === position && a.enabled && (!startsOn || startsOn <= today) && (!endsOn || endsOn >= today);
   });
 
+  if (!enabled) return null;
   if (activeAds.length === 0) return null;
 
   return (
