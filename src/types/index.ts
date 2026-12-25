@@ -31,6 +31,7 @@ export interface DxfProduct {
   downloads: number;
   rating: number;
   featured?: boolean;
+  isFree?: boolean;
   cutReady: boolean;
   previewImage?: string;
   dxfFileUrl?: string;

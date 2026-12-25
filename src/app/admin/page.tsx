@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CATEGORIES } from "@/data/mockData";
+import { isFreeProduct } from "@/lib/freeProducts";
 import { normalizeDigits } from "@/lib/smsParser";
 import { getLoyaltyStatus, LOYALTY_TIERS } from "@/lib/loyalty";
 import {
@@ -1791,6 +1792,16 @@ export default function AdminPanelPage() {
                   </select>
                 </div>
 
+                <label className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs text-emerald-100 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isFreeProduct(editingProduct)}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, isFree: e.target.checked })}
+                    className="mt-0.5 accent-emerald-500"
+                  />
+                  <span>نمایش در طرح‌های رایگان و اجازه دانلود عمومی</span>
+                </label>
+
                 <div>
                   <label className="block text-[11px] text-gray-400 mb-1">متریال پیش‌فرض</label>
                   <select
@@ -1958,6 +1969,7 @@ export default function AdminPanelPage() {
                     defaultMaterial: editingProduct.defaultMaterial,
                     cutReady: editingProduct.cutReady,
                     featured: editingProduct.featured,
+                    isFree: editingProduct.isFree,
                     seoTitle: editingProduct.seoTitle,
                     seoDescription: editingProduct.seoDescription,
                   });
