@@ -31,6 +31,7 @@ import VisualBuilderManager from "@/components/admin/VisualBuilderManager";
 import AdRequestManager from "@/components/admin/AdRequestManager";
 import AdCampaignManager from "@/components/admin/AdCampaignManager";
 import CustomerCrm from "@/components/admin/CustomerCrm";
+import DatabaseBackupCard from "@/components/admin/DatabaseBackupCard";
 import { getAdminClient } from "@/lib/adminAuth";
 import { getCatalogNavigation } from "@/lib/siteNavigation";
 import {
@@ -3383,23 +3384,27 @@ export default function AdminPanelPage() {
             </button>
           </form>
 
-          {/* Torob Integration Box */}
-          <div className="lg:col-span-5 rounded-2xl border border-cyan-500/30 bg-[#0b0e15] p-6 space-y-4 h-fit">
-            <h2 className="text-base font-bold text-cyan-300">
-              اتصال مستقیم به ترب (Torob Product Feed)
-            </h2>
-            <p className="text-xs leading-6 text-gray-300">
-              فید استاندارد محصولات شما به فرمت JSON برای ربات ترب آماده شده است. پس از ثبت فروشگاه در پنل پذیرندگان ترب (`panel.torob.com`)، آدرس زیر را در بخش فید محصولات وارد کنید:
-            </p>
-            <div
-              dir="ltr"
-              className="rounded-xl border border-white/10 bg-black/50 p-3 font-[family-name:var(--font-mono)] text-[11px] text-amber-300 break-all"
-            >
-              https://tarhdxf.ir/torob-products.json
+          {/* Backup & Torob Integration Boxes */}
+          <div className="lg:col-span-5 space-y-5 h-fit">
+            <DatabaseBackupCard />
+
+            <div className="rounded-2xl border border-cyan-500/30 bg-[#0b0e15] p-6 space-y-4">
+              <h2 className="text-base font-bold text-cyan-300">
+                اتصال مستقیم به ترب (Torob Product Feed)
+              </h2>
+              <p className="text-xs leading-6 text-gray-300">
+                فید استاندارد محصولات شما به فرمت JSON برای ربات ترب آماده شده است. پس از ثبت فروشگاه در پنل پذیرندگان ترب (`panel.torob.com`)، آدرس زیر را در بخش فید محصولات وارد کنید:
+              </p>
+              <div
+                dir="ltr"
+                className="rounded-xl border border-white/10 bg-black/50 p-3 font-[family-name:var(--font-mono)] text-[11px] text-amber-300 break-all"
+              >
+                https://tarhdxf.ir/torob-products.json
+              </div>
+              <p className="text-[11px] text-gray-400 leading-6">
+                شامل تمام {products.length} طرح کاتالوگ با قیمت، تخفیف، وضعیت موجودی (instock) و لینک تصویر پیش‌نمایش JPEG.
+              </p>
             </div>
-            <p className="text-[11px] text-gray-400 leading-6">
-              شامل تمام {products.length} طرح کاتالوگ با قیمت، تخفیف، وضعیت موجودی (instock) و لینک تصویر پیش‌نمایش JPEG.
-            </p>
           </div>
         </div>
       )}
