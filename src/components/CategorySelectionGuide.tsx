@@ -20,6 +20,15 @@ const guides: Record<string, { heading: string; rows: { title: string; detail: s
     ],
     topics: ["closed-polyline-autocad-lightburn", "lightburn-find-open-duplicate-paths", "lightburn-dxf-import-scale-units"],
   },
+  "railings-guards": {
+    heading: "راهنمای انتخاب فایل نرده و حفاظ",
+    rows: [
+      { title: "نرده پله", detail: "شیب راه‌پله و فاصله پایه‌ها را در محل اندازه بگیرید. جهت نقش و اتصال پنل به دست‌انداز را با نقشه اجرایی تطبیق دهید." },
+      { title: "حفاظ تراس", detail: "عرض هر دهانه، محل پایه‌ها و ارتفاع نهایی را مشخص کنید. پیش‌نمایش تزئینی جایگزین طراحی سازه و کنترل ایمنی نصب نیست." },
+      { title: "نقش پیچ و اسلیمی", detail: "پیوستگی طرح در دو لبه و فاصله اجزای باریک را پس از تغییر مقیاس بررسی کنید. واحد فایل را پیش از ورود به دستگاه کنترل کنید." },
+    ],
+    topics: ["dxf-cut-ready-laser-guide", "closed-polyline-autocad-lightburn", "lightburn-find-open-duplicate-paths"],
+  },
 };
 
 export default function CategorySelectionGuide({ slug, posts }: { slug: string; posts: BlogPost[] }) {

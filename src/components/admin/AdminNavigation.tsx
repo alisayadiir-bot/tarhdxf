@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BarChart3, ChevronDown, FolderOpen, LayoutDashboard, Megaphone, Search, Settings, Users, type LucideIcon } from "lucide-react";
+import { ChevronDown, FolderOpen, LayoutDashboard, Menu, Megaphone, Search, Settings, Users, X, type LucideIcon } from "lucide-react";
 
 type Item = { id: string; label: string; icon: LucideIcon };
 const groups = [
@@ -32,10 +32,12 @@ export default function AdminNavigation({ active, onSelect, items }: {
     <nav aria-label="بخش‌های مدیریت" className="rounded-2xl border border-white/10 bg-gradient-to-b from-[#182331] to-[#0b0e15] p-3 shadow-lg lg:sticky lg:top-24">
       <div className="flex items-center justify-between gap-2 px-2 py-2">
         <div><p className="text-xs font-bold text-cyan-300">مرکز مدیریت</p><p className="mt-1 text-sm font-black text-white">{selected?.label || "داشبورد"}</p></div>
-        <button type="button" className="rounded-lg border border-white/15 px-3 py-2 text-xs lg:hidden"
-          aria-expanded={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)}>منو <ChevronDown className="inline h-4 w-4" /></button>
+        <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs font-bold text-white lg:hidden"
+          aria-expanded={mobileOpen} aria-controls="admin-navigation-items" onClick={() => setMobileOpen(!mobileOpen)}>
+          {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />} منو
+        </button>
       </div>
-      <div className={mobileOpen ? "block" : "hidden lg:block"}>
+      <div id="admin-navigation-items" className={mobileOpen ? "block" : "hidden lg:block"}>
         <label className="my-3 flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
           <Search className="h-4 w-4 shrink-0 text-gray-400" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="جستجوی بخش‌ها"

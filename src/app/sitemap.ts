@@ -2,6 +2,7 @@
 import { getPublishedProducts } from "@/data/publishedCatalog";
 import { getPublishedBlogPosts, getPublishedCustomPages } from "@/data/publishedContent";
 import { CATEGORY_SEO_LIST } from "@/data/categories";
+import { categoryPageHref, categoryPages } from "@/data/categoryPagination";
 
 export const dynamic = "force-static";
 
@@ -77,6 +78,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
+  const categoryPagination: MetadataRoute.Sitemap = CATEGORY_SEO_LIST.flatMap(category => {
+    const { count } = categoryPages(products, category.name);
+    return Array.from({ length: count - 1 }, (_, i) => ({
+      url: base + categoryPageHref(category.slug, i + 2),
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
+    }));
+  });
+
   const productRoutes: MetadataRoute.Sitemap = products.map((p) => ({
     url: `${base}/product/${p.slug}/`,
     changeFrequency: "monthly",
@@ -100,5 +110,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${base}/pages/${encodeURIComponent(page.slug)}/`,
     changeFrequency: "monthly",
   }));
-  return [...staticRoutes, ...categoryRoutes, ...productRoutes, ...blogRoutes, ...pageRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...categoryPagination, ...productRoutes, ...blogRoutes, ...pageRoutes];
 }

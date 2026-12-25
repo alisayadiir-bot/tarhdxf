@@ -119,16 +119,17 @@ export default function Header() {
       {/* Main Header Row */}
       <div className="vb-header-row mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Right: Logo + Search Bar */}
-        <div className="flex flex-1 items-center gap-4">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5 group">
             <img
               src="/brand-logo.jpg"
               alt="نشان برند طرح DXF"
-              className="h-10 w-10 rounded-xl shadow-sm transition-transform group-hover:scale-105"
+              className="h-10 w-10 shrink-0 rounded-xl shadow-sm transition-transform group-hover:scale-105"
             />
-            <div className="leading-tight">
+            <div className="min-w-0 leading-tight">
               <span
-                className="font-[family-name:var(--font-mono)] text-xl font-black tracking-tight"
+                className="block truncate font-[family-name:var(--font-mono)] text-xl font-black tracking-tight"
+                title={siteConfig.brandName}
                 style={{ color: siteConfig.primaryColor || "#ef394e" }}
               >
                 {siteConfig.brandName}
@@ -247,7 +248,7 @@ export default function Header() {
         </div>
 
         {/* Left: Auth + Cart */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <Link
             href="/panel"
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#e0e0e2] bg-white px-3 py-2 text-xs font-bold text-[#0c0c0c] hover:border-[#ef394e]/50 hover:text-[#ef394e] transition"

@@ -19,11 +19,19 @@ import {
 interface Props {
   category: CategorySeoInfo;
   initialProducts: DxfProduct[];
+  totalCount: number;
+  pageNumber: number;
+  availableFormats: string[];
+  availableMachines: string[];
 }
 
 export default function CategoryLandingClient({
   category,
   initialProducts,
+  totalCount,
+  pageNumber,
+  availableFormats,
+  availableMachines,
 }: Props) {
   const { products, productReviews, addToCart } = useStore();
   const [previewProduct, setPreviewProduct] = useState<DxfProduct | null>(null);
@@ -34,7 +42,7 @@ export default function CategoryLandingClient({
 
   const categoryProducts = useMemo(() => {
     const source = new Map(initialProducts.map((product) => [product.id, product]));
-    for (const product of products) source.set(product.id, product);
+    for (const product of products) if (source.has(product.id)) source.set(product.id, product);
     return [...source.values()]
       .filter((p) => p.category === category.name)
       .sort((a, b) => {
@@ -47,15 +55,6 @@ export default function CategoryLandingClient({
         return ratingFor(b.id) - ratingFor(a.id);
       });
   }, [products, productReviews, initialProducts, category.name, sortBy]);
-  const availableFormats = useMemo(
-    () => Array.from(new Set(categoryProducts.flatMap((product) => product.formats))).sort(),
-    [categoryProducts]
-  );
-  const availableMachines = useMemo(
-    () => Array.from(new Set(categoryProducts.flatMap((product) => product.machines))),
-    [categoryProducts]
-  );
-
   const handleQuickBuy = (product: DxfProduct) => {
     addToCart(product, "personal");
     setAddedId(product.id);
@@ -83,6 +82,7 @@ export default function CategoryLandingClient({
         </span>
         <h1 className="text-2xl sm:text-3xl font-black leading-snug">
           {category.h1}
+          {pageNumber > 1 && <span>، صفحه {pageNumber.toLocaleString("fa")}</span>}
         </h1>
         <p className="max-w-3xl text-xs sm:text-sm text-gray-300 leading-7">
           {category.intro}
@@ -102,10 +102,10 @@ export default function CategoryLandingClient({
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e0e0e2] bg-white px-4 py-3 shadow-sm">
         <span className="text-xs font-bold text-[#0c0c0c] tabular-nums">
-          {categoryProducts.length.toLocaleString("fa-IR")} محصول در این دسته
+          {totalCount.toLocaleString("fa-IR")} محصول در این دسته
         </span>
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-[#62666d]">مرتب‌سازی:</span>
+          <span className="text-[#62666d]">مرتب‌سازی این صفحه:</span>
           {[
             { id: "popular", label: "بالاترین امتیاز" },
             { id: "price-asc", label: "ارزان‌ترین" },
@@ -246,7 +246,7 @@ export default function CategoryLandingClient({
         })}
       </div>
 
-      {category.buyingGuide && (
+      {pageNumber === 1 && category.buyingGuide && (
         <section className="space-y-4 rounded-2xl border border-[#e0e0e2] bg-white p-5 sm:p-8" aria-labelledby="category-buying-guide">
           <h2 id="category-buying-guide" className="text-lg font-black text-[#0c0c0c]">{category.buyingGuide.title}</h2>
           <ul className="list-disc space-y-2 pr-5 text-sm leading-7 text-[#424750]">
@@ -263,7 +263,7 @@ export default function CategoryLandingClient({
       )}
 
       {/* Category FAQ */}
-      <section className="rounded-2xl border border-[#e0e0e2] bg-white p-6 sm:p-8 shadow-sm space-y-4">
+      {pageNumber === 1 && <section className="rounded-2xl border border-[#e0e0e2] bg-white p-6 sm:p-8 shadow-sm space-y-4">
         <h2 className="text-lg font-black text-[#0c0c0c]">
           سوالات متداول درباره {category.name}
         </h2>
@@ -281,7 +281,7 @@ export default function CategoryLandingClient({
             </div>
           ))}
         </div>
-      </section>
+      </section>}
 
       {/* Other Categories */}
       <section className="rounded-2xl border border-[#e0e0e2] bg-white p-5 shadow-sm space-y-3">
