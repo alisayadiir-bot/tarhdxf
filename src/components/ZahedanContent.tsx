@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Clock, Instagram, MapPin, Phone, Trees } from "lucide-react";
-import { DEFAULT_ZAHEDAN, safeInstagramUrl, type ZahedanConfig } from "@/data/zahedancnc";
+import { Send, Clock, Instagram, MapPin, Phone, Trees } from "lucide-react";
+import { woodSample, DEFAULT_ZAHEDAN, safeInstagramUrl, type ZahedanConfig } from "@/data/zahedancnc";
 import { safeContentUrl } from "@/components/RichContent";
 import WoodIllustration from "@/components/WoodIllustration";
 import ZahedanOrderForm from "@/components/ZahedanOrderForm";
-import PageServices from "@/components/PageServices";
+import WoodSample from "./WoodSample";
+import PageServices, { WorkshopBanner } from "@/components/PageServices";
 import { getSupabaseConfig } from "@/lib/db";
 import { useStore } from "@/lib/store";
 export default function ZahedanContent({ initial }: { initial: ZahedanConfig }) {
@@ -26,6 +27,7 @@ export default function ZahedanContent({ initial }: { initial: ZahedanConfig }) 
     return () => controller.abort();
   }, [paymentSettings.supabaseUrl, paymentSettings.supabaseAnonKey]);
   const instagram = safeInstagramUrl(cfg.instagram);
+  const telegram = cfg.telegram?.trim().replace(/^@/, "");
   const hero = safeContentUrl(cfg.heroImage);
   if (!cfg.enabled) return <p className="p-8 text-center">این صفحه در حال حاضر در دسترس نیست.</p>;
   return <main dir="rtl" className="mx-auto max-w-7xl space-y-8 px-4 py-6 text-[#30251e] sm:px-6 sm:py-10">
@@ -36,9 +38,10 @@ export default function ZahedanContent({ initial }: { initial: ZahedanConfig }) 
           <span className="inline-flex items-center gap-2 rounded-full border border-[#dfb88e]/35 bg-white/5 px-3 py-1.5 text-xs font-bold text-[#f3c89a]"><Trees size={16}/> کارگاه CNC چوب زاهدان</span>
           <h1 className="mt-4 text-3xl font-black leading-snug sm:text-5xl">{cfg.title}</h1>
           <p className="mt-4 max-w-xl text-sm leading-8 text-[#e8d8c7] sm:text-base">{cfg.subtitle}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap gap-2 [&>a]:justify-center max-sm:[&>a]:flex-auto max-sm:[&>a]:px-3 max-sm:[&>a:first-child]:w-full">
             {cfg.orderEnabled && <a href="#order" className="rounded-xl bg-[#edc08f] px-5 py-3 text-sm font-black text-[#39271b]">ثبت سفارش ساخت</a>}
             {instagram && <a href={instagram} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-5 py-3 text-sm font-bold"><Instagram size={17}/> اینستاگرام</a>}
+            {/^[a-zA-Z0-9_]{5,32}$/.test(telegram) && <a href={`https://t.me/${telegram}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-5 py-3 text-sm font-bold"><Send size={17}/> تلگرام</a>}
           </div>
         </div>
         <figure className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#e6c9a7] aspect-[360/230]">
@@ -51,10 +54,11 @@ export default function ZahedanContent({ initial }: { initial: ZahedanConfig }) 
       <div><p className="text-xs font-bold text-[#895d3b]">کاتالوگ کارگاه</p><h2 id="wood-products" className="mt-1 text-2xl font-black">{cfg.catalogHeading}</h2></div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{cfg.sections.map((section) => {
         const image = safeContentUrl(section.imageUrl);
+        const model = woodSample(section);
         return <article key={section.id} className="overflow-hidden rounded-2xl border border-[#e2d5c5] bg-white shadow-sm transition hover:shadow-md">
-          <div className="aspect-[360/230] overflow-hidden">{image ? <img src={image} alt={section.title} loading="lazy" className="h-full w-full object-cover"/> : <WoodIllustration kind={section.illustration}/>}</div>
+          {model ? <WoodSample key={model} model={model} image={image}/> : <div className="aspect-[360/230] overflow-hidden">{image ? <img src={image} alt={section.title} loading="lazy" className="h-full w-full object-cover"/> : <WoodIllustration kind={section.illustration}/>}</div>}
           <div className="space-y-2 p-5">
-            {!image && <span className="text-[10px] font-bold text-[#895d3b]">تصویر شماتیک</span>}
+            {!image && !model && <span className="text-[10px] font-bold text-[#895d3b]">تصویر شماتیک</span>}
             <h3 className="text-lg font-black">{section.title}</h3><p className="text-sm leading-7 text-stone-600">{section.description}</p>
             {section.priceLabel && <p className="text-sm font-bold text-[#68432d]">{section.priceLabel}</p>}
             {cfg.orderEnabled && <a href={`#order`} className="inline-flex rounded-lg bg-[#f4e7d8] px-4 py-2 text-xs font-bold text-[#68432d]">درخواست ساخت</a>}
@@ -62,6 +66,7 @@ export default function ZahedanContent({ initial }: { initial: ZahedanConfig }) 
         </article>;
       })}</div>
     </section>
+    <WorkshopBanner />
     <section className="grid gap-4 rounded-2xl border border-[#e2d5c5] bg-[#fffaf3] p-5 sm:grid-cols-2 sm:p-6">
       <div className="flex items-start gap-3"><MapPin className="shrink-0 text-[#895d3b]"/><div><h2 className="font-black">{cfg.addressHeading}</h2><p className="mt-1 text-sm leading-7">{cfg.address}</p></div></div>
       <div className="flex items-start gap-3"><Clock className="shrink-0 text-[#895d3b]"/><div><h2 className="font-black">{cfg.hoursHeading}</h2><p className="mt-1 text-sm leading-7">{cfg.hours}</p></div></div>

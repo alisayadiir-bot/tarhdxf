@@ -9,3 +9,5 @@
 | Release verification | Lead | Backlog | Check deployment separately after an authorized release |
 
 Authenticated admin actions and real uploads were not exercised in browser QA.
+
+- Zahedan workshop and Corel · Lead · Three original single-solid STL samples and matching renders, Telegram, advertising placement, sample courses and Aparat lessons. Local TypeScript and mesh checks passed.

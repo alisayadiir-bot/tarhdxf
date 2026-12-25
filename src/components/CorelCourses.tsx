@@ -19,9 +19,24 @@ export default function CorelCourses() {
       }).catch(() => {});
     return () => controller.abort();
   }, [paymentSettings]);
-  return <section id="courses" className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-    <h2 className="flex items-center gap-2 text-xl font-black text-[#153247]"><GraduationCap/> دوره‌های آموزشی کورل‌دراو</h2>
-    {!courses.length && <p className="text-sm leading-7 text-slate-600">درس‌های رایگان در ادامه در دسترس هستند. دوره‌های قابل خرید پس از انتشار توسط مدیریت در این بخش نمایش داده می‌شوند.</p>}
+  return <section id="courses" className="scroll-mt-52 space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+    <h2 className="flex items-center gap-2 text-xl font-black text-[#153247]"><GraduationCap/> فروشگاه دوره‌های آموزشی کورل‌دراو</h2>
+    {!courses.some(c => safeCheckoutUrl(c.checkoutUrl) || products.some(p => p.slug === c.productSlug)) &&
+      <div className="grid gap-4 lg:grid-cols-3">
+        {[
+          ["table", "پایه", "از ترسیم تا اولین فایل برش", "واحد و اندازه، رسم منحنی، بستن مسیر و خروجی DXF", "یک پلاک ۸۰ در ۴۰ میلی‌متری بکشید. گوشه‌ها را گرد کنید و پس از خروجی، ابعاد را با باز کردن مجدد فایل بسنجید."],
+          ["wall", "متوسط", "طراحی نقش شعاعی در کورل", "تنظیم مرکز چرخش، تکثیر و ترکیب مسیرها", "یک گلبرگ رسم کنید. مرکز دوران را به مرکز تابلو ببرید و ۱۱ کپی با فاصله زاویه‌ای ۳۰ درجه بسازید."],
+          ["shelf", "پروژه‌محور", "طراحی قطعات شلف CNC", "نمای روبه‌رو، اندازه‌گذاری طبقات و چیدمان روی ورق", "عرض بیرونی شلف را ۵۰۰ و ضخامت هر دیواره را ۱۸ میلی‌متر بگیرید. برای طبقه بین دو دیواره بدون شیار، عرض ۴۶۴ میلی‌متر را در نقشه کنترل کنید."],
+        ].map(([image,level,title,topics,exercise]) => <article key={image} className="overflow-hidden rounded-2xl border border-slate-200">
+          <img alt="" src={"/zahedancnc/"+image+".webp"} className="aspect-[2/1] w-full bg-[#f2e7d6] object-contain"/>
+          <div className="space-y-3 p-4">
+            <span className="text-xs font-bold text-teal-800">{level} · نمونه دوره · فروش به‌زودی</span>
+            <h3 className="font-black text-slate-900">{title}</h3>
+            <p className="text-sm leading-7 text-slate-600">{topics}</p>
+            <details className="text-sm leading-7"><summary className="cursor-pointer font-bold text-teal-800">تمرین رایگان</summary>{exercise}</details>
+          </div>
+        </article>)}
+      </div>}
     <div className="grid gap-4 md:grid-cols-2">{courses.map(course => {
       const external = safeCheckoutUrl(course.checkoutUrl);
       const product = products.find(p => p.slug === course.productSlug);

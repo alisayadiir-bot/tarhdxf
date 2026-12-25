@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DEFAULT_ZAHEDAN, type ZahedanConfig, type WoodSection } from "@/data/zahedancnc";
+import { woodSample, DEFAULT_ZAHEDAN, type ZahedanConfig, type WoodSection } from "@/data/zahedancnc";
 import { getAdminClient } from "@/lib/adminAuth";
 import { getSupabaseConfig, uploadFileToSupabaseStorage } from "@/lib/db";
 import { useStore } from "@/lib/store";
@@ -9,7 +9,7 @@ import { compressImageForUpload } from "@/lib/imageCompression";
 
 const fields: [keyof Omit<ZahedanConfig, "enabled" | "orderEnabled" | "sections">, string][] = [
   ["title", "عنوان صفحه"], ["subtitle", "معرفی کارگاه"], ["seoTitle", "عنوان سئو"], ["seoDescription", "توضیح متا"],
-  ["address", "نشانی"], ["hours", "ساعت کاری"], ["instagram", "لینک اینستاگرام"], ["phone", "شماره تماس اختیاری"], ["heroImage", "نشانی تصویر اصلی"],
+  ["address", "نشانی"], ["hours", "ساعت کاری"], ["instagram", "لینک اینستاگرام"], ["telegram", "شناسه تلگرام بدون @ (برای پنهان کردن خالی بگذارید)"], ["phone", "شماره تماس اختیاری"], ["heroImage", "نشانی تصویر اصلی"],
   ["catalogHeading", "عنوان کاتالوگ"], ["addressHeading", "عنوان نشانی"], ["hoursHeading", "عنوان ساعت کاری"],
   ["orderHeading", "عنوان فرم سفارش"], ["orderDescription", "توضیح فرم سفارش"],
   ["heroCaption", "توضیح تصویر اصلی"],
@@ -78,6 +78,11 @@ export default function ZahedanManager() {
       {([["title", "عنوان"], ["description", "توضیحات"], ["priceLabel", "قیمت نمایشی اختیاری"], ["imageUrl", "نشانی عکس"]] as const).map(([field, label]) => <label key={field} className="block text-xs text-gray-300">{label}
         <input value={s[field] || ""} onChange={(e) => section(s.id, { [field]: e.target.value })} className="mt-1 block w-full rounded-lg bg-black/25 p-2 text-sm text-white" />
       </label>)}
+      <label className="block text-xs text-gray-300">مدل سه‌بعدی رایگان و فایل دانلود
+        <select className="mt-1 block w-full rounded-lg bg-[#202633] p-2" value={woodSample(s) || "none"} onChange={e => section(s.id, {sample:e.target.value as WoodSection["sample"]})}>
+          <option value="none">بدون دانلود</option><option value="table">میز گرد</option><option value="wall">دیوارکوب خورشیدی</option><option value="shelf">شلف قوسی</option>
+        </select>
+      </label>
       <select value={s.illustration} onChange={(e) => section(s.id, { illustration: e.target.value as WoodSection["illustration"] })} className="rounded-lg bg-[#202633] p-2 text-xs">
         <option value="table">میز</option><option value="wall">تابلو</option><option value="shelf">شلف</option>
       </select>

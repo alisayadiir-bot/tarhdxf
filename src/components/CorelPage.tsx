@@ -1,3 +1,4 @@
+import CorelVideos from "./CorelVideos";
 import Link from "next/link";
 import { BookOpen, GraduationCap } from "lucide-react";
 import type { BlogPost, CustomPage } from "@/types";
@@ -13,9 +14,11 @@ export default function CorelPage({ page, posts }: { page: CustomPage; posts: Bl
       <h1 className="mt-4 text-3xl font-black sm:text-4xl">{page.title}</h1>
       <p className="mt-3 max-w-3xl text-sm leading-8 text-slate-200">{page.content || "آموزش فارسی کورل‌دراو برای طراحی برداری، تنظیم ابعاد و آماده‌سازی فایل DXF برای برش لیزر و CNC."}</p>
       <div className="mt-5 flex flex-wrap gap-3"><a href="#lessons" className="rounded-xl bg-white px-4 py-3 text-sm font-bold text-[#16394c]">درس‌های رایگان</a>
-        <a href="#courses" className="rounded-xl border border-white/30 px-4 py-3 text-sm font-bold">دوره‌های آموزشی</a></div>
+        <a href="#courses" className="rounded-xl border border-white/30 px-4 py-3 text-sm font-bold">فروشگاه دوره‌ها</a></div>
     </header>
-    <section id="lessons" className="space-y-5">
+    <CorelCourses />
+    <section id="lessons" className="scroll-mt-52 space-y-5">
+      <CorelVideos />
       <h2 className="text-2xl font-black text-[#153247]">آموزش کورل‌دراو از پایه تا حرفه‌ای</h2>
       {(["basic", "intermediate", "advanced"] as const).map(level => {
         const lessons = posts.filter(p => (p.learningLevel || "basic") === level);
@@ -33,6 +36,6 @@ export default function CorelPage({ page, posts }: { page: CustomPage; posts: Bl
         </div>;
       })}
     </section>
-    <CorelCourses />
+
   </main>;
 }

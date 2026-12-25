@@ -1,7 +1,7 @@
-export type WoodSection = { id: string; title: string; description: string; imageUrl: string; priceLabel?: string; illustration: "table" | "wall" | "shelf" };
+export type WoodSection = { id: string; sample?: "table" | "wall" | "shelf" | "none"; title: string; description: string; imageUrl: string; priceLabel?: string; illustration: "table" | "wall" | "shelf" };
 export type ZahedanConfig = {
   enabled: boolean; title: string; subtitle: string; seoTitle: string; seoDescription: string;
-  address: string; hours: string; instagram: string; phone: string; heroImage: string;
+  address: string; hours: string; instagram: string; telegram: string; phone: string; heroImage: string;
   heroCaption: string;
   catalogHeading: string; addressHeading: string; hoursHeading: string; orderHeading: string; orderDescription: string;
   orderEnabled: boolean; sections: WoodSection[];
@@ -15,7 +15,7 @@ export const DEFAULT_ZAHEDAN: ZahedanConfig = {
   seoDescription: "سفارش میز دکوراتیو، تابلو چوبی و محصولات CNC چوب در زاهدان سی‌ان‌سی. نشانی کارگاه، ساعت کاری و فرم درخواست ساخت را ببینید.",
   address: "زاهدان، شهرک کارگاهی، نبش بلوار کاوش و ساعی",
   hours: "شنبه تا پنجشنبه، ساعت ۹ تا ۱۷",
-  instagram: "https://www.instagram.com/zahedancnc/",
+  telegram: "zahedancnc", instagram: "https://www.instagram.com/zahedancnc/",
   phone: "", heroImage: "/zahedancnc/wood-studio.webp", heroCaption: "تصویر مفهومی طراحی چوب", orderEnabled: true,
   catalogHeading: "محصولات و سفارش‌های چوبی", addressHeading: "نشانی کارگاه", hoursHeading: "ساعت کاری",
   orderHeading: "درخواست ساخت محصول چوبی", orderDescription: "نوع محصول و جزئیات را بفرستید تا درخواست در بخش سفارش‌های اختصاصی کارگاه بررسی شود.",
@@ -31,4 +31,10 @@ export function safeInstagramUrl(value: string) {
     const url = new URL(value);
     return url.protocol === "https:" && ["instagram.com", "www.instagram.com"].includes(url.hostname) ? url.href : "";
   } catch { return ""; }
+}
+
+export function woodSample(section: WoodSection) {
+  if (section.sample === "none") return;
+  if (section.sample) return section.sample;
+  if (!section.imageUrl && DEFAULT_ZAHEDAN.sections.some(s => s.id === section.id)) return section.illustration;
 }

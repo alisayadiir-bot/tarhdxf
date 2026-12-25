@@ -37,11 +37,11 @@ function parseStl(buffer: ArrayBuffer): Triangle[] {
   return triangles.map((tri) => tri.map((p) => p.map((v, i) => (v - (min[i] + max[i]) / 2) / size) as Point) as Triangle);
 }
 
-export default function StlPreview({ url }: { url: string }) {
+export default function StlPreview({ url, wood = false }: { url: string; wood?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const [mesh, setMesh] = useState<Triangle[]>([]);
-  const [angle, setAngle] = useState([0.8, -0.5]);
+  const [angle, setAngle] = useState(wood ? [1.32, -0.32] : [0.8, -0.5]);
   const [status, setStatus] = useState("در حال بارگذاری پیش‌نمایش");
   useEffect(() => {
     const controller = new AbortController();
@@ -78,17 +78,17 @@ export default function StlPreview({ url }: { url: string }) {
         const u = b.map((v, i) => v - a[i]), v = c.map((n, i) => n - a[i]);
         const nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0];
         const light = Math.abs((nx * 0.3 - ny * 0.45 + nz * 0.8) / (Math.hypot(nx, ny, nz) || 1));
-        ctx.fillStyle = `hsl(194 56% ${32 + light * 38}%)`;
+        ctx.fillStyle = wood ? "hsl(26 49% " + (21 + light * 43) + "%)" : `hsl(194 56% ${32 + light * 38}%)`;
         ctx.beginPath(); ctx.moveTo(w / 2 + a[0] * scale, h / 2 + a[1] * scale);
         ctx.lineTo(w / 2 + b[0] * scale, h / 2 + b[1] * scale); ctx.lineTo(w / 2 + c[0] * scale, h / 2 + c[1] * scale); ctx.closePath(); ctx.fill();
       }
     };
     const observer = new ResizeObserver(draw); observer.observe(el); draw();
     return () => observer.disconnect();
-  }, [mesh, angle]);
+  }, [mesh, angle, wood]);
   return <section className="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-100 to-cyan-50">
     <div className="flex items-center justify-between px-4 pt-3 text-xs font-bold text-slate-700"><span className="flex items-center gap-2"><Box size={16} /> پیش‌نمایش سه‌بعدی</span>
-      <button type="button" onClick={() => setAngle([0.8, -0.5])} aria-label="بازنشانی زاویه" className="rounded-lg bg-white p-2"><RotateCcw size={15} /></button></div>
+      <button type="button" onClick={() => setAngle(wood ? [1.32, -0.32] : [0.8, -0.5])} aria-label="بازنشانی زاویه" className="rounded-lg bg-white p-2"><RotateCcw size={15} /></button></div>
     {status && <p role="status" className="p-6 text-center text-sm">{status}</p>}
     <canvas ref={canvas} tabIndex={0} aria-label="مدل سه‌بعدی، با کلیدهای جهت یا کشیدن بچرخانید"
       className={mesh.length ? "h-72 w-full touch-none cursor-grab" : "hidden"}
