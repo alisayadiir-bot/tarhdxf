@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Copy, Eye, LayoutTemplate, Monitor, Plus, Save, Smartphone, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Copy, Eye, LayoutTemplate, Monitor, Plus, RotateCcw, Save, Smartphone, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { VisualWidgetView } from "@/components/VisualBuilderSlot";
-import { getVisualBuilder, SLOT_LABELS, WIDGET_LABELS, type BuilderSlot, type VisualBuilderConfig, type VisualWidget, type WidgetType } from "@/lib/visualBuilder";
+import { VisualWidgetFrame } from "@/components/VisualBuilderSlot";
+import { getChrome, getWidgetStyle, getVisualBuilder, hasPreviousBuilder, SLOT_LABELS, WIDGET_LABELS, type BuilderSlot, type ChromeStyle, type Device, type VisualBuilderConfig, type VisualWidget, type WidgetStyle, type WidgetType } from "@/lib/visualBuilder";
 
 const fieldClass = "w-full rounded-xl border border-white/15 bg-[#111923] px-3 py-2.5 text-sm text-white outline-none focus:border-cyan-400";
 const buttonClass = "inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-xs font-bold hover:bg-white/10 disabled:opacity-40";
@@ -20,18 +20,33 @@ export default function VisualBuilderManager() {
   const [type, setType] = useState<WidgetType>("heading");
   const [selected, setSelected] = useState<string | null>(null);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [styleDevice, setStyleDevice] = useState<Device>("desktop");
+  const [mode, setMode] = useState<"widgets" | "chrome">("widgets");
+  const saved = useRef(getVisualBuilder(siteConfig));
+  const pending = useRef<VisualBuilderConfig | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   useEffect(() => {
-    if (!dirty && !saving) setDraft(getVisualBuilder(siteConfig));
+    if (!dirty && !saving) {
+      const current = getVisualBuilder(siteConfig);
+      setDraft(current);
+      saved.current = current;
+    }
   }, [siteConfig, dirty, saving]);
   useEffect(() => {
     if (!saving) return;
-    if (syncStatus === "saved") { setSaving(false); setDirty(false); setMessage("تنظیمات در پایگاه داده ذخیره شد. برای انتشار خروجی استاتیک، بیلد سایت را اجرا کنید."); }
-    if (syncStatus === "error") { setSaving(false); setMessage("ذخیره انجام نشد. " + (lastSyncError || "دوباره تلاش کنید.")); }
+    if (syncStatus === "saved") { if (pending.current) saved.current = pending.current; pending.current = null; setSaving(false); setDirty(false); setMessage("تنظیمات ذخیره شد. انتشار سایت پس از بیلد انجام می‌شود."); }
+    if (syncStatus === "error") { pending.current = null; setSaving(false); setMessage("ذخیره انجام نشد. " + (lastSyncError || "دوباره تلاش کنید.")); }
   }, [saving, syncStatus, lastSyncError]);
-  const change = (widgets: VisualWidget[]) => { setDraft({ version: 1, widgets }); setDirty(true); setMessage(""); };
+  const change = (widgets: VisualWidget[]) => { setDraft(d => ({ ...d, widgets })); setDirty(true); setMessage(""); };
+  const changeChrome = (d: Device, patch: Partial<ChromeStyle>) => {
+    setDraft(old => ({ ...old, chrome: { ...old.chrome, [d]: { ...getChrome(old, d), ...patch } } }));
+    setDirty(true); setMessage("");
+  };
+  const changeStyle = (w: VisualWidget, patchStyle: Partial<WidgetStyle>) => patch(w.id, {
+    styles: { ...w.styles, [styleDevice]: { ...getWidgetStyle(w, styleDevice), ...patchStyle } },
+  });
   const patch = (id: string, value: Partial<VisualWidget>) => change(draft.widgets.map(w => w.id === id ? { ...w, ...value } : w));
   const add = () => {
     if (draft.widgets.length >= 100) { setMessage("حداکثر ۱۰۰ ویجت قابل افزودن است."); return; }
@@ -47,7 +62,8 @@ export default function VisualBuilderManager() {
   const save = () => {
     if (!isSupabaseConnected || !isAdminAuthenticated) { setMessage("برای ذخیره به حساب مدیریت و اتصال پایگاه داده نیاز است."); return; }
     setMessage(""); setSaving(true);
-    const patchConfig = { ...siteConfig, visualBuilder: draft };
+    pending.current = draft;
+    const patchConfig = { ...siteConfig, visualBuilderPrevious: saved.current, visualBuilder: draft };
     updateSiteConfig(patchConfig);
   };
   const widgets = draft.widgets.filter(w => w.slot === slot);
@@ -57,7 +73,42 @@ export default function VisualBuilderManager() {
       <p className="mt-2 text-xs leading-6 text-gray-400">ویجت اضافه کنید، ترتیب را تغییر دهید و پیش‌نمایش بگیرید. تغییرات پس از ذخیره و انتشار اعمال می‌شوند.</p></div>
       <button type="button" className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-black disabled:opacity-50" disabled={!dirty || saving} onClick={save}><Save size={17}/>{saving ? "در حال ذخیره" : "ذخیره تغییرات"}</button>
     </div>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className={buttonClass + (mode === "widgets" ? " bg-cyan-900" : "")} onClick={() => setMode("widgets")}>ویجت‌ها</button>
+      <button type="button" className={buttonClass + (mode === "chrome" ? " bg-cyan-900" : "")} onClick={() => setMode("chrome")}>هدر و فوتر</button>
+      <button type="button" className={buttonClass} disabled={!hasPreviousBuilder(siteConfig) || saving} onClick={() => {
+        setDraft(getVisualBuilder(siteConfig, "visualBuilderPrevious")); setDirty(true); setSelected(null);
+        setMessage("نسخه قبلی در پیش‌نمایش قرار گرفت. برای اعمال، ذخیره تغییرات را بزنید.");
+      }}><RotateCcw size={15}/> بازگردانی نسخه قبلی</button>
+    </div>
     {message && <p role="status" className="rounded-xl bg-white/10 p-3 text-xs leading-6 text-cyan-200">{message}</p>}
+    {mode === "chrome" && <div className="space-y-4 rounded-xl border border-white/15 p-4">
+      <p className="text-xs leading-6 text-gray-400">تنظیمات هدر و فوتر برای هر نمایشگر جدا ذخیره می‌شوند. جستجو، حساب و سبد خرید همیشه در دسترس می‌مانند.</p>
+      <div className="flex gap-2">{(["desktop","mobile"] as const).map(d => <button key={d} type="button" className={buttonClass + (styleDevice === d ? " bg-cyan-900" : "")} onClick={() => { setStyleDevice(d); setDevice(d); }}>{d === "desktop" ? "رایانه" : "موبایل"}</button>)}</div>
+      {([
+        ["showPromo", "نمایش نوار پیام بالای هدر"], ["compactHeader", "هدر فشرده"],
+        ["showTrust", "نمایش کارت‌های اعتماد فوتر"], ["compactFooter", "فوتر فشرده"],
+      ] as const).map(([key, label]) => <label key={key} className="flex items-center gap-3 text-sm">
+        <input type="checkbox" checked={getChrome(draft, styleDevice)[key]} onChange={e => changeChrome(styleDevice, { [key]: e.target.checked })}/>{label}
+      </label>)}
+      {([["headerBackground", "زمینه هدر"], ["footerBackground", "زمینه فوتر"]] as const).map(([key,label]) =>
+        <label key={key} className="flex items-center gap-3 text-sm">{label}
+          <input type="color" value={getChrome(draft, styleDevice)[key]} onChange={e => changeChrome(styleDevice, { [key]: e.target.value })}/>
+        </label>)}
+      <div className="rounded-xl p-3 text-[#424750]">
+        <p className="mb-2 text-xs">پیش‌نمایش تقریبی هدر و فوتر</p>
+        {getChrome(draft, styleDevice).showPromo && <div className="rounded-lg p-2 text-center text-xs text-white" style={{ backgroundColor: siteConfig.primaryColor }}>{siteConfig.promoText}</div>}
+        <div className="flex items-center justify-between border-b p-2" style={{ backgroundColor: getChrome(draft, styleDevice).headerBackground, minHeight: getChrome(draft, styleDevice).compactHeader ? 52 : 64 }}>
+          <strong>{siteConfig.brandName}</strong><span className="text-xs">جستجو · حساب · سبد</span>
+        </div>
+        <div className="py-4 text-center text-xs text-gray-500">محتوای صفحه</div>
+        <div className="border-t" style={{ backgroundColor: getChrome(draft, styleDevice).footerBackground, padding: getChrome(draft, styleDevice).compactFooter ? 8 : 24 }}>
+          {getChrome(draft, styleDevice).showTrust && <p className="mb-2 text-xs">کارت‌های اعتماد و پشتیبانی</p>}
+          <p className="text-xs">{siteConfig.footerAbout}</p>
+        </div>
+      </div>
+    </div>}
+    {mode === "widgets" && <>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="space-y-1 text-xs text-gray-300">جایگاه
         <select className={fieldClass} value={slot} onChange={e => { setSlot(e.target.value as BuilderSlot); setSelected(null); }}>
@@ -84,6 +135,11 @@ export default function VisualBuilderManager() {
           </div>
           {selected === w.id && <div className="space-y-3 border-t border-white/10 pt-3">
             <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={w.enabled} onChange={e => patch(w.id, { enabled: e.target.checked })}/> فعال</label>
+            <label className="block text-xs text-gray-300">نمایش در
+              <select className={fieldClass} value={w.visibility || "all"} onChange={e => patch(w.id, { visibility: e.target.value as VisualWidget["visibility"] })}>
+                <option value="all">همه نمایشگرها</option><option value="desktop">فقط رایانه</option><option value="mobile">فقط موبایل</option>
+              </select>
+            </label>
             <label className="block text-xs text-gray-300">عنوان<input className={fieldClass} value={w.title} onChange={e => patch(w.id, { title: e.target.value })}/></label>
             {(w.type === "text") && <label className="block text-xs text-gray-300">متن<textarea className={fieldClass} rows={4} value={w.text} onChange={e => patch(w.id, { text: e.target.value })}/></label>}
             {w.type === "button" && <label className="block text-xs text-gray-300">لینک<input dir="ltr" className={fieldClass} placeholder="/contact/" value={w.url} onChange={e => patch(w.id, { url: e.target.value })}/></label>}
@@ -95,6 +151,19 @@ export default function VisualBuilderManager() {
               <p className="text-xs text-gray-400">کد در قاب جدا اجرا می‌شود. اجرای JavaScript مجاز نیست.</p>
             </>}
             {["heading","text","button"].includes(w.type) && <label className="flex items-center gap-3 text-xs text-gray-300">رنگ<input type="color" value={w.color} onChange={e => patch(w.id, { color: e.target.value })}/></label>}
+            <div className="space-y-3 rounded-xl border border-white/10 p-3">
+              <div className="flex gap-2">{(["desktop","mobile"] as const).map(d => <button key={d} type="button" className={buttonClass + (styleDevice === d ? " bg-cyan-900" : "")} onClick={() => { setStyleDevice(d); setDevice(d); }}>{d === "desktop" ? "رایانه" : "موبایل"}</button>)}</div>
+              {([["fontSize","اندازه متن",10,64],["padding","فاصله داخلی",0,64],["gap","فاصله پس از ویجت",0,48]] as const).map(([key,label,min,max]) =>
+                <label key={key} className="block text-xs text-gray-300">{label} · {getWidgetStyle(w, styleDevice)[key].toLocaleString("fa")} پیکسل
+                  <input className="block w-full" type="range" min={min} max={max} value={getWidgetStyle(w, styleDevice)[key]} onChange={e => changeStyle(w, { [key]: Number(e.target.value) })}/>
+                </label>)}
+              <label className="block text-xs text-gray-300">تراز متن
+                <select className={fieldClass} value={getWidgetStyle(w, styleDevice).align} onChange={e => changeStyle(w, { align: e.target.value as WidgetStyle["align"] })}>
+                  <option value="start">ابتدای خط</option><option value="center">وسط</option><option value="end">انتهای خط</option>
+                </select>
+              </label>
+              <label className="flex items-center gap-3 text-xs text-gray-300">رنگ زمینه<input type="color" value={getWidgetStyle(w, styleDevice).background} onChange={e => changeStyle(w, { background: e.target.value })}/></label>
+            </div>
           </div>}
         </div>)}
       </div>
@@ -104,11 +173,12 @@ export default function VisualBuilderManager() {
         </div>
         <div className="mx-auto overflow-hidden rounded-xl bg-white p-3 text-right text-black" style={{ maxWidth: device === "mobile" ? 375 : "100%" }}>
           <div className="mb-3 rounded-lg bg-gray-100 p-2 text-xs text-gray-500">{SLOT_LABELS[slot]}</div>
-          <div className="space-y-3">{widgets.filter(w => w.enabled).map(w => <VisualWidgetView key={w.id} widget={w}/>)}</div>
-          {!widgets.some(w => w.enabled) && <p className="text-xs text-gray-500">ویجت فعالی برای نمایش وجود ندارد.</p>}
+          <div className="space-y-3">{widgets.filter(w => w.enabled && (!w.visibility || w.visibility === "all" || w.visibility === device)).map(w => <VisualWidgetFrame key={w.id} widget={w} device={device}/>)}</div>
+          {!widgets.some(w => w.enabled && (!w.visibility || w.visibility === "all" || w.visibility === device)) && <p className="text-xs text-gray-500">ویجت فعالی برای نمایش وجود ندارد.</p>}
         </div>
       </div>
     </div>
+    </>}
     <p className="text-xs leading-6 text-gray-400">هدر و فوتر اصلی حفظ می‌شوند و ویجت‌ها کنار آن‌ها نمایش داده می‌شوند. تنظیم نام برند و متن‌های اصلی در بخش قالب، هدر و فوتر در دسترس است.</p>
   </section>;
 }

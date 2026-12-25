@@ -1,0 +1,45 @@
+.vb-frame {
+  --vb-font: var(--vb-d-font);
+  --vb-padding: var(--vb-d-padding);
+  --vb-gap: var(--vb-d-gap);
+  --vb-align: var(--vb-d-align);
+  --vb-bg: var(--vb-d-bg);
+  padding: var(--vb-padding);
+  margin-block-end: var(--vb-gap);
+  background: var(--vb-bg);
+  text-align: var(--vb-align);
+}
+.vb-frame .vb-content { font-size: var(--vb-font); }
+.vb-frame .vb-content h2, .vb-frame .vb-content p { font-size: inherit; }
+.vb-frame .vb-content { display: grid; gap: var(--vb-gap); }
+.vb-frame[data-device="mobile"] {
+  --vb-font: var(--vb-m-font); --vb-padding: var(--vb-m-padding);
+  --vb-gap: var(--vb-m-gap); --vb-align: var(--vb-m-align); --vb-bg: var(--vb-m-bg);
+}
+.vb-frame[data-device="desktop"] { --vb-font: var(--vb-d-font); }
+@media (min-width: 768px) {
+  .vb-header.vb-header { background-color: var(--vb-header-d-bg); }
+  .vb-footer.vb-footer { background-color: var(--vb-footer-d-bg); }
+  .vb-live[data-visibility="mobile"] { display: none; }
+  .vb-header[data-desktop-promo="false"] .vb-promo,
+  .vb-footer[data-desktop-trust="false"] .vb-trust { display: none; }
+  .vb-header[data-desktop-compact="true"] .vb-header-row { height: 3.25rem; }
+  .vb-footer[data-desktop-compact="true"] .vb-footer-inner { padding-block: 1.25rem; }
+}
+@media (max-width: 767px) {
+  .vb-header.vb-header { background-color: var(--vb-header-m-bg); }
+  .vb-footer.vb-footer { background-color: var(--vb-footer-m-bg); }
+  .vb-live[data-visibility="desktop"] { display: none; }
+  .vb-live {
+    --vb-font: var(--vb-m-font); --vb-padding: var(--vb-m-padding);
+    --vb-gap: var(--vb-m-gap); --vb-align: var(--vb-m-align); --vb-bg: var(--vb-m-bg);
+  }
+  .vb-header[data-mobile-promo="false"] .vb-promo,
+  .vb-footer[data-mobile-trust="false"] .vb-trust { display: none; }
+  .vb-header[data-mobile-compact="true"] .vb-header-row { height: 3.25rem; }
+  .vb-footer[data-mobile-compact="true"] .vb-footer-inner { padding-block: 1.25rem; }
+  .vb-footer[data-mobile-compact="true"] .vb-footer-columns { gap: 1rem; margin-top: 1rem; }
+}
+@media (min-width: 768px) {
+  .vb-footer[data-desktop-compact="true"] .vb-footer-columns { gap: 1rem; margin-top: 1rem; }
+}

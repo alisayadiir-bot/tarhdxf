@@ -7,6 +7,8 @@ import { formatToman, useStore } from "@/lib/store";
 import { getCatalogNavigation, getCategoryHref, getInfoPages, groupNavigation } from "@/lib/siteNavigation";
 import { createProductSearch } from "@/lib/productSearch";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
+import { getChrome, getVisualBuilder } from "@/lib/visualBuilder";
+import type { CSSProperties } from "react";
 import {
   ShoppingCart,
   Search,
@@ -24,6 +26,8 @@ export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const { products, cart, setIsCartOpen, currentUser, siteConfig, customPages } = useStore();
+  const builder = getVisualBuilder(siteConfig);
+  const desktopChrome = getChrome(builder, "desktop"), mobileChrome = getChrome(builder, "mobile");
   const categoryGroups = groupNavigation(
     getCatalogNavigation(siteConfig.categoryNavigation).filter((entry) => !entry.hidden),
     (entry) => entry.parentId,
@@ -100,17 +104,20 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#e0e0e2] bg-white shadow-sm">
+    <header className="vb-header sticky top-0 z-40 border-b border-[#e0e0e2] bg-white shadow-sm"
+      style={{ "--vb-header-d-bg": desktopChrome.headerBackground, "--vb-header-m-bg": mobileChrome.headerBackground } as CSSProperties}
+      data-desktop-promo={desktopChrome.showPromo} data-mobile-promo={mobileChrome.showPromo}
+      data-desktop-compact={desktopChrome.compactHeader} data-mobile-compact={mobileChrome.compactHeader}>
       {/* Top Promo Strip (Digikala style) */}
       <div
-        className="text-white text-[11px] sm:text-xs py-1.5 px-4 text-center font-medium"
+        className="vb-promo text-white text-[11px] sm:text-xs py-1.5 px-4 text-center font-medium"
         style={{ backgroundColor: siteConfig.primaryColor || "#ef394e" }}
       >
         <span>{siteConfig.promoText}</span>
       </div>
 
       {/* Main Header Row */}
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="vb-header-row mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Right: Logo + Search Bar */}
         <div className="flex flex-1 items-center gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0 group">

@@ -3,6 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
+import { getChrome, getVisualBuilder } from "@/lib/visualBuilder";
+import type { CSSProperties } from "react";
 import {
   Mail,
   Phone,
@@ -14,12 +16,17 @@ import {
 
 export default function Footer() {
   const { siteConfig, customPages } = useStore();
+  const builder = getVisualBuilder(siteConfig);
+  const desktopChrome = getChrome(builder, "desktop"), mobileChrome = getChrome(builder, "mobile");
   const footerPages = customPages.filter((p) => p.enabled && p.showInFooter);
   return (
-    <footer className="border-t border-[#e0e0e2] bg-white text-[#424750]">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <footer className="vb-footer border-t border-[#e0e0e2] bg-white text-[#424750]"
+      style={{ "--vb-footer-d-bg": desktopChrome.footerBackground, "--vb-footer-m-bg": mobileChrome.footerBackground } as CSSProperties}
+      data-desktop-trust={desktopChrome.showTrust} data-mobile-trust={mobileChrome.showTrust}
+      data-desktop-compact={desktopChrome.compactFooter} data-mobile-compact={mobileChrome.compactFooter}>
+      <div className="vb-footer-inner mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         {/* Digikala-style 4 Trust Badges */}
-        <div className="grid grid-cols-2 gap-4 border-b border-[#f0f0f1] pb-8 sm:grid-cols-4">
+        <div className="vb-trust grid grid-cols-2 gap-4 border-b border-[#f0f0f1] pb-8 sm:grid-cols-4">
           {[
             {
               icon: Zap,
@@ -57,7 +64,7 @@ export default function Footer() {
         </div>
 
         {/* Columns */}
-        <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="vb-footer-columns mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5">
           <div className="sm:col-span-2 lg:col-span-2 space-y-3">
             <div className="flex items-center gap-2.5">
               <img

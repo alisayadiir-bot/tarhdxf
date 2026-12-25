@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "@/components/visual-builder.css";
 import { StoreProvider } from "@/lib/store";
 import Header from "@/components/Header";
 import VisualBuilderSlot from "@/components/VisualBuilderSlot";
