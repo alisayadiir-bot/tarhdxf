@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useStore } from "@/lib/store";
-import { getCatalogNavigation, getInfoPages } from "@/lib/siteNavigation";
+import { getCatalogNavigation, getInfoPages, getResourceNavigation } from "@/lib/siteNavigation";
 
 const fieldClass = "min-h-10 rounded-lg border border-white/15 bg-[#151a24] px-3 text-sm text-white";
 
@@ -15,6 +15,10 @@ export default function SiteNavigationManager() {
   const categories = getCatalogNavigation(siteConfig.categoryNavigation);
   const pages = getInfoPages(customPages, true);
   const parents = siteConfig.pageParents ?? {};
+  const resources = getResourceNavigation(siteConfig.resourceNavigation);
+  const saveResource = (id: string, patch: { label?: string; hidden?: boolean }) => {
+    updateSiteConfig({ resourceNavigation: resources.map((entry) => entry.id === id ? { ...entry, ...patch } : entry) });
+  };
 
   function saveCategory(id: string, patch: Partial<(typeof categories)[number]>) {
     const category = categories.find((entry) => entry.id === id);
@@ -27,6 +31,18 @@ export default function SiteNavigationManager() {
 
   return (
     <div className="space-y-5">
+      <section className="space-y-4 rounded-2xl border border-white/10 bg-[#0b0e15] p-4 sm:p-5">
+        <h2 className="font-bold text-white">صفحه‌های آموزشی و کارگاه در منوی دسته‌بندی</h2>
+        <p className="text-sm text-gray-300">نام نمایشی و نمایش هر پیوند را در منوی بالای سایت تنظیم کنید.</p>
+        {resources.map((entry) => <div key={entry.id} className="flex flex-wrap items-center gap-3 border-b border-white/10 pb-3">
+          <input aria-label={`نام پیوند ${entry.id}`} defaultValue={entry.label} className={fieldClass}
+            onBlur={(event) => { const label = event.target.value.trim(); if (label && label !== entry.label) saveResource(entry.id, { label }); }} />
+          <label className="flex items-center gap-2 text-sm text-gray-300">
+            <input type="checkbox" checked={!entry.hidden} onChange={(event) => saveResource(entry.id, { hidden: !event.target.checked })} /> نمایش در منو
+          </label>
+          <a href={entry.href} target="_blank" rel="noopener noreferrer" className="text-xs text-cyan-200">مشاهده</a>
+        </div>)}
+      </section>
       <section className="space-y-4 rounded-2xl border border-white/10 bg-[#0b0e15] p-4 sm:p-5">
         <h2 className="font-bold text-white">دسته‌های فروشگاه</h2>
         <p className="text-sm text-gray-300">نام نمایشی و دستهٔ مادر را تنظیم کنید. دستهٔ مادر در کاتالوگ طرح‌های زیرمجموعه را هم نشان می‌دهد.</p>

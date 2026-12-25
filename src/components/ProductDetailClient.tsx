@@ -8,6 +8,7 @@ import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import { productImageAlt } from "@/lib/productImageAlt";
 import { getCategoryHref } from "@/lib/siteNavigation";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
+import StlPreview from "@/components/StlPreview";
 import {
   CheckCircle2,
   Cpu,
@@ -203,6 +204,7 @@ export default function ProductDetailClient({ product, related }: Props) {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 rounded-3xl border border-[var(--dk-border)] bg-white p-5 sm:p-8 shadow-sm">
         {/* Image / Preview */}
         <div className="lg:col-span-6 space-y-3">
+          {liveProduct.formats.includes("STL") && liveProduct.previewStlUrl && <StlPreview url={liveProduct.previewStlUrl} />}
           <button
             type="button"
             onClick={() => setLightboxOpen(true)}

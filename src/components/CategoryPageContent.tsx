@@ -6,6 +6,7 @@ import { CATEGORY_PAGE_SIZE, categoryPageHref, categoryPages } from "@/data/cate
 import CategoryLandingClient from "@/components/CategoryLandingClient";
 import CategorySelectionGuide from "@/components/CategorySelectionGuide";
 import { notFound } from "next/navigation";
+import { StlCategoryGuide, StlCategoryIntro } from "@/components/StlCategoryGuide";
 
 export default async function CategoryPageContent({ category, page = 1 }: { category: CategorySeoInfo; page?: number }) {
   const { items, count } = categoryPages(await getPublishedProducts(), category.name);
@@ -40,10 +41,12 @@ export default async function CategoryPageContent({ category, page = 1 }: { cate
     ],
   };
   return <>
+    {category.slug === "3d-printing-stl" && page === 1 && <StlCategoryIntro />}
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}/>
-    <CategoryLandingClient category={category} initialProducts={current} totalCount={items.length} pageNumber={page}
+    <div id={category.slug === "3d-printing-stl" ? "stl-products" : undefined}><CategoryLandingClient category={category} initialProducts={current} totalCount={items.length} pageNumber={page}
       availableFormats={[...new Set(items.flatMap(p => p.formats))].sort()}
-      availableMachines={[...new Set(items.flatMap(p => p.machines))]} />
+      availableMachines={[...new Set(items.flatMap(p => p.machines))]} /></div>
+    {category.slug === "3d-printing-stl" && page === 1 && <StlCategoryGuide />}
     {count > 1 && <nav aria-label="صفحات محصولات دسته" className="mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pb-8">
       {Array.from({ length: count }, (_, i) => i + 1).map(n =>
         <Link key={n} href={categoryPageHref(category.slug, n)} aria-current={n === page ? "page" : undefined}

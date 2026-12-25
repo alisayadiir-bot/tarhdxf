@@ -33,10 +33,12 @@ import {
   INITIAL_PRODUCTS,
 } from "@/data/mockData";
 import { BLOG_POSTS } from "@/data/blogPosts";
+import { mergeLearningPosts, LEARNING_POSTS } from "@/data/learningPosts";
 import { matchSmsToOrder, normalizeDigits, SmsMatchResult } from "@/lib/smsParser";
 import {
   deleteRowFromSupabase,
   getSupabaseConfig,
+  createCustomRequestInSupabase,
   pullOrdersFromSupabase,
   pullStoreSnapshotFromSupabase,
   pushStateToSupabase,
@@ -120,6 +122,7 @@ interface StoreContextValue {
   updateProductPrice: (productId: string, price: number) => void;
   addBlogPost: (post: BlogPost) => void;
   updateBlogPost: (slug: string, patch: Partial<BlogPost>) => void;
+  saveManagedBlogPost: (post: BlogPost) => Promise<{ ok: boolean; error?: string }>;
   deleteBlogPost: (slug: string) => void;
   addCoupon: (code: string, percent: number) => void;
   toggleCoupon: (code: string) => void;
@@ -134,6 +137,7 @@ interface StoreContextValue {
   submitCustomRequest: (
     req: Omit<CustomDesignRequest, "id" | "status" | "createdAt">
   ) => CustomDesignRequest;
+  saveCustomRequest: (req: Omit<CustomDesignRequest, "id" | "status" | "createdAt">) => Promise<{ ok: boolean; id?: string; error?: string }>;
   updateCustomRequest: (
     id: string,
     patch: Partial<
@@ -220,7 +224,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
   );
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(initialSiteConfig ?? DEFAULT_SITE_CONFIG);
   const [customPages, setCustomPages] = useState<CustomPage[]>([]);
-  const [blogPosts, setBlogPosts] = useState<BlogPost[]>(BLOG_POSTS);
+  const [blogPosts, setBlogPosts] = useState<BlogPost[]>(() => mergeLearningPosts(BLOG_POSTS));
   const [users, setUsers] = useState<UserAccount[]>([]);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
@@ -273,7 +277,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
         if (Array.isArray(parsed.customPages))
           setCustomPages(parsed.customPages);
         if (Array.isArray(parsed.blogPosts) && parsed.blogPosts.length > 0)
-          setBlogPosts(parsed.blogPosts);
+          setBlogPosts(mergeLearningPosts(parsed.blogPosts));
         if (Array.isArray(parsed.users)) setUsers(parsed.users);
         if (parsed.currentUser) setCurrentUser(parsed.currentUser);
         if (Array.isArray(parsed.ads)) setAds(parsed.ads);
@@ -646,7 +650,33 @@ export function StoreProvider({ children, initialSiteConfig }: {
     }
   };
 
+  const saveManagedBlogPost = async (post: BlogPost) => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg) return { ok: false, error: "اتصال پایگاه داده تنظیم نشده است." };
+    setSyncStatus("saving");
+    const result = await upsertBlogPostToSupabase(cfg, post);
+    if (!result.ok) {
+      setSyncStatus("error");
+      setLastSyncError(result.error || "ذخیره محتوا ناموفق بود.");
+      return result;
+    }
+    setBlogPosts((prev) => [post, ...prev.filter((item) => item.slug !== post.slug)]);
+    setSyncStatus("saved");
+    setLastSyncError(null);
+    return result;
+  };
+
   const deleteBlogPost = (slug: string) => {
+    const seeded = LEARNING_POSTS.some((post) => post.slug === slug);
+    if (seeded) {
+      const existing = blogPosts.find((post) => post.slug === slug);
+      if (existing) {
+        const hidden = { ...existing, hidden: true };
+        setBlogPosts((prev) => prev.map((post) => post.slug === slug ? hidden : post));
+        runCloudSave((cfg) => upsertBlogPostToSupabase(cfg, hidden));
+      }
+      return;
+    }
     setBlogPosts((prev) => prev.filter((b) => b.slug !== slug));
     runCloudSave(async (cfg) => {
       const ok = await deleteRowFromSupabase(cfg, "blog_posts", "slug", slug);
@@ -761,6 +791,17 @@ export function StoreProvider({ children, initialSiteConfig }: {
     };
     setCustomRequests((prev) => [created, ...prev]);
     return created;
+  };
+
+  const saveCustomRequest = async (req: Omit<CustomDesignRequest, "id" | "status" | "createdAt">) => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg) return { ok: false, error: "اتصال ثبت سفارش در دسترس نیست." };
+    const created: CustomDesignRequest = {
+      ...req, id: `REQ-${crypto.randomUUID()}`, status: "pending", createdAt: new Date().toISOString(),
+    };
+    const result = await createCustomRequestInSupabase(cfg, created);
+    if (result.ok) setCustomRequests((prev) => [created, ...prev]);
+    return { ...result, id: result.ok ? created.id : undefined };
   };
 
   const updateCustomRequest = (
@@ -980,7 +1021,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
       setCustomPages(snapshot.customPages);
     }
     if (snapshot.blogPosts && snapshot.blogPosts.length > 0) {
-      setBlogPosts(snapshot.blogPosts);
+      setBlogPosts(mergeLearningPosts(snapshot.blogPosts));
     }
   };
 
@@ -1091,6 +1132,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
         updateProductPrice,
         addBlogPost,
         updateBlogPost,
+        saveManagedBlogPost,
         deleteBlogPost,
         addCoupon,
         toggleCoupon,
@@ -1103,6 +1145,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
         updateCustomPage,
         deleteCustomPage,
         submitCustomRequest,
+        saveCustomRequest,
         updateCustomRequest,
         addAd,
         toggleAd,

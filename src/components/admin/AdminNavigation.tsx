@@ -7,7 +7,7 @@ type Item = { id: string; label: string; icon: LucideIcon };
 const groups = [
   { label: "نمای کلی", icon: LayoutDashboard, ids: ["dashboard"] },
   { label: "فروش و مشتریان", icon: Users, ids: ["orders", "accounting", "customers", "sms", "coupons", "custom-orders"] },
-  { label: "کاتالوگ و محتوا", icon: FolderOpen, ids: ["products", "navigation", "pages", "blog"] },
+  { label: "کاتالوگ و محتوا", icon: FolderOpen, ids: ["products", "zahedancnc", "corel-courses", "navigation", "pages", "blog"] },
   { label: "بازاریابی", icon: Megaphone, ids: ["ads", "ad-requests", "seo"] },
   { label: "مدیریت سایت", icon: Settings, ids: ["modules", "visual-builder", "appearance", "settings"] },
 ];

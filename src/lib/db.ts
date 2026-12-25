@@ -19,6 +19,14 @@ export interface SupabaseConfig {
   anonKey: string;
 }
 
+export async function createCustomRequestInSupabase(cfg: SupabaseConfig, request: CustomDesignRequest) {
+  const result = await supabaseFetch(cfg, "custom_requests", {
+    method: "POST",
+    body: JSON.stringify([{ id: request.id, status: request.status, data: request }]),
+  });
+  return { ok: result.ok, error: result.error };
+}
+
 export function getSupabaseConfig(settings?: PaymentSettings): SupabaseConfig | null {
   const url =
     settings?.supabaseUrl?.trim() ||

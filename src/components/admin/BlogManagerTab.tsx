@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { getSupabaseConfig, uploadFileToSupabaseStorage } from "@/lib/db";
 import { compressImageForUpload, formatFileSize } from "@/lib/imageCompression";
-import { BlogPost } from "@/types";
+import { BlogPost, ContentMedia, RichTextBlock } from "@/types";
+import RichEditor from "./RichEditor";
+import { safeContentUrl } from "@/components/RichContent";
 import {
   BookOpen,
   ExternalLink,
@@ -30,14 +32,28 @@ export default function BlogManagerTab({
   const {
     blogPosts,
     paymentSettings,
-    addBlogPost,
-    updateBlogPost,
-    deleteBlogPost,
+    saveManagedBlogPost,
+    products,
+    customPages,
   } = useStore();
 
   const [search, setSearch] = useState("");
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [contentKind, setContentKind] = useState<NonNullable<BlogPost["contentKind"]>>("article");
+  const [destinations, setDestinations] = useState<string[]>(["blog"]);
+  const [topic, setTopic] = useState<BlogPost["learningTopic"]>();
+  const [level, setLevel] = useState<BlogPost["learningLevel"]>("basic");
+  const [richContent, setRichContent] = useState<RichTextBlock[]>([]);
+  const [media, setMedia] = useState<ContentMedia[]>([]);
+  const [mediaKind, setMediaKind] = useState<ContentMedia["kind"]>("image");
+  const [mediaUrl, setMediaUrl] = useState("");
+  const [mediaCaption, setMediaCaption] = useState("");
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [editorKey, setEditorKey] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [courseProductSlug, setCourseProductSlug] = useState("");
+  const [showHidden, setShowHidden] = useState(false);
 
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -54,6 +70,9 @@ export default function BlogManagerTab({
   ]);
 
   const resetForm = () => {
+    setCourseProductSlug("");
+    setContentKind("article"); setDestinations(["blog"]); setTopic(undefined); setLevel("basic");
+    setRichContent([]); setMedia([]); setEditorKey((key) => key + 1);
     setEditingSlug(null);
     setTitle("");
     setSlug("");
@@ -69,6 +88,10 @@ export default function BlogManagerTab({
   };
 
   const startEdit = (post: BlogPost) => {
+    setCourseProductSlug(post.courseProductSlug || "");
+    setContentKind(post.contentKind || "article"); setDestinations(post.destinations || ["blog"]);
+    setTopic(post.learningTopic); setLevel(post.learningLevel || "basic");
+    setRichContent(post.richContent || []); setMedia(post.media || []); setEditorKey((key) => key + 1);
     setEditingSlug(post.slug);
     setTitle(post.title);
     setSlug(post.slug);
@@ -116,9 +139,11 @@ export default function BlogManagerTab({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !excerpt.trim()) return;
+    if (!destinations.length) { onNotify("حداقل یک صفحه مقصد انتخاب کنید."); return; }
+    if (destinations.includes("academy") && !topic) { onNotify("موضوع آموزش را انتخاب کنید."); return; }
 
     const today = new Date().toISOString().slice(0, 10);
     const cleanSlug =
@@ -158,45 +183,38 @@ export default function BlogManagerTab({
       .map((s) => s.trim())
       .filter(Boolean);
 
-    if (editingSlug) {
-      updateBlogPost(editingSlug, {
-        title: title.trim(),
-        seoTitle: seoTitle.trim() || title.trim(),
-        description: description.trim() || excerpt.trim(),
-        excerpt: excerpt.trim(),
-        category: category.trim() || "آموزش برش لیزر",
-        readingTime: readingTime.trim() || "۵ دقیقه",
-        coverImage: coverImage.trim() || "/previews/new-001.jpg",
-        keywords,
-        relatedProductSlugs,
-        sections: parsedSections,
-        updatedAt: today,
-      });
-      onNotify("مقاله ویرایش شد و در کلاد ذخیره شد.");
-    } else {
+    if (!editingSlug && blogPosts.some((post) => post.slug === cleanSlug)) {
+      onNotify("این نشانی قبلاً استفاده شده است. نشانی دیگری انتخاب کنید."); return;
+    }
+      const existing = blogPosts.find((post) => post.slug === editingSlug);
       const newPost: BlogPost = {
-        slug: cleanSlug,
+        ...existing,
+        contentKind, destinations, learningTopic: topic, learningLevel: topic ? level : undefined, richContent, media,
+        courseProductSlug: courseProductSlug || undefined,
+        hidden: false, slug: editingSlug || cleanSlug,
         title: title.trim(),
         seoTitle: seoTitle.trim() || title.trim(),
         description: description.trim() || excerpt.trim(),
         excerpt: excerpt.trim(),
         category: category.trim() || "آموزش برش لیزر",
         readingTime: readingTime.trim() || "۵ دقیقه",
-        publishedAt: today,
+        publishedAt: existing?.publishedAt || today,
         updatedAt: today,
         coverImage: coverImage.trim() || "/previews/new-001.jpg",
         keywords,
         relatedProductSlugs,
         sections: parsedSections,
       };
-      addBlogPost(newPost);
-      onNotify("مقاله جدید منتشر و در کلاد ذخیره شد.");
-    }
-
+    setSaving(true);
+    const result = await saveManagedBlogPost(newPost);
+    setSaving(false);
+    if (!result.ok) { onNotify(result.error || "ذخیره محتوا ناموفق بود."); return; }
+    onNotify("محتوا در پایگاه داده ذخیره شد. برای به‌روزرسانی صفحات استاتیک، انتشار سایت را اجرا کنید.");
     resetForm();
   };
 
   const filteredPosts = blogPosts.filter((p) => {
+    if (Boolean(p.hidden) !== showHidden) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -228,6 +246,34 @@ export default function BlogManagerTab({
             </button>
           )}
         </div>
+
+        <fieldset className="space-y-3 rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-3">
+          <legend className="px-2 text-sm font-bold text-cyan-200">نوع محتوا و محل انتشار</legend>
+          <label className="block text-xs text-gray-300">نوع محتوا
+            <select value={contentKind} onChange={(e) => setContentKind(e.target.value as typeof contentKind)} className="mt-1 block w-full rounded-lg bg-[#202633] p-2 text-white">
+              <option value="article">مقاله</option><option value="text">متن</option><option value="video">ویدئو</option><option value="image">تصویر</option><option value="audio">صوت و موسیقی</option>
+            </select>
+          </label>
+          <p className="text-xs text-gray-300">صفحه‌های نمایش محتوا</p>
+          {[["blog", "بلاگ"], ["home", "صفحه اصلی"], ["academy", "مرکز آموزش"], ...customPages.map((p) => [`page:${p.id}`, p.title])].map(([id, label]) =>
+            <label key={id} className="flex items-center gap-2 text-xs text-gray-200"><input type="checkbox" className="accent-cyan-400" checked={destinations.includes(id)}
+              onChange={(e) => setDestinations((prev) => e.target.checked ? [...prev, id] : prev.filter((d) => d !== id))} />{label}</label>)}
+          {destinations.includes("academy") && <div className="grid grid-cols-2 gap-2">
+            <select aria-label="موضوع آموزش" value={topic || ""} onChange={(e) => setTopic((e.target.value || undefined) as typeof topic)} className="rounded-lg bg-[#202633] p-2 text-xs">
+              <option value="">موضوع آموزش</option><option value="corel">کورل‌دراو</option><option value="autocad">اتوکد</option><option value="wood-cnc">CNC چوب</option><option value="stl">چاپ سه‌بعدی</option>
+            </select>
+            <select aria-label="سطح آموزش" value={level} onChange={(e) => setLevel(e.target.value as typeof level)} className="rounded-lg bg-[#202633] p-2 text-xs">
+              <option value="basic">پایه</option><option value="intermediate">متوسط</option><option value="advanced">حرفه‌ای</option>
+            </select>
+          </div>}
+          {destinations.includes("academy") && <label className="block text-xs text-gray-300">محصول قابل خرید دوره
+            <select value={courseProductSlug} onChange={(e) => setCourseProductSlug(e.target.value)} className="mt-1 block w-full rounded-lg bg-[#202633] p-2 text-white">
+              <option value="">آموزش رایگان یا بدون محصول</option>
+              {products.filter((p) => p.category === "دوره آموزشی").map((p) => <option key={p.id} value={p.slug}>{p.title}</option>)}
+            </select>
+            <span className="mt-1 block text-gray-400">برای فروش، دوره را ابتدا در محصولات با فایل خصوصی بسازید و اینجا انتخاب کنید.</span>
+          </label>}
+        </fieldset>
 
         <input
           type="text"
@@ -281,6 +327,41 @@ export default function BlogManagerTab({
           placeholder="خلاصه مقاله (Excerpt)"
           className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white leading-6"
         />
+
+        <div className="space-y-2">
+          <h3 className="text-sm font-bold text-cyan-200">متن قالب‌دار</h3>
+          <p className="text-xs text-gray-400">متن را بنویسید یا از Word بچسبانید. قالب‌های پشتیبانی‌شده حفظ می‌شوند.</p>
+          <RichEditor key={editorKey} initial={richContent} onChange={setRichContent} />
+        </div>
+        <fieldset className="space-y-2 rounded-xl border border-white/10 p-3">
+          <legend className="px-2 text-xs font-bold text-amber-300">تصویر، ویدئو و صوت عمومی</legend>
+          <p className="text-xs text-gray-400">رسانه‌های این بخش عمومی‌اند. فایل دوره پولی را اینجا بارگذاری نکنید.</p>
+          <select value={mediaKind} onChange={(e) => setMediaKind(e.target.value as typeof mediaKind)} className="w-full rounded-lg bg-[#202633] p-2 text-xs">
+            <option value="image">تصویر</option><option value="video">ویدئو</option><option value="audio">صوت</option>
+          </select>
+          <input value={mediaUrl} onChange={(e) => setMediaUrl(e.target.value)} placeholder="نشانی رسانه" dir="ltr" className="w-full rounded-lg bg-white/5 p-2 text-xs" />
+          <label className="inline-flex cursor-pointer rounded-lg bg-cyan-500/15 p-2 text-xs text-cyan-200">
+            {uploadingMedia ? "در حال بارگذاری..." : "بارگذاری رسانه عمومی"}
+            <input type="file" className="hidden" disabled={uploadingMedia} accept={`${mediaKind}/*`} onChange={async (e) => {
+              const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;
+              const cfg = getSupabaseConfig(paymentSettings); if (!cfg) { onNotify("اتصال Supabase تنظیم نشده است."); return; }
+              if (!file.type.startsWith(mediaKind + "/")) { onNotify("نوع فایل با رسانه انتخابی هماهنگ نیست."); return; }
+              setUploadingMedia(true);
+              try {
+                const prepared = mediaKind === "image" ? (await compressImageForUpload(file, 1400, 0.8)).file : file;
+                const result = await uploadFileToSupabaseStorage(cfg, prepared, "content");
+                if (result.ok && result.url) setMediaUrl(result.url); else onNotify(result.error || "بارگذاری ناموفق بود.");
+              } catch { onNotify("بارگذاری رسانه ناموفق بود."); } finally { setUploadingMedia(false); }
+            }} />
+          </label>
+          <input value={mediaCaption} onChange={(e) => setMediaCaption(e.target.value)} placeholder="توضیح رسانه" className="w-full rounded-lg bg-white/5 p-2 text-xs" />
+          <button type="button" className="rounded-lg bg-white/10 px-3 py-2 text-xs" onClick={() => {
+            const url = safeContentUrl(mediaUrl); if (!url) { onNotify("نشانی رسانه معتبر نیست."); return; }
+            setMedia((prev) => [...prev, { kind: mediaKind, url, caption: mediaCaption }]); setMediaUrl(""); setMediaCaption("");
+          }}>افزودن رسانه</button>
+          {media.map((item, i) => <div key={i} className="flex items-center justify-between gap-2 text-xs"><span className="truncate">{item.caption || item.url}</span>
+            <button type="button" onClick={() => setMedia((prev) => prev.filter((_, n) => n !== i))} className="text-rose-300">حذف</button></div>)}
+        </fieldset>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <input
@@ -416,9 +497,10 @@ export default function BlogManagerTab({
 
         <button
           type="submit"
+          disabled={saving || uploadingMedia || uploadingCover}
           className="w-full rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
         >
-          {editingSlug ? "ذخیره و انتشار تغییرات مقاله" : "انتشار مقاله جدید"}
+          {saving ? "در حال ذخیره..." : editingSlug ? "ذخیره تغییرات محتوا" : "ذخیره محتوای جدید"}
         </button>
       </form>
 
@@ -434,6 +516,7 @@ export default function BlogManagerTab({
             className="w-full rounded-xl border border-white/10 bg-[#0b0e15] pr-9 pl-3 py-2.5 text-xs text-white"
           />
         </div>
+        <label className="flex items-center gap-2 text-xs text-gray-300"><input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} /> نمایش بایگانی</label>
 
         <div className="space-y-3">
           {filteredPosts.map((post) => (
@@ -464,7 +547,7 @@ export default function BlogManagerTab({
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <Link
-                  href={`/blog/${post.slug}`}
+                  href={post.destinations?.includes("academy") ? `/pages/اموزشcoreldraw/#${post.slug}` : `/blog/${post.slug}`}
                   className="rounded-lg border border-white/10 bg-white/5 p-2 text-gray-300 hover:text-white"
                   title="مشاهده"
                 >
@@ -481,13 +564,13 @@ export default function BlogManagerTab({
                 <button
                   type="button"
                   onClick={() => {
-                    if (window.confirm(`مقاله «${post.title}» حذف شود؟`)) {
-                      deleteBlogPost(post.slug);
-                      onNotify("مقاله حذف شد.");
+                    if (window.confirm(post.hidden ? "محتوا بازیابی شود؟" : "محتوا از نمایش عمومی برداشته شود؟")) {
+                      void saveManagedBlogPost({ ...post, hidden: !post.hidden }).then((result) =>
+                        onNotify(result.ok ? (post.hidden ? "محتوا بازیابی شد." : "محتوا بایگانی شد.") : result.error || "ذخیره ناموفق بود."));
                     }
                   }}
                   className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
-                  title="حذف"
+                  title={post.hidden ? "بازیابی" : "بایگانی"}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

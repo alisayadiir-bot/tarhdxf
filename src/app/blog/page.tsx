@@ -1,6 +1,7 @@
 ﻿import type { Metadata } from "next";
 import { getPublishedBlogPosts } from "@/data/publishedContent";
 import BlogIndexClient from "@/components/BlogIndexClient";
+import { isAcademyOnly } from "@/data/learningPosts";
 
 export const metadata: Metadata = {
   title: "مقالات آموزشی برش لیزر، CNC و فایل‌های DXF",
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogIndexPage() {
-  const posts = await getPublishedBlogPosts();
+  const posts = (await getPublishedBlogPosts()).filter((post) => !isAcademyOnly(post) && (!post.destinations || post.destinations.includes("blog")));
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Blog",

@@ -24,7 +24,7 @@ export async function generateMetadata({
     title: category.seoTitle,
     description: category.seoDescription,
     keywords: [...category.keywords, ...(SEO_TOPICS.find((topic) => topic.slug === slug)?.keywords ?? [])],
-    robots: (await getPublishedProducts()).some((product) => product.category === category.name)
+    robots: category.slug === "3d-printing-stl" || (await getPublishedProducts()).some((product) => product.category === category.name)
       ? undefined
       : { index: false, follow: true },
     alternates: {

@@ -2,6 +2,7 @@ import { cache } from "react";
 import { BLOG_POSTS } from "./blogPosts";
 import { DEFAULT_PAYMENT_SETTINGS } from "./mockData";
 import type { BlogPost, CustomPage } from "@/types";
+import { mergeLearningPosts } from "./learningPosts";
 
 async function publicRows(table: string, params: Record<string, string>) {
   const { supabaseUrl, supabaseAnonKey } = DEFAULT_PAYMENT_SETTINGS;
@@ -33,10 +34,10 @@ export const getPublishedBlogPosts = cache(async (): Promise<BlogPost[]> => {
           !Array.isArray(post.keywords) || !Array.isArray(post.relatedProductSlugs)) continue;
       posts.set(post.slug, post);
     }
-    return [...posts.values()];
+    return mergeLearningPosts([...posts.values()]).filter((post) => !post.hidden);
   } catch (error) {
     if (process.env.GITHUB_ACTIONS === "true") throw error;
-    return BLOG_POSTS;
+    return mergeLearningPosts(BLOG_POSTS).filter((post) => !post.hidden);
   }
 });
 

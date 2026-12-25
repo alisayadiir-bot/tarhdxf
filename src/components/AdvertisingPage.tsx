@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Megaphone, Phone, Send, LayoutTemplate } from "lucide-react";
 import { placementLabels, submitAdRequest, type Placement } from "@/lib/advertising";
@@ -16,6 +16,11 @@ export default function AdvertisingPage() {
   const [message, setMessage] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState("");
+  const [page, setPage] = useState("");
+  useEffect(() => {
+    const target = new URLSearchParams(window.location.search).get("page");
+    if (target === "stl" || target === "zahedancnc") setPage(target);
+  }, []);
   const support = siteConfig.supportPhone || "09395775806";
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -29,7 +34,10 @@ export default function AdvertisingPage() {
     }
     setError(""); setState("busy");
     try {
-      await submitAdRequest({ name: name.trim(), phone: mobile, placement, message: message.trim() }, getSupabaseConfig(paymentSettings));
+      const source = page === "stl" ? "صفحه فایل‌های سه‌بعدی" : page === "zahedancnc" ? "صفحه زاهدان CNC" : "";
+      const fullMessage = source ? `${source}، درخواست جایگاه تبلیغاتی\n${message.trim()}` : message.trim();
+      if (fullMessage.length > 2000) { setError("توضیحات را کوتاه‌تر کنید."); setState("idle"); return; }
+      await submitAdRequest({ name: name.trim(), phone: mobile, placement: source ? "unsure" : placement, message: fullMessage }, getSupabaseConfig(paymentSettings));
       setState("done");
     } catch (err) {
       setError(err instanceof Error ? err.message : "ثبت درخواست ناموفق بود.");
@@ -63,6 +71,7 @@ export default function AdvertisingPage() {
       </section>
       <section id="request" className="scroll-mt-24 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
         <h2 className="text-xl font-black">درخواست همکاری تبلیغاتی</h2>
+        {page && <p className="mt-2 text-sm font-bold text-rose-700">جایگاه درخواستی، {page === "stl" ? "فایل‌های سه‌بعدی" : "زاهدان CNC"}</p>}
         <p className="mt-2 text-sm leading-7 text-gray-600">نام و راه تماس را بفرستید تا برای هماهنگی محتوا، مدت و هزینه با شما تماس بگیریم.</p>
         {state === "done" ? <div role="status" className="mt-4 rounded-xl bg-emerald-50 p-4 text-emerald-800">درخواست ثبت شد. برای هماهنگی با شما تماس می‌گیریم.</div> :
           <form onSubmit={submit} className="mt-5 grid gap-4 sm:grid-cols-2">

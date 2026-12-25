@@ -8,7 +8,7 @@ const mode = process.argv[2];
 const productFields = [
   "id", "title", "slug", "category", "price", "originalPrice", "dimensions",
   "recommendedThickness", "formats", "machines", "pattern", "defaultMaterial",
-  "featured", "cutReady", "previewImage", "catalogName", "tags", "seoTitle",
+  "featured", "cutReady", "previewImage", "previewStlUrl", "catalogName", "tags", "seoTitle",
   "seoDescription", "description", "createdAt",
 ];
 const siteFields = [
@@ -16,7 +16,7 @@ const siteFields = [
   "heroTitle", "heroDescription", "heroCtaText", "amazingTitle", "footerAbout",
   "supportPhone", "supportEmail", "copyrightText", "footerTagline", "telegramUrl",
   "eitaaUrl", "instagramUrl", "seoTitle", "seoDescription", "seoKeywords",
-  "ogImage", "imageAltTemplate", "keywordClusters", "categoryNavigation", "pageParents", "adPlacements",
+  "ogImage", "imageAltTemplate", "keywordClusters", "categoryNavigation", "pageParents", "adPlacements", "resourceNavigation",
   "googleSearchConsoleClientId", "visualBuilder",
 ];
 const pick = (obj, fields) => Object.fromEntries(fields.filter((k) => obj?.[k] !== undefined).map((k) => [k, obj[k]]));
@@ -42,7 +42,7 @@ async function rows(table, params) {
 }
 async function main() {
   if (!["snapshot", "check"].includes(mode)) throw new Error("Use snapshot or check");
-  const settings = await rows("settings", { select: "id,data", id: "in.(site_config,custom_pages)", order: "id.asc" });
+  const settings = await rows("settings", { select: "id,data", id: "in.(site_config,custom_pages,zahedancnc_page)", order: "id.asc" });
   if (!settings.some((r) => r.id === "site_config")) throw new Error("Public site settings unavailable");
   const products = await rows("products", { select: "id,data", order: "id.asc" });
   const posts = await rows("blog_posts", { select: "slug,data", order: "slug.asc" });

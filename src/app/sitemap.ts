@@ -3,6 +3,8 @@ import { getPublishedProducts } from "@/data/publishedCatalog";
 import { getPublishedBlogPosts, getPublishedCustomPages } from "@/data/publishedContent";
 import { CATEGORY_SEO_LIST } from "@/data/categories";
 import { categoryPageHref, categoryPages } from "@/data/categoryPagination";
+import { isAcademyOnly } from "@/data/learningPosts";
+import { getPublishedZahedan } from "@/data/publishedZahedan";
 
 export const dynamic = "force-static";
 
@@ -22,6 +24,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${base}/blog/`,
       changeFrequency: "weekly",
       priority: 0.9,
+    },
+    {
+      url: `${base}/learning/`,
+      changeFrequency: "monthly",
+      priority: 0.85,
     },
     {
       url: `${base}/free/`,
@@ -76,7 +83,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const categoryRoutes: MetadataRoute.Sitemap = CATEGORY_SEO_LIST
-    .filter((category) => products.some((product) => product.category === category.name))
+    .filter((category) => category.slug === "3d-printing-stl" || products.some((product) => product.category === category.name))
     .map((c) => ({
     url: `${base}/category/${c.slug}/`,
     changeFrequency: "weekly",
@@ -101,7 +108,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       : undefined,
   }));
 
-  const blogRoutes: MetadataRoute.Sitemap = posts.map((post) => ({
+  const blogRoutes: MetadataRoute.Sitemap = posts.filter((post) => !isAcademyOnly(post) && (!post.destinations || post.destinations.includes("blog"))).map((post) => ({
     url: `${base}/blog/${post.slug}/`,
     lastModified: new Date(post.updatedAt),
     changeFrequency: "monthly",
@@ -115,5 +122,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${base}/pages/${encodeURIComponent(page.slug)}/`,
     changeFrequency: "monthly",
   }));
-  return [...staticRoutes, ...categoryRoutes, ...categoryPagination, ...productRoutes, ...blogRoutes, ...pageRoutes];
+  const zahedanRoutes: MetadataRoute.Sitemap = (await getPublishedZahedan()).enabled ? [{ url: `${base}/zahedancnc/`, changeFrequency: "monthly" }] : [];
+  return [...staticRoutes, ...zahedanRoutes, ...categoryRoutes, ...categoryPagination, ...productRoutes, ...blogRoutes, ...pageRoutes];
 }

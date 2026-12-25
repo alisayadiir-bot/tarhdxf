@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { BlogPost, DxfProduct } from "@/types";
 import { ArrowRight, CheckCircle2, Clock, Tag } from "lucide-react";
+import { ContentMediaView, RichContent } from "./RichContent";
 
 interface Props {
   slug: string;
@@ -60,7 +61,7 @@ export default function BlogPostClient({
 
         <p className="text-sm text-[#424750] leading-7">{post.excerpt}</p>
 
-        <div className="overflow-hidden rounded-2xl bg-[#f5f5f7] aspect-[16/9]">
+        {post.coverImage && <div className="overflow-hidden rounded-2xl bg-[#f5f5f7] aspect-[16/9]">
           <img
             src={post.coverImage}
             alt={`${post.title} - راهنمای فایل DXF، برش لیزر و CNC`}
@@ -69,11 +70,11 @@ export default function BlogPostClient({
             fetchPriority="high"
             className="h-full w-full object-cover"
           />
-        </div>
+        </div>}
       </header>
 
       <div className="rounded-3xl border border-[#e0e0e2] bg-white p-6 sm:p-8 shadow-sm space-y-7">
-        {post.sections.map((sec) => (
+        {post.richContent?.length ? <RichContent blocks={post.richContent} /> : post.sections.map((sec) => (
           <section key={sec.heading} className="space-y-3">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#0c0c0c]">
               {sec.heading}
@@ -98,6 +99,7 @@ export default function BlogPostClient({
             )}
           </section>
         ))}
+        <ContentMediaView media={post.media} />
 
         <div className="flex flex-wrap gap-2 border-t border-[#f0f0f1] pt-5">
           {post.keywords.map((kw) => (
@@ -109,6 +111,21 @@ export default function BlogPostClient({
             </span>
           ))}
         </div>
+
+        {post.sources && post.sources.length > 0 && (
+          <section aria-labelledby="article-sources" className="rounded-2xl border border-cyan-100 bg-cyan-50/60 p-4 sm:p-5">
+            <h2 id="article-sources" className="text-sm font-extrabold text-[#0c0c0c]">منابع فنی</h2>
+            <ul className="mt-3 space-y-2">
+              {post.sources.map((source) => (
+                <li key={source.url}>
+                  <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-sky-800 underline decoration-sky-300 underline-offset-4 hover:text-sky-950">
+                    {source.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
 
       {relatedProducts.length > 0 && (

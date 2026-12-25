@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { normalizeDigits } from "@/lib/smsParser";
 import { PhoneCall, CheckCircle2, AlertCircle } from "lucide-react";
@@ -17,15 +17,22 @@ function normalizeIranMobile(raw: string): string {
 }
 
 export default function QuickCallbackForm() {
-  const { submitCustomRequest, siteConfig } = useStore();
+  const { saveCustomRequest, siteConfig } = useStore();
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [submittedPhone, setSubmittedPhone] = useState<string | null>(null);
+  const [purpose, setPurpose] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get("purpose");
+    if (value === "stl" || value === "zahedancnc") setPurpose(value);
+  }, []);
 
   const normalizedSupport = normalizeIranMobile(siteConfig.supportPhone || "09395775806");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setError("");
     const cleaned = normalizeIranMobile(phone);
 
@@ -34,21 +41,25 @@ export default function QuickCallbackForm() {
       return;
     }
 
-    submitCustomRequest({
+    setBusy(true);
+    try {
+    const result = await saveCustomRequest({
       customerName: "درخواست تماس سریع",
       customerPhone: cleaned,
-      title: `درخواست تماس تلفنی (${cleaned})`,
+      title: purpose === "stl" ? "درخواست طراحی سه‌بعدی" : purpose === "zahedancnc" ? "درخواست طراحی چوب زاهدان CNC" : `درخواست تماس تلفنی (${cleaned})`,
       machine: "لیزر فایبر",
       material: "نیاز به مشاوره",
       thickness: "نامشخص",
       dimensions: "نامشخص",
       budget: 0,
       description:
-        "ثبت‌شده از فرم درخواست تماس سریع در صفحه تماس با ما. لطفاً با مشتری تماس گرفته شود.",
+        `ثبت‌شده از فرم تماس سریع${purpose ? `، مبدأ ${purpose}` : ""}. لطفاً با مشتری تماس گرفته شود.`,
     });
-
+    if (!result.ok) { setError("ثبت درخواست انجام نشد. دوباره تلاش کنید."); return; }
     setSubmittedPhone(cleaned);
     setPhone("");
+    } catch { setError("ارتباط برقرار نشد. دوباره تلاش کنید."); }
+    finally { setBusy(false); }
   };
 
   if (submittedPhone) {
@@ -91,6 +102,7 @@ export default function QuickCallbackForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+      {purpose && <p className="text-sm font-bold text-slate-700">درخواست طراحی اختصاصی، {purpose === "stl" ? "مدل سه‌بعدی" : "محصول چوبی زاهدان CNC"}</p>}
       <div className="flex flex-col sm:flex-row gap-2.5">
         <input
           type="tel"
@@ -106,11 +118,11 @@ export default function QuickCallbackForm() {
           className="flex-1 rounded-xl border border-[#e0e0e2] bg-[#f9f9fa] px-4 py-3 text-sm font-[family-name:var(--font-mono)] text-left text-[#0c0c0c] placeholder:text-[#9ca3af] focus:border-[#ef394e] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ef394e]/20 transition"
         />
         <button
-          type="submit"
+          type="submit" disabled={busy}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#ef394e] px-6 py-3 text-xs font-bold text-white hover:bg-[#d91e36] transition cursor-pointer shrink-0"
         >
           <PhoneCall className="h-4 w-4" />
-          ثبت درخواست تماس
+          {busy ? "در حال ثبت..." : "ثبت درخواست تماس"}
         </button>
       </div>
 

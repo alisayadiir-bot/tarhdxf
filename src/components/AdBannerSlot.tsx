@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { AdSlotPosition, type AdBanner } from "@/types";
+import { AdSlotPosition, type AdBanner, type AdPageTarget } from "@/types";
 import { useStore } from "@/lib/store";
 import { getSupabaseConfig } from "@/lib/db";
 import { readPublicAdCampaigns, trackAdClick } from "@/lib/advertising";
@@ -10,14 +10,15 @@ import { ExternalLink, Megaphone } from "lucide-react";
 
 interface Props {
   position: AdSlotPosition;
+  pageTarget?: AdPageTarget;
 }
 
-export default function AdBannerSlot({ position }: Props) {
+export default function AdBannerSlot({ position, pageTarget }: Props) {
   const { paymentSettings, siteConfig } = useStore();
   const [ads, setAds] = useState<AdBanner[]>([]);
   const cfg = getSupabaseConfig(paymentSettings);
   const url = cfg?.url, anonKey = cfg?.anonKey;
-  const enabled = !siteConfig.adPlacements || siteConfig.adPlacements.includes(position);
+  const enabled = Boolean(pageTarget) || !siteConfig.adPlacements || siteConfig.adPlacements.includes(position);
   useEffect(() => {
     let active = true;
     if (!enabled || !url || !anonKey) { setAds([]); return; }
@@ -29,7 +30,7 @@ export default function AdBannerSlot({ position }: Props) {
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tehran" });
   const activeAds = ads.filter((a) => {
     const { startsOn, endsOn } = a as typeof a & { startsOn?: string; endsOn?: string };
-    return a.position === position && a.enabled && (!startsOn || startsOn <= today) && (!endsOn || endsOn >= today);
+    return a.position === position && (a.pageTarget || undefined) === pageTarget && a.enabled && (!startsOn || startsOn <= today) && (!endsOn || endsOn >= today);
   });
 
   if (!enabled) return null;

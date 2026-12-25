@@ -34,6 +34,9 @@ import AdRequestManager from "@/components/admin/AdRequestManager";
 import AdCampaignManager from "@/components/admin/AdCampaignManager";
 import CustomerCrm from "@/components/admin/CustomerCrm";
 import DatabaseBackupCard from "@/components/admin/DatabaseBackupCard";
+import StlPreviewField from "@/components/admin/StlPreviewField";
+import ZahedanManager from "@/components/admin/ZahedanManager";
+import CorelCourseManager from "@/components/admin/CorelCourseManager";
 import { getAdminClient } from "@/lib/adminAuth";
 import { getCatalogNavigation } from "@/lib/siteNavigation";
 import {
@@ -71,6 +74,7 @@ import {
   X,
   FileText,
   BookOpen,
+  Trees,
   Search,
 } from "lucide-react";
 
@@ -84,6 +88,8 @@ type AdminTab =
   | "ad-requests"
   | "sms"
   | "products"
+  | "zahedancnc"
+  | "corel-courses"
   | "blog"
   | "seo"
   | "pages"
@@ -222,6 +228,7 @@ export default function AdminPanelPage() {
   const [newThickness, setNewThickness] = useState("");
   const [newCatalogName, setNewCatalogName] = useState("");
   const [newPreviewImage, setNewPreviewImage] = useState("");
+  const [newPreviewStlUrl, setNewPreviewStlUrl] = useState("");
   const [newPattern, setNewPattern] = useState<ShapePattern>("islamic");
   const [newMachine, setNewMachine] = useState<MachineType>("لیزر فایبر");
 
@@ -266,6 +273,8 @@ export default function AdminPanelPage() {
   const [pageTitle, setPageTitle] = useState("");
   const [pageSlug, setPageSlug] = useState("");
   const [pageContent, setPageContent] = useState("");
+  const [pageSeoTitle, setPageSeoTitle] = useState("");
+  const [pageSeoDescription, setPageSeoDescription] = useState("");
   const [pageShowHeader, setPageShowHeader] = useState(true);
   const [pageShowFooter, setPageShowFooter] = useState(true);
   const [editingPageId, setEditingPageId] = useState<string | null>(null);
@@ -597,6 +606,7 @@ export default function AdminPanelPage() {
       category: newCategory,
       catalogName: newCatalogName.trim() || newCategory,
       previewImage: newPreviewImage.trim() || undefined,
+      previewStlUrl: newPreviewStlUrl.trim() || undefined,
       dxfFileUrl: newDxfFileUrl.trim() || undefined,
       price: Number(newPrice),
       originalPrice: newOriginalPrice ? Number(newOriginalPrice) : undefined,
@@ -623,6 +633,7 @@ export default function AdminPanelPage() {
     setNewCatalogName("");
     setNewDescription("");
     setNewPreviewImage("");
+    setNewPreviewStlUrl("");
     setNewDxfFileUrl("");
     setNewPrivateFilePath("");
     setNewFormats(["DXF"]);
@@ -652,6 +663,8 @@ export default function AdminPanelPage() {
           { id: "ads", label: "کمپین‌های تبلیغاتی", icon: Megaphone },
           { id: "ad-requests", label: "درخواست‌های تبلیغات", icon: MessageSquareCode },
           { id: "products", label: "محصولات", icon: Package },
+          { id: "zahedancnc", label: "صفحه زاهدان CNC", icon: Trees },
+          { id: "corel-courses", label: "دوره‌های کورل‌دراو", icon: BookOpen },
           { id: "blog", label: `مقالات و بلاگ (${blogPosts.length})`, icon: BookOpen },
           { id: "seo", label: "سئو، ترب و دیجی‌کالا", icon: Search },
           { id: "pages", label: `برگه‌ها و صفحات (${customPages.length})`, icon: FileText },
@@ -1208,7 +1221,7 @@ export default function AdminPanelPage() {
                   {uploadingNewDxf ? "در حال آپلود..." : "آپلود فایل عمومی"}
                   <input
                     type="file"
-                    accept=".dxf,.zip,.cdr,.dwg,.svg"
+                    accept=".dxf,.zip,.cdr,.dwg,.svg,.stl"
                     className="hidden"
                     disabled={uploadingNewDxf}
                     onChange={(e) => {
@@ -1239,7 +1252,7 @@ export default function AdminPanelPage() {
                   {uploadingNewPrivate ? "در حال بارگذاری..." : "انتخاب فایل اصلی"}
                   <input
                     type="file"
-                    accept=".zip,.dxf,.cdr,.dwg,.svg"
+                    accept=".zip,.dxf,.cdr,.dwg,.svg,.stl,.mp4,.webm"
                     className="hidden"
                     disabled={uploadingNewPrivate}
                     onChange={async (event) => {
@@ -1277,10 +1290,11 @@ export default function AdminPanelPage() {
               />
               <p className="text-[10px] leading-5 text-amber-100/75">فایل پولی مستقیم در فضای خصوصی بارگذاری می‌شود؛ دیگر لازم نیست مسیر را دستی از Supabase کپی کنید.</p>
             </div>
+            {newFormats.includes("STL") && <StlPreviewField value={newPreviewStlUrl} onChange={setNewPreviewStlUrl} />}
             <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
               <p className="mb-2 text-[11px] text-gray-400">فرمت‌های واقعاً موجود در بسته</p>
               <div className="flex flex-wrap gap-3">
-                {["DXF", "DWG", "CDR", "SVG"].map((format) => (
+                {["DXF", "DWG", "CDR", "SVG", "STL", "MP4", "ZIP", "WEBM"].map((format) => (
                   <label key={format} className="flex items-center gap-1.5 text-xs text-gray-200">
                     <input
                       type="checkbox"
@@ -1770,7 +1784,7 @@ export default function AdminPanelPage() {
                     {uploadingEditDxf ? "در حال آپلود..." : "آپلود فایل عمومی"}
                     <input
                       type="file"
-                      accept=".dxf,.zip,.cdr,.dwg,.svg"
+                      accept=".dxf,.zip,.cdr,.dwg,.svg,.stl"
                       className="hidden"
                       disabled={uploadingEditDxf}
                       onChange={(e) => {
@@ -1801,11 +1815,12 @@ export default function AdminPanelPage() {
                   className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-cyan-200"
                 />
               </div>
+              {editingProduct.formats.includes("STL") && <div className="sm:col-span-2"><StlPreviewField value={editingProduct.previewStlUrl} onChange={(url) => setEditingProduct((prev) => prev ? { ...prev, previewStlUrl: url } : prev)} /></div>}
               <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
                 <div>
                   <label className="block text-[11px] text-gray-400 mb-1.5">فرمت‌های موجود</label>
                   <div className="flex flex-wrap gap-2">
-                    {["DXF", "DWG", "CDR", "SVG"].map((fmt) => {
+                    {["DXF", "DWG", "CDR", "SVG", "STL", "MP4", "ZIP", "WEBM"].map((fmt) => {
                       const checked = editingProduct.formats.includes(fmt);
                       return (
                         <label
@@ -1919,7 +1934,7 @@ export default function AdminPanelPage() {
                       {uploadingEditPrivate ? "در حال بارگذاری…" : "بارگذاری فایل خصوصی"}
                       <input
                         type="file"
-                        accept=".zip,.dxf,.cdr,.dwg,.svg"
+                        accept=".zip,.dxf,.cdr,.dwg,.svg,.stl,.mp4,.webm"
                         className="sr-only"
                         disabled={productUploadInProgress}
                         onChange={async (event) => {
@@ -2050,6 +2065,7 @@ export default function AdminPanelPage() {
                     recommendedThickness: editingProduct.recommendedThickness,
                     description: editingProduct.description,
                     previewImage: editingProduct.previewImage,
+                    previewStlUrl: editingProduct.previewStlUrl,
                     dxfFileUrl: editingProduct.dxfFileUrl,
                     privateFilePath: editingProduct.privateFilePath,
                     formats: editingProduct.formats,
@@ -2080,6 +2096,8 @@ export default function AdminPanelPage() {
       )}
 
       {/* TAB: BLOG MANAGER */}
+      {activeTab === "zahedancnc" && <ZahedanManager />}
+      {activeTab === "corel-courses" && <CorelCourseManager />}
       {activeTab === "blog" && <BlogManagerTab onNotify={notify} />}
 
       {/* TAB: SEO, TOROB & DIGIKALA MANAGER */}
@@ -2372,6 +2390,8 @@ export default function AdminPanelPage() {
               if (editingPageId) {
                 updateCustomPage(editingPageId, {
                   title: pageTitle.trim(),
+                  seoTitle: pageSeoTitle.trim() || undefined,
+                  seoDescription: pageSeoDescription.trim() || undefined,
                   slug: slugVal,
                   content: pageContent.trim(),
                   showInHeader: pageShowHeader,
@@ -2381,6 +2401,8 @@ export default function AdminPanelPage() {
               } else {
                 addCustomPage({
                   title: pageTitle.trim(),
+                  seoTitle: pageSeoTitle.trim() || undefined,
+                  seoDescription: pageSeoDescription.trim() || undefined,
                   slug: slugVal,
                   content: pageContent.trim(),
                   showInHeader: pageShowHeader,
@@ -2393,6 +2415,7 @@ export default function AdminPanelPage() {
               setPageTitle("");
               setPageSlug("");
               setPageContent("");
+              setPageSeoTitle(""); setPageSeoDescription("");
               setPageShowHeader(true);
               setPageShowFooter(true);
             }}
@@ -2426,6 +2449,12 @@ export default function AdminPanelPage() {
               placeholder="متن کامل برگه را اینجا بنویسید..."
               className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white leading-6"
             />
+            <label className="block text-xs text-gray-300">عنوان سئو
+              <input value={pageSeoTitle} onChange={(e) => setPageSeoTitle(e.target.value)} className="mt-1 w-full rounded-xl bg-white/5 p-2 text-white" />
+            </label>
+            <label className="block text-xs text-gray-300">توضیح متا
+              <textarea rows={2} value={pageSeoDescription} onChange={(e) => setPageSeoDescription(e.target.value)} className="mt-1 w-full rounded-xl bg-white/5 p-2 text-white" />
+            </label>
             <div className="flex flex-wrap gap-4 text-xs text-gray-300">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -2522,6 +2551,7 @@ export default function AdminPanelPage() {
                         setPageTitle(pg.title);
                         setPageSlug(pg.slug);
                         setPageContent(pg.content);
+                        setPageSeoTitle(pg.seoTitle || ""); setPageSeoDescription(pg.seoDescription || "");
                         setPageShowHeader(pg.showInHeader);
                         setPageShowFooter(pg.showInFooter);
                       }}

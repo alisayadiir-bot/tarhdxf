@@ -3,6 +3,22 @@ import type { CustomPage, SiteConfig } from "@/types";
 
 type CategorySetting = NonNullable<SiteConfig["categoryNavigation"]>[number];
 
+const resourceLinks = [
+  { id: "learning", label: "مرکز آموزش", href: "/learning/" },
+  { id: "corel", label: "آموزش کورل‌دراو", href: "/pages/اموزشcoreldraw/" },
+  { id: "autocad", label: "آموزش اتوکد", href: "/learning/#autocad" },
+  { id: "wood-cnc", label: "آموزش CNC چوب", href: "/learning/#wood-cnc" },
+  { id: "stl", label: "فایل‌های سه‌بعدی STL", href: "/category/3d-printing-stl/" },
+  { id: "zahedancnc", label: "زاهدان سی‌ان‌سی", href: "/zahedancnc/" },
+];
+
+export function getResourceNavigation(settings: SiteConfig["resourceNavigation"] = []) {
+  return resourceLinks.map((link) => {
+    const setting = settings.find((entry) => entry.id === link.id);
+    return { ...link, label: setting?.label || link.label, hidden: setting?.hidden ?? false };
+  });
+}
+
 export function getCatalogNavigation(settings: CategorySetting[] = []) {
   const categories = new Map<string, CategorySetting>(
     CATEGORY_SEO_LIST.map(({ name, label }) => [name, { id: name, label: label ?? name }])

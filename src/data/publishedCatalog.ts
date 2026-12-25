@@ -30,11 +30,11 @@ function publicProduct(product: DxfProduct): DxfProduct {
   }
   const { id, title, slug, category, price, originalPrice, dimensions,
     recommendedThickness, formats, machines, pattern, defaultMaterial,
-    downloads, rating, featured, cutReady, previewImage, catalogName,
+    downloads, rating, featured, cutReady, previewImage, previewStlUrl, catalogName,
     tags, seoTitle, seoDescription, description, createdAt } = product;
   return { id, title, slug, category, price, originalPrice, dimensions,
     recommendedThickness, formats, machines, pattern, defaultMaterial,
-    downloads, rating, featured, cutReady, previewImage, catalogName,
+    downloads, rating, featured, cutReady, previewImage, previewStlUrl, catalogName,
     tags, seoTitle, seoDescription, description, createdAt };
 }
 

@@ -34,6 +34,8 @@ export interface DxfProduct {
   isFree?: boolean;
   cutReady: boolean;
   previewImage?: string;
+  /** Optional public, reduced STL used only for interactive previews. */
+  previewStlUrl?: string;
   dxfFileUrl?: string;
   privateFilePath?: string;
   catalogName?: string;
@@ -138,6 +140,8 @@ export interface PaymentSettings {
 }
 
 export interface CustomPage {
+  seoTitle?: string;
+  seoDescription?: string;
   id: string;
   title: string;
   slug: string;
@@ -149,6 +153,7 @@ export interface CustomPage {
 }
 
 export interface SiteConfig {
+  resourceNavigation?: { id: string; label: string; hidden?: boolean }[];
   googleSearchConsoleClientId?: string;
   adPlacements?: AdSlotPosition[];
   categoryNavigation?: { id: string; label: string; parentId?: string; hidden?: boolean }[];
@@ -179,8 +184,10 @@ export interface SiteConfig {
 }
 
 export type AdSlotPosition = "hero" | "mid-catalog" | "footer";
+export type AdPageTarget = "stl" | "zahedancnc";
 
 export interface AdBanner {
+  pageTarget?: AdPageTarget;
   id: string;
   position: AdSlotPosition;
   enabled: boolean;
@@ -230,7 +237,19 @@ export interface SmsLogEntry {
   receivedAt: string;
 }
 
+export type ContentMedia = { kind: "image" | "video" | "audio"; url: string; caption: string };
+export type RichTextRun = { text: string; bold?: boolean; italic?: boolean; underline?: boolean; href?: string };
+export type RichTextBlock = { kind: "paragraph" | "heading" | "bullet" | "number"; align?: "right" | "center" | "left"; runs: RichTextRun[] };
+
 export interface BlogPost {
+  courseProductSlug?: string;
+  hidden?: boolean;
+  learningTopic?: "corel" | "autocad" | "wood-cnc" | "stl";
+  learningLevel?: "basic" | "intermediate" | "advanced";
+  contentKind?: "article" | "video" | "image" | "audio" | "text";
+  destinations?: string[];
+  richContent?: RichTextBlock[];
+  media?: ContentMedia[];
   slug: string;
   title: string;
   seoTitle: string;
@@ -247,6 +266,7 @@ export interface BlogPost {
     paragraphs: string[];
     bullets?: string[];
   }[];
+  sources?: { title: string; url: string }[];
   relatedProductSlugs: string[];
 }
 

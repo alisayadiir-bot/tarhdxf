@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { getPublishedBlogPosts } from "@/data/publishedContent";
 import { getPublishedProducts } from "@/data/publishedCatalog";
 import BlogPostClient from "@/components/BlogPostClient";
+import { isAcademyOnly } from "@/data/learningPosts";
 
 export async function generateStaticParams() {
-  return (await getPublishedBlogPosts()).map((post) => ({ slug: post.slug }));
+  return (await getPublishedBlogPosts()).filter((post) => !isAcademyOnly(post) && (!post.destinations || post.destinations.includes("blog"))).map((post) => ({ slug: post.slug }));
 }
 
 export async function generateMetadata({
@@ -15,7 +16,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const post = (await getPublishedBlogPosts()).find((p) => p.slug === slug);
-  if (!post) return {};
+  if (!post || isAcademyOnly(post) || (post.destinations && !post.destinations.includes("blog"))) return { robots: { index: false, follow: false } };
 
   return {
     title: post.seoTitle,
@@ -48,7 +49,7 @@ export default async function BlogPostPage({
 }) {
   const { slug } = await params;
   const post = (await getPublishedBlogPosts()).find((p) => p.slug === slug);
-  if (!post) notFound();
+  if (!post || isAcademyOnly(post) || (post.destinations && !post.destinations.includes("blog"))) notFound();
 
   const relatedProducts = (await getPublishedProducts()).filter((p) =>
     post.relatedProductSlugs.includes(p.slug)

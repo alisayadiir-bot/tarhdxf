@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { formatToman, useStore } from "@/lib/store";
-import { getCatalogNavigation, getCategoryHref, getInfoPages, groupNavigation } from "@/lib/siteNavigation";
+import { getCatalogNavigation, getCategoryHref, getInfoPages, getResourceNavigation, groupNavigation } from "@/lib/siteNavigation";
 import { createProductSearch } from "@/lib/productSearch";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import { getChrome, getVisualBuilder } from "@/lib/visualBuilder";
@@ -33,7 +33,8 @@ export default function Header() {
     (entry) => entry.parentId,
   );
   const pageGroups = groupNavigation(getInfoPages(customPages), (page) => siteConfig.pageParents?.[page.id]);
-  const categoryMenu = (close: () => void) => categoryGroups.map(({ item, children }) => (
+  const resources = getResourceNavigation(siteConfig.resourceNavigation).filter((entry) => !entry.hidden);
+  const categoryMenu = (close: () => void) => <>{categoryGroups.map(({ item, children }) => (
     <div key={item.id} className="space-y-1 rounded-xl bg-[#f7f7f8] p-1">
       <Link href={getCategoryHref(item.id, children.length > 0)} onClick={close} className="block rounded-lg px-2 py-2 font-semibold leading-5 text-[var(--dk-secondary)] hover:bg-white hover:text-[var(--dk-red)]">
         {item.label}
@@ -44,7 +45,15 @@ export default function Header() {
         </Link>
       ))}
     </div>
-  ));
+  ))}<div className="space-y-1 rounded-xl bg-[#eef6f5] p-1">
+    {resources.filter((entry) => ["learning", "corel", "autocad", "wood-cnc"].includes(entry.id)).map((entry) =>
+      <Link key={entry.id} href={entry.href} onClick={close} className={entry.id === "learning"
+        ? "block rounded-lg px-2 py-2 font-semibold text-teal-900 hover:bg-white"
+        : "block rounded-lg border-r border-teal-200 px-2 py-1.5 text-[var(--dk-muted)] hover:text-[var(--dk-red)]"}>{entry.label}</Link>)}
+  </div>
+  {resources.filter((entry) => ["stl", "zahedancnc"].includes(entry.id)).map((entry) =>
+    <Link key={entry.id} href={entry.href} onClick={close} className="block rounded-xl bg-[#f7f7f8] px-3 py-3 font-semibold text-[var(--dk-secondary)] hover:bg-white hover:text-[var(--dk-red)]">{entry.label}</Link>)}
+  </>;
   const infoMenu = (close: () => void) => pageGroups.map(({ item, children }) => (
     <div key={item.id} className="rounded-lg border border-[var(--dk-border)]">
       <Link href={item.href} onClick={close} className="block px-3 py-2 font-semibold text-[var(--dk-secondary)] hover:text-[var(--dk-red)]">{item.label}</Link>

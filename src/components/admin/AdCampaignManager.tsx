@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Megaphone, Pencil, Plus, Power, Trash2, Upload } from "lucide-react";
-import type { AdBanner, AdSlotPosition } from "@/types";
+import type { AdBanner, AdSlotPosition, AdPageTarget } from "@/types";
 import { getAdminClient } from "@/lib/adminAuth";
 import { getSupabaseConfig, uploadFileToSupabaseStorage } from "@/lib/db";
 import { useStore } from "@/lib/store";
@@ -17,6 +17,7 @@ const gradients = [
   "from-[#064e3b] via-[#047857] to-[#059669]",
   "from-[#881337] via-[#be123c] to-[#e11d48]",
 ];
+const pageLabels: Record<AdPageTarget, string> = { stl: "صفحه فایل‌های سه‌بعدی", zahedancnc: "صفحه زاهدان CNC" };
 function fresh(): Campaign {
   return { id: `ad-${crypto.randomUUID()}`, position: "hero", enabled: true, sponsorName: "", badge: "آگهی",
     title: "", subtitle: "", ctaText: "مشاهده", linkUrl: "", gradient: gradients[0], clicks: 0,
@@ -98,8 +99,13 @@ export default function AdCampaignManager() {
             onChange={(e) => patch({ [field]: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#182331] p-2.5 text-white" />
         </label>)}
       <label className="space-y-1 text-xs text-gray-300">جایگاه
-        <select value={draft.position} onChange={(e) => patch({ position: e.target.value as AdSlotPosition })} className="w-full rounded-xl bg-[#182331] p-2.5 text-white">
+        <select value={draft.pageTarget || draft.position} onChange={(e) => {
+          const value = e.target.value;
+          if (value === "stl" || value === "zahedancnc") patch({ position: "footer", pageTarget: value });
+          else patch({ position: value as AdSlotPosition, pageTarget: undefined });
+        }} className="w-full rounded-xl bg-[#182331] p-2.5 text-white">
           {(["hero","mid-catalog","footer"] as const).map((v) => <option key={v} value={v}>{placementLabels[v]}</option>)}
+          {Object.entries(pageLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select></label>
       <label className="space-y-1 text-xs text-gray-300">رنگ بنر
         <select value={draft.gradient} onChange={(e) => patch({ gradient: e.target.value })} className="w-full rounded-xl bg-[#182331] p-2.5 text-white">
@@ -119,7 +125,7 @@ export default function AdCampaignManager() {
       </div>
     </form>}
     {rows.map((row) => <article key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 p-4">
-      <div><p className="text-sm font-bold text-white">{row.title}</p><p className="mt-1 text-xs text-gray-400">{row.sponsorName} · {placementLabels[row.position]} · {row.enabled ? "فعال" : "متوقف"} · {row.clicks.toLocaleString("fa-IR")} کلیک تقریبی</p></div>
+      <div><p className="text-sm font-bold text-white">{row.title}</p><p className="mt-1 text-xs text-gray-400">{row.sponsorName} · {row.pageTarget ? pageLabels[row.pageTarget] : placementLabels[row.position]} · {row.enabled ? "فعال" : "متوقف"} · {row.clicks.toLocaleString("fa-IR")} کلیک تقریبی</p></div>
       <div className="flex gap-2">
         <button type="button" disabled={busy} onClick={() => { setDraft(row); setMessage(""); }} className="rounded-lg bg-white/10 p-2 text-white" aria-label="ویرایش"><Pencil className="h-4 w-4" /></button>
         <button type="button" disabled={busy} onClick={() => void save({ ...row, enabled: !row.enabled })} className="rounded-lg bg-white/10 p-2 text-emerald-300" aria-label="تغییر وضعیت"><Power className="h-4 w-4" /></button>
