@@ -310,7 +310,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                       aria-label={`اسلاید ${idx + 1}`}
                       aria-pressed={heroSlide === idx}
                       className={`h-2 rounded-full transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
-                        heroSlide === idx ? "w-6 bg-[#ef394e]" : "w-2 bg-white/40"
+                        heroSlide === idx ? "w-6 bg-[var(--dk-red)]" : "w-2 bg-white/40"
                       }`}
                     />
                   ))}
@@ -330,14 +330,14 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
         ].map((item) => (
           <div
             key={item.title}
-            className="group flex items-center gap-3 rounded-2xl border border-[#e0e0e2] bg-white px-3.5 py-3.5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#ef394e]/40 hover:shadow-md sm:px-4"
+            className="group flex items-center gap-3 rounded-2xl border border-[var(--dk-border)] bg-white px-3.5 py-3.5 shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--dk-red)]/40 hover:shadow-md sm:px-4"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ef394e]/10 text-[#ef394e] transition group-hover:bg-[#ef394e] group-hover:text-white">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dk-red)]/10 text-[var(--dk-red)] transition group-hover:bg-[var(--dk-red)] group-hover:text-white">
               <item.icon className="h-5 w-5" />
             </span>
             <span className="min-w-0">
-              <strong className="block truncate text-[11px] font-black text-[#0c0c0c] sm:text-xs">{item.title}</strong>
-              <small className="mt-1 block text-[10px] leading-5 text-[#62666d] sm:text-[11px]">{item.detail}</small>
+              <strong className="block truncate text-[11px] font-black text-[var(--dk-text)] sm:text-xs">{item.title}</strong>
+              <small className="mt-1 block text-[10px] leading-5 text-[var(--dk-muted)] sm:text-[11px]">{item.detail}</small>
             </span>
           </div>
         ))}
@@ -347,31 +347,31 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
       <AdBannerSlot position="hero" />
 
       {/* Compact category menu keeps products near the top of the page. */}
-      <div ref={categoryMenuRef} className="relative z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#e0e0e2] bg-white px-3 py-2.5 shadow-sm sm:px-4">
+      <div ref={categoryMenuRef} className="relative z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--dk-border)] bg-white px-3 py-2.5 shadow-sm sm:px-4">
         <button ref={categoryButtonRef} type="button" aria-expanded={categoryMenuOpen}
           aria-controls="home-category-menu" onClick={() => setCategoryMenuOpen((open) => !open)}
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 text-xs font-black text-[#242b35] transition hover:border-[#ef394e]/50 hover:text-[#d91e36] sm:text-sm">
-          <Grid className="h-4 w-4 text-[#ef394e]" />
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--dk-border)] bg-[var(--dk-bg)] px-3 text-xs font-black text-[#242b35] transition hover:border-[var(--dk-red)]/50 hover:text-[var(--dk-red-dark)] sm:text-sm">
+          <Grid className="h-4 w-4 text-[var(--dk-red)]" />
           دسته‌بندی طرح‌ها
           <ChevronDown className={"h-4 w-4 transition-transform " + (categoryMenuOpen ? "rotate-180" : "")} />
         </button>
-        <a href="#catalog" onClick={() => setCategoryMenuOpen(false)} className="inline-flex min-h-10 items-center gap-1 text-xs font-bold text-[#d91e36] hover:underline">
+        <a href="#catalog" onClick={() => setCategoryMenuOpen(false)} className="inline-flex min-h-10 items-center gap-1 text-xs font-bold text-[var(--dk-red-dark)] hover:underline">
           مشاهده همه طرح‌ها <ArrowLeft className="h-3.5 w-3.5" />
         </a>
         {categoryMenuOpen && (
           <nav id="home-category-menu" aria-label="دسته‌بندی طرح‌ها"
-            className="absolute inset-x-0 top-full mt-2 max-h-[60vh] overflow-y-auto rounded-2xl border border-[#e0e0e2] bg-white p-2 shadow-lg sm:p-3">
+            className="absolute inset-x-0 top-full mt-2 max-h-[60vh] overflow-y-auto rounded-2xl border border-[var(--dk-border)] bg-white p-2 shadow-lg sm:p-3">
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
               {shownCategories.map(({ id: cat, label }) => {
                 const Icon = CATEGORY_ICONS[cat] || Grid;
                 const href = getCategoryHref(cat, shownCategories.some((category) => category.parentId === cat));
                 return (
                   <Link key={cat} href={href} onClick={() => setCategoryMenuOpen(false)}
-                    className={"flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition hover:bg-[#ef394e]/10 hover:text-[#d91e36] " +
-                      (selectedCategory === cat ? "bg-[#ef394e]/10 text-[#d91e36]" : "bg-[#f7f7f8] text-[#424750]")}>
+                    className={"flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition hover:bg-[var(--dk-red)]/10 hover:text-[var(--dk-red-dark)] " +
+                      (selectedCategory === cat ? "bg-[var(--dk-red)]/10 text-[var(--dk-red-dark)]" : "bg-[#f7f7f8] text-[var(--dk-secondary)]")}>
                     <Icon className="h-4 w-4 shrink-0" />
                     <span className="min-w-0 flex-1">{label}</span>
-                    <span className="shrink-0 text-[10px] font-medium text-[#62666d]">{(categoryCounts[cat] || 0).toLocaleString("fa-IR")} طرح</span>
+                    <span className="shrink-0 text-[10px] font-medium text-[var(--dk-muted)]">{(categoryCounts[cat] || 0).toLocaleString("fa-IR")} طرح</span>
                   </Link>
                 );
               })}
@@ -415,7 +415,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                   className="flex flex-col justify-between w-[200px] shrink-0 rounded-xl bg-white p-3 cursor-pointer hover:shadow-lg transition"
                 >
                   <div>
-                    <div className="h-32 w-full overflow-hidden rounded-lg bg-[#f5f5f7] mb-2.5">
+                    <div className="h-32 w-full overflow-hidden rounded-lg bg-[var(--dk-bg)] mb-2.5">
                       {p.previewImage ? (
                         <img
                           src={p.previewImage}
@@ -429,14 +429,14 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                         <DxfSvgThumb pattern={p.pattern} />
                       )}
                     </div>
-                    <h3 className="text-xs font-bold text-[#0c0c0c] line-clamp-2 leading-5">
+                    <h3 className="text-xs font-bold text-[var(--dk-text)] line-clamp-2 leading-5">
                       {p.title}
                     </h3>
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-[#f0f0f1] flex items-end justify-between">
+                  <div className="mt-3 pt-2 border-t border-[var(--dk-soft)] flex items-end justify-between">
                     {discountPct > 0 && (
-                      <span className="rounded-full bg-[#ef394e] px-2 py-0.5 text-[11px] font-black text-white tabular-nums">
+                      <span className="rounded-full bg-[var(--dk-red)] px-2 py-0.5 text-[11px] font-black text-white tabular-nums">
                         {discountPct.toLocaleString("fa-IR")}٪
                       </span>
                     )}
@@ -446,7 +446,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                           {p.originalPrice.toLocaleString("fa-IR")}
                         </span>
                       )}
-                      <span className="text-xs font-black text-[#0c0c0c] tabular-nums">
+                      <span className="text-xs font-black text-[var(--dk-text)] tabular-nums">
                         {formatToman(p.price)}
                       </span>
                     </div>
@@ -465,10 +465,10 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
       <section id="catalog" className="scroll-mt-40 space-y-4 sm:scroll-mt-32" aria-labelledby="catalog-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="catalog-title" className="text-xl font-black text-[#111827] sm:text-2xl">کاتالوگ طرح‌ها</h2>
-          <span aria-live="polite" className="text-xs tabular-nums text-[#62666d]">{filteredProducts.length.toLocaleString("fa-IR")} طرح</span>
+          <span aria-live="polite" className="text-xs tabular-nums text-[var(--dk-muted)]">{filteredProducts.length.toLocaleString("fa-IR")} طرح</span>
         </div>
         {/* Compact Toolbar: Filter Icon Button + Sort + Count */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e0e0e2] bg-white px-4 py-3 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--dk-border)] bg-white px-4 py-3 shadow-sm">
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
@@ -477,8 +477,8 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
               aria-controls="catalog-filters"
               className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
                 filtersOpen || hasActiveFilters
-                  ? "border-[#ef394e] bg-[#ef394e] text-white shadow-sm"
-                  : "border-[#e0e0e2] bg-[#f5f5f7] text-[#0c0c0c] hover:border-[#ef394e]/50 hover:text-[#ef394e]"
+                  ? "border-[var(--dk-red)] bg-[var(--dk-red)] text-white shadow-sm"
+                  : "border-[var(--dk-border)] bg-[var(--dk-bg)] text-[var(--dk-text)] hover:border-[var(--dk-red)]/50 hover:text-[var(--dk-red)]"
               }`}
             >
               <SlidersHorizontal className="h-4 w-4" />
@@ -494,17 +494,17 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="text-[11px] font-bold text-[#ef394e] hover:underline cursor-pointer"
+                className="text-[11px] font-bold text-[var(--dk-red)] hover:underline cursor-pointer"
               >
                 حذف فیلترها
               </button>
             )}
 
-            <span className="hidden sm:block h-5 w-px bg-[#e0e0e2]" />
+            <span className="hidden sm:block h-5 w-px bg-[var(--dk-border)]" />
 
             <label className="sm:hidden">
               <span className="sr-only">مرتب‌سازی محصولات</span>
-              <select value={sortBy} onChange={(event) => setSortBy(event.target.value as typeof sortBy)} className="min-h-10 rounded-xl border border-[#e0e0e2] bg-white px-2 text-xs font-semibold text-[#424750]">
+              <select value={sortBy} onChange={(event) => setSortBy(event.target.value as typeof sortBy)} className="min-h-10 rounded-xl border border-[var(--dk-border)] bg-white px-2 text-xs font-semibold text-[var(--dk-secondary)]">
                 <option value="popular">بالاترین امتیاز</option>
                 <option value="newest">جدیدترین</option>
                 <option value="price-asc">ارزان‌ترین</option>
@@ -512,7 +512,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
               </select>
             </label>
             <div className="hidden flex-wrap items-center gap-1.5 text-xs sm:flex">
-              <span className="font-bold text-[#0c0c0c] hidden sm:inline">مرتب‌سازی:</span>
+              <span className="font-bold text-[var(--dk-text)] hidden sm:inline">مرتب‌سازی:</span>
               {[
                 { id: "popular", label: "بالاترین امتیاز" },
                 { id: "newest", label: "جدیدترین" },
@@ -529,8 +529,8 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                   }
                   className={`rounded-lg px-2.5 py-1.5 font-semibold transition cursor-pointer ${
                     sortBy === s.id
-                      ? "bg-[#ef394e]/10 text-[#ef394e]"
-                      : "text-[#62666d] hover:text-[#0c0c0c]"
+                      ? "bg-[var(--dk-red)]/10 text-[var(--dk-red)]"
+                      : "text-[var(--dk-muted)] hover:text-[var(--dk-text)]"
                   }`}
                 >
                   {s.label}
@@ -543,27 +543,27 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
 
         {/* Collapsible Filter Panel (only shown when user clicks the Filter icon) */}
         {filtersOpen && (
-          <div id="catalog-filters" className="space-y-5 rounded-2xl border border-[#e0e0e2] bg-white p-4 shadow-sm sm:p-5">
+          <div id="catalog-filters" className="space-y-5 rounded-2xl border border-[var(--dk-border)] bg-white p-4 shadow-sm sm:p-5">
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-sm font-bold text-[#111827]">فیلتر طرح‌ها</h3>
               <button type="button" onClick={() => {
                 setFiltersOpen(false);
                 requestAnimationFrame(() => document.getElementById("catalog")?.scrollIntoView());
-              }} className="min-h-10 rounded-lg bg-[#f5f5f7] px-3 text-xs font-bold text-[#424750]">
+              }} className="min-h-10 rounded-lg bg-[var(--dk-bg)] px-3 text-xs font-bold text-[var(--dk-secondary)]">
                 نمایش {filteredProducts.length.toLocaleString("fa-IR")} نتیجه
               </button>
             </div>
             {/* Search inside catalog */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f0f0f1] pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--dk-soft)] pb-4">
               <div className="relative flex-1 max-w-md">
-                <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#81858b]" />
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--dk-placeholder)]" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="جستجو در کاتالوگ..."
                   aria-label="جستجو در کاتالوگ"
-                  className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] pr-9 pl-3 py-2 text-sm text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91e36]"
+                  className="w-full rounded-xl border border-[var(--dk-border)] bg-[var(--dk-bg)] pr-9 pl-3 py-2 text-sm text-[var(--dk-text)] focus:bg-white focus:border-[var(--dk-red)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dk-red-dark)]"
                 />
               </div>
 
@@ -572,10 +572,10 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                   type="checkbox"
                   checked={onlyDiscounted}
                   onChange={(e) => setOnlyDiscounted(e.target.checked)}
-                  className="h-4 w-4 accent-[#ef394e] cursor-pointer"
+                  className="h-4 w-4 accent-[var(--dk-red)] cursor-pointer"
                 />
-                <span className="flex items-center gap-1 text-xs font-bold text-[#0c0c0c]">
-                  <Percent className="h-3.5 w-3.5 text-[#ef394e]" />
+                <span className="flex items-center gap-1 text-xs font-bold text-[var(--dk-text)]">
+                  <Percent className="h-3.5 w-3.5 text-[var(--dk-red)]" />
                   فقط طرح‌های تخفیف‌دار
                 </span>
               </label>
@@ -584,7 +584,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
               {/* Categories with Persian product counts */}
               <div className="space-y-2 lg:col-span-2">
-                <p className="text-xs font-bold text-[#0c0c0c]">دسته‌بندی محصولات</p>
+                <p className="text-xs font-bold text-[var(--dk-text)]">دسته‌بندی محصولات</p>
                 <div className="flex flex-wrap gap-1.5">
                   {[{ id: "همه طرح‌ها", label: "همه طرح‌ها" }, ...shownCategories].map(({ id: cat, label }) => {
                     const count = categoryCounts[cat] ?? 0;
@@ -596,16 +596,16 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                         onClick={() => setSelectedCategory(cat)}
                         className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                           active
-                            ? "border-[#ef394e] bg-[#ef394e]/10 font-bold text-[#ef394e]"
-                            : "border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] hover:border-[#ef394e]/40"
+                            ? "border-[var(--dk-red)] bg-[var(--dk-red)]/10 font-bold text-[var(--dk-red)]"
+                            : "border-[var(--dk-border)] bg-[var(--dk-bg)] text-[var(--dk-secondary)] hover:border-[var(--dk-red)]/40"
                         }`}
                       >
                         <span>{label}</span>
                         <span
                           className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                             active
-                              ? "bg-[#ef394e]/15 text-[#ef394e]"
-                              : "bg-white text-[#62666d]"
+                              ? "bg-[var(--dk-red)]/15 text-[var(--dk-red)]"
+                              : "bg-white text-[var(--dk-muted)]"
                           }`}
                         >
                           {count.toLocaleString("fa-IR")}
@@ -619,7 +619,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
               {/* Format & Machine Filters */}
               <div className="space-y-3">
                 <div className="space-y-2">
-                  <p className="text-xs font-bold text-[#0c0c0c]">فرمت فایل</p>
+                  <p className="text-xs font-bold text-[var(--dk-text)]">فرمت فایل</p>
                   <div className="flex flex-wrap gap-1.5">
                     {(["همه", "DXF", "DWG", "CDR", "SVG"] as const).map((fmt) => (
                       <button
@@ -630,8 +630,8 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                           fmt !== "همه" ? "font-[family-name:var(--font-mono)]" : ""
                         } ${
                           selectedFormat === fmt
-                            ? "border-[#ef394e] bg-[#ef394e] text-white"
-                            : "border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] hover:border-[#ef394e]/40"
+                            ? "border-[var(--dk-red)] bg-[var(--dk-red)] text-white"
+                            : "border-[var(--dk-border)] bg-[var(--dk-bg)] text-[var(--dk-secondary)] hover:border-[var(--dk-red)]/40"
                         }`}
                       >
                         {fmt}
@@ -641,7 +641,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-bold text-[#0c0c0c]">نوع دستگاه برش</p>
+                  <p className="text-xs font-bold text-[var(--dk-text)]">نوع دستگاه برش</p>
                   <div className="flex flex-wrap gap-1.5">
                     {(["همه", "لیزر فایبر", "لیزر CO2", "CNC روتر", "پلاسما"] as const).map(
                       (m) => (
@@ -651,8 +651,8 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                           onClick={() => setSelectedMachine(m)}
                           className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
                             selectedMachine === m
-                              ? "border-[#ef394e] bg-[#ef394e] text-white"
-                              : "border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] hover:border-[#ef394e]/40"
+                              ? "border-[var(--dk-red)] bg-[var(--dk-red)] text-white"
+                              : "border-[var(--dk-border)] bg-[var(--dk-bg)] text-[var(--dk-secondary)] hover:border-[var(--dk-red)]/40"
                           }`}
                         >
                           {m}
@@ -665,7 +665,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
 
               {/* Price Range Filter */}
               <div className="space-y-2">
-                <p className="text-xs font-bold text-[#0c0c0c]">محدوده قیمت</p>
+                <p className="text-xs font-bold text-[var(--dk-text)]">محدوده قیمت</p>
                 <div className="space-y-1">
                   {[
                     { id: "همه", label: "همه قیمت‌ها" },
@@ -683,8 +683,8 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                       }
                       className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                         priceRange === pr.id
-                          ? "bg-[#ef394e]/10 font-bold text-[#ef394e]"
-                          : "text-[#424750] hover:bg-[#f5f5f7]"
+                          ? "bg-[var(--dk-red)]/10 font-bold text-[var(--dk-red)]"
+                          : "text-[var(--dk-secondary)] hover:bg-[var(--dk-bg)]"
                       }`}
                     >
                       <span>{pr.label}</span>
@@ -694,11 +694,11 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
               </div>
             </div>
 
-            <div className="flex justify-end border-t border-[#f0f0f1] pt-3">
+            <div className="flex justify-end border-t border-[var(--dk-soft)] pt-3">
               <button
                 type="button"
                 onClick={() => setFiltersOpen(false)}
-                className="rounded-xl bg-[#ef394e] px-5 py-2 text-xs font-bold text-white hover:bg-[#d91e36] transition cursor-pointer"
+                className="rounded-xl bg-[var(--dk-red)] px-5 py-2 text-xs font-bold text-white hover:bg-[var(--dk-red-dark)] transition cursor-pointer"
               >
                 مشاهده {filteredProducts.length.toLocaleString("fa-IR")} طرح
               </button>
@@ -711,21 +711,21 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
 
           {/* Product Grid */}
           {filteredProducts.length === 0 ? (
-            <div className="rounded-2xl border border-[#e0e0e2] bg-white py-16 text-center space-y-4 shadow-sm">
-              <p className="text-base font-bold text-[#0c0c0c]">
+            <div className="rounded-2xl border border-[var(--dk-border)] bg-white py-16 text-center space-y-4 shadow-sm">
+              <p className="text-base font-bold text-[var(--dk-text)]">
                 طرحی با این فیلتر پیدا نشد.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="rounded-xl bg-[#f0f0f1] px-4 py-2.5 text-xs font-bold text-[#0c0c0c] cursor-pointer"
+                  className="rounded-xl bg-[var(--dk-soft)] px-4 py-2.5 text-xs font-bold text-[var(--dk-text)] cursor-pointer"
                 >
                   نمایش همه طرح‌ها
                 </button>
                 <Link
                   href="/panel?tab=new-request"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#ef394e] px-4 py-2.5 text-xs font-bold text-white"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--dk-red)] px-4 py-2.5 text-xs font-bold text-white"
                 >
                   <PenTool className="h-3.5 w-3.5" />
                   سفارش طراحی اختصاصی همین عنوان
@@ -749,7 +749,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                 return (
                   <div
                     key={product.id}
-                    className="group flex flex-col justify-between rounded-2xl border border-[#e0e0e2] bg-white p-3 shadow-sm transition hover:border-[#ef394e]/40 hover:shadow-lg sm:p-4"
+                    className="group flex flex-col justify-between rounded-2xl border border-[var(--dk-border)] bg-white p-3 shadow-sm transition hover:border-[var(--dk-red)]/40 hover:shadow-lg sm:p-4"
                   >
                     <div className="space-y-3">
                       <div className="catalog-preview relative overflow-hidden rounded-xl aspect-[4/3]">
@@ -760,7 +760,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                             width={400}
                             height={300}
                             loading="lazy"
-                            className="h-full w-full object-contain p-2 transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
+                            className="h-full w-full object-contain p-2"
                           />
                         ) : (
                           <DxfSvgThumb pattern={product.pattern} />
@@ -769,7 +769,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                           type="button"
                           aria-label={`پیش‌نمایش ${product.title}`}
                           onClick={() => setPreviewProduct(product)}
-                          className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#d91e36]"
+                          className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--dk-red-dark)]"
                         />
                         <button
                           type="button"
@@ -785,23 +785,23 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                           }
                           className={`absolute top-2.5 left-2.5 flex h-8 w-8 items-center justify-center rounded-full border shadow-sm transition cursor-pointer ${
                             isWishlisted
-                              ? "border-[#ef394e]/40 bg-white text-[#ef394e]"
-                              : "border-white/70 bg-white/90 text-[#62666d] hover:text-[#ef394e]"
+                              ? "border-[var(--dk-red)]/40 bg-white text-[var(--dk-red)]"
+                              : "border-white/70 bg-white/90 text-[var(--dk-muted)] hover:text-[var(--dk-red)]"
                           }`}
                         >
                           <Heart
                             className={`h-4 w-4 ${
-                              isWishlisted ? "fill-[#ef394e]" : ""
+                              isWishlisted ? "fill-[var(--dk-red)]" : ""
                             }`}
                           />
                         </button>
                         {product.catalogName && (
-                          <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-lg bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[#0c0c0c] shadow-sm">
+                          <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-lg bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[var(--dk-text)] shadow-sm">
                             {product.catalogName}
                           </span>
                         )}
                         {discountPct > 0 && (
-                          <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-full bg-[#ef394e] px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm tabular-nums">
+                          <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-full bg-[var(--dk-red)] px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm tabular-nums">
                             {discountPct.toLocaleString("fa-IR")}٪
                           </span>
                         )}
@@ -809,19 +809,19 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
 
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-[11px]">
-                          <span className={`inline-flex items-center gap-1 font-semibold ${product.cutReady ? "text-emerald-700" : "text-[#62666d]"}`}>
+                          <span className={`inline-flex items-center gap-1 font-semibold ${product.cutReady ? "text-emerald-700" : "text-[var(--dk-muted)]"}`}>
                             {product.cutReady ? <CheckCircle2 className="h-3.5 w-3.5" /> : <span className="h-3.5 w-3.5 rounded-full border border-[#aeb2b9]" />}
                             {product.cutReady ? "آماده برش (DXF)" : "فایل برداری"}
                           </span>
                           {productReviews.some((review) => review.productId === product.id && review.kind === "review") ? (
-                            <span className="inline-flex items-center gap-1 font-bold text-[#424750]">
+                            <span className="inline-flex items-center gap-1 font-bold text-[var(--dk-secondary)]">
                               <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                               {(productReviews.filter((review) => review.productId === product.id && review.kind === "review").reduce((sum, review, _, rows) => sum + review.rating / rows.length, 0)).toLocaleString("fa-IR", { maximumFractionDigits: 1 })}
                             </span>
-                          ) : <span className="text-[#81858b]">بدون امتیاز ثبت‌شده</span>}
+                          ) : <span className="text-[var(--dk-placeholder)]">بدون امتیاز ثبت‌شده</span>}
                         </div>
 
-                        <h3 className="text-sm font-extrabold text-[#0c0c0c] group-hover:text-[#ef394e] transition line-clamp-2 leading-6">
+                        <h3 className="text-sm font-extrabold text-[var(--dk-text)] group-hover:text-[var(--dk-red)] transition line-clamp-2 leading-6">
                           <Link href={`/product/${product.slug}`}>
                             {product.title}
                           </Link>
@@ -831,14 +831,14 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                           {product.formats.slice(0, 3).map((fmt) => (
                             <span
                               key={fmt}
-                              className="font-[family-name:var(--font-mono)] rounded bg-[#f5f5f7] px-1.5 py-0.5 text-[10px] font-semibold text-[#62666d]"
+                              className="font-[family-name:var(--font-mono)] rounded bg-[var(--dk-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--dk-muted)]"
                             >
                               {fmt}
                             </span>
                           ))}
                           <span
                             dir="auto"
-                            className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-[11px] font-semibold text-[#424750] tabular-nums"
+                            className="rounded bg-[var(--dk-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--dk-secondary)] tabular-nums"
                           >
                             {product.dimensions}
                           </span>
@@ -847,14 +847,14 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                     </div>
 
                     {/* Card Footer */}
-                    <div className="mt-4 flex items-center justify-between border-t border-[#f0f0f1] pt-3">
+                    <div className="mt-4 flex items-center justify-between border-t border-[var(--dk-soft)] pt-3">
                       <div>
                         {product.originalPrice && (
                           <span className="block text-[11px] text-[#a1a3a8] line-through tabular-nums">
                             {formatToman(product.originalPrice)}
                           </span>
                         )}
-                        <span className="text-sm font-black text-[#0c0c0c] tabular-nums">
+                        <span className="text-sm font-black text-[var(--dk-text)] tabular-nums">
                           {formatToman(product.price)}
                         </span>
                       </div>
@@ -865,7 +865,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                         className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                           addedId === product.id
                             ? "bg-emerald-600 text-white"
-                            : "bg-[#ef394e]/10 text-[#ef394e] hover:bg-[#ef394e] hover:text-white"
+                            : "bg-[var(--dk-red)]/10 text-[var(--dk-red)] hover:bg-[var(--dk-red)] hover:text-white"
                         }`}
                       >
                         {addedId === product.id ? (
@@ -891,11 +891,11 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                 <button
                   type="button"
                   onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-[#e0e0e2] bg-white px-7 py-3 text-xs sm:text-sm font-extrabold text-[#0c0c0c] shadow-sm hover:border-[#ef394e] hover:text-[#ef394e] transition cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-2xl border border-[var(--dk-border)] bg-white px-7 py-3 text-xs sm:text-sm font-extrabold text-[var(--dk-text)] shadow-sm hover:border-[var(--dk-red)] hover:text-[var(--dk-red)] transition cursor-pointer"
                 >
                   <ChevronDown className="h-4 w-4" />
                   نمایش ۱۲ طرح بیشتر
-                  <span className="rounded-lg bg-[#f5f5f7] px-2 py-0.5 text-[11px] font-bold text-[#62666d] tabular-nums">
+                  <span className="rounded-lg bg-[var(--dk-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--dk-muted)] tabular-nums">
                     {remainingCount.toLocaleString("fa-IR")} طرح باقی‌مانده
                   </span>
                 </button>
@@ -927,11 +927,11 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
           <h2 className="mt-1 text-lg font-black text-[#182331]">معرفی خدمات و تجهیزات کارگاهی</h2>
           <p className="mt-1 text-xs leading-6 text-gray-600">برای نمایش تبلیغ مرتبط با CNC و برش لیزر در فروشگاه درخواست همکاری بدهید.</p>
         </div>
-        <Link href="/advertise/" className="rounded-xl bg-[#ef394e] px-4 py-3 text-xs font-bold text-white hover:bg-rose-700">درخواست تبلیغات</Link>
+        <Link href="/advertise/" className="rounded-xl bg-[var(--dk-red)] px-4 py-3 text-xs font-bold text-white hover:bg-rose-700">درخواست تبلیغات</Link>
       </section>
 
       {/* SEO GUIDE & FAQ SECTION (Boosts Google rankings for "طرح DXF", "فایل برش لیزر", "طرح CNC") */}
-      <section className="rounded-2xl border border-[#e0e0e2] bg-white p-6 sm:p-8 shadow-sm space-y-6">
+      <section className="rounded-2xl border border-[var(--dk-border)] bg-white p-6 sm:p-8 shadow-sm space-y-6">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -968,10 +968,10 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
           }}
         />
         <div className="space-y-2">
-          <h2 className="text-lg sm:text-xl font-black text-[#0c0c0c]">
+          <h2 className="text-lg sm:text-xl font-black text-[var(--dk-text)]">
             مرجع تخصصی خرید و دانلود طرح DXF و فایل آماده برش لیزر و CNC
           </h2>
-          <p className="text-xs sm:text-sm leading-7 text-[#62666d]">
+          <p className="text-xs sm:text-sm leading-7 text-[var(--dk-muted)]">
             در فروشگاه <strong>tarhdxf</strong> مجموعه کاملی از{" "}
             <strong>طرح‌های آماده DXF، DWG، SVG و CDR</strong> برای کارگاه‌های
             برش لیزر فلزات (فایبر)، لیزر غیرفلزات (CO2)، پلاسما و CNC روتر
@@ -983,29 +983,29 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3 text-xs">
-          <div className="rounded-xl border border-[#f0f0f1] bg-[#f9f9fa] p-4 space-y-1.5">
-            <h3 className="font-extrabold text-[#0c0c0c]">
+          <div className="rounded-xl border border-[var(--dk-soft)] bg-[#f9f9fa] p-4 space-y-1.5">
+            <h3 className="font-extrabold text-[var(--dk-text)]">
               فرمت‌های مشخص برای هر محصول
             </h3>
-            <p className="leading-6 text-[#62666d]">
+            <p className="leading-6 text-[var(--dk-muted)]">
               فرمت‌های هر محصول را پیش از خرید ببینید و سازگاری آن را با نرم‌افزار
               و دستگاه کارگاه خود بررسی کنید.
             </p>
           </div>
-          <div className="rounded-xl border border-[#f0f0f1] bg-[#f9f9fa] p-4 space-y-1.5">
-            <h3 className="font-extrabold text-[#0c0c0c]">
+          <div className="rounded-xl border border-[var(--dk-soft)] bg-[#f9f9fa] p-4 space-y-1.5">
+            <h3 className="font-extrabold text-[var(--dk-text)]">
               وضعیت آماده‌برش روشن
             </h3>
-            <p className="leading-6 text-[#62666d]">
+            <p className="leading-6 text-[var(--dk-muted)]">
               هر محصول برچسب وضعیت آماده‌برش دارد. پیش از برش واقعی، فایل را
               با تنظیمات کارگاه بررسی کنید.
             </p>
           </div>
-          <div className="rounded-xl border border-[#f0f0f1] bg-[#f9f9fa] p-4 space-y-1.5">
-            <h3 className="font-extrabold text-[#0c0c0c]">
+          <div className="rounded-xl border border-[var(--dk-soft)] bg-[#f9f9fa] p-4 space-y-1.5">
+            <h3 className="font-extrabold text-[var(--dk-text)]">
               تحویل سریع و طراحی اختصاصی
             </h3>
-            <p className="leading-6 text-[#62666d]">
+            <p className="leading-6 text-[var(--dk-muted)]">
               آزادسازی فایل در پنل مشتری بلافاصله پس از تایید پرداخت، و امکان
               ثبت سفارش طراحی اختصاصی با ابعاد کارگاه.
             </p>
@@ -1025,7 +1025,7 @@ export default function StorefrontHome({ initialProducts, heroPreviews }: HomePr
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl px-4 py-16 text-center text-sm text-[#62666d]">
+        <div className="mx-auto max-w-7xl px-4 py-16 text-center text-sm text-[var(--dk-muted)]">
           در حال بارگذاری فروشگاه tarhdxf...
         </div>
       }

@@ -66,17 +66,17 @@ export default function CategoryLandingClient({
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs text-[#62666d]">
-        <Link href="/" className="hover:text-[#ef394e]">
+      <nav className="flex items-center gap-2 text-xs text-[var(--dk-muted)]">
+        <Link href="/" className="hover:text-[var(--dk-red)]">
           فروشگاه tarhdxf
         </Link>
         <span>/</span>
-        <span className="text-[#0c0c0c] font-semibold">{category.name}</span>
+        <span className="text-[var(--dk-text)] font-semibold">{category.name}</span>
       </nav>
 
       {/* Hero Header */}
       <header className="rounded-3xl bg-gradient-to-l from-[#1e2235] via-[#282c42] to-[#171926] p-6 sm:p-9 text-white shadow-sm space-y-4">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ef394e] px-3 py-1 text-[11px] font-bold">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--dk-red)] px-3 py-1 text-[11px] font-bold">
           <Tag className="h-3.5 w-3.5" />
           دسته‌بندی تخصصی: {category.name}
         </span>
@@ -100,12 +100,12 @@ export default function CategoryLandingClient({
       </header>
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e0e0e2] bg-white px-4 py-3 shadow-sm">
-        <span className="text-xs font-bold text-[#0c0c0c] tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--dk-border)] bg-white px-4 py-3 shadow-sm">
+        <span className="text-xs font-bold text-[var(--dk-text)] tabular-nums">
           {totalCount.toLocaleString("fa-IR")} محصول در این دسته
         </span>
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-[#62666d]">مرتب‌سازی این صفحه:</span>
+          <span className="text-[var(--dk-muted)]">مرتب‌سازی این صفحه:</span>
           {[
             { id: "popular", label: "بالاترین امتیاز" },
             { id: "price-asc", label: "ارزان‌ترین" },
@@ -119,8 +119,8 @@ export default function CategoryLandingClient({
               }
               className={`rounded-lg px-2.5 py-1.5 font-semibold transition cursor-pointer ${
                 sortBy === s.id
-                  ? "bg-[#ef394e]/10 text-[#ef394e]"
-                  : "text-[#62666d] hover:text-[#0c0c0c]"
+                  ? "bg-[var(--dk-red)]/10 text-[var(--dk-red)]"
+                  : "text-[var(--dk-muted)] hover:text-[var(--dk-text)]"
               }`}
             >
               {s.label}
@@ -144,10 +144,10 @@ export default function CategoryLandingClient({
           return (
             <div
               key={product.id}
-              className="group flex flex-col justify-between rounded-2xl border border-[#e0e0e2] bg-white p-4 hover:shadow-xl hover:border-[#ef394e]/40 transition"
+              className="group flex flex-col justify-between rounded-2xl border border-[var(--dk-border)] bg-white p-4 hover:shadow-xl hover:border-[var(--dk-red)]/40 transition"
             >
               <div className="space-y-3">
-                <div className="relative overflow-hidden rounded-xl bg-[#f5f5f7] aspect-[4/3]">
+                <div className="relative overflow-hidden rounded-xl bg-[var(--dk-bg)] aspect-[4/3]">
                   {product.previewImage ? (
                     <img
                       src={product.previewImage}
@@ -164,10 +164,10 @@ export default function CategoryLandingClient({
                     type="button"
                     aria-label={`پیش‌نمایش ${product.title}`}
                     onClick={() => setPreviewProduct(product)}
-                    className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#d91e36]"
+                    className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--dk-red-dark)]"
                   />
                   {discountPct > 0 && (
-                    <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-full bg-[#ef394e] px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm tabular-nums">
+                    <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-full bg-[var(--dk-red)] px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm tabular-nums">
                       {discountPct.toLocaleString("fa-IR")}٪
                     </span>
                   )}
@@ -175,19 +175,19 @@ export default function CategoryLandingClient({
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className={`inline-flex items-center gap-1 font-semibold ${product.cutReady ? "text-emerald-700" : "text-[#62666d]"}`}>
+                    <span className={`inline-flex items-center gap-1 font-semibold ${product.cutReady ? "text-emerald-700" : "text-[var(--dk-muted)]"}`}>
                       {product.cutReady ? <CheckCircle2 className="h-3.5 w-3.5" /> : <span className="h-3.5 w-3.5 rounded-full border border-[#aeb2b9]" />}
                       {product.cutReady ? "آماده برش (DXF)" : "فایل برداری"}
                     </span>
                     {productReviews.some((review) => review.productId === product.id && review.kind === "review") ? (
-                      <span className="inline-flex items-center gap-1 font-bold text-[#424750]">
+                      <span className="inline-flex items-center gap-1 font-bold text-[var(--dk-secondary)]">
                         <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                         {(productReviews.filter((review) => review.productId === product.id && review.kind === "review").reduce((sum, review, _, rows) => sum + review.rating / rows.length, 0)).toLocaleString("fa-IR", { maximumFractionDigits: 1 })}
                       </span>
-                    ) : <span className="text-[#81858b]">بدون امتیاز</span>}
+                    ) : <span className="text-[var(--dk-placeholder)]">بدون امتیاز</span>}
                   </div>
 
-                  <h2 className="text-sm font-extrabold text-[#0c0c0c] group-hover:text-[#ef394e] transition line-clamp-2 leading-6">
+                  <h2 className="text-sm font-extrabold text-[var(--dk-text)] group-hover:text-[var(--dk-red)] transition line-clamp-2 leading-6">
                     <Link href={`/product/${product.slug}`}>{product.title}</Link>
                   </h2>
 
@@ -195,14 +195,14 @@ export default function CategoryLandingClient({
                     {product.formats.slice(0, 3).map((fmt) => (
                       <span
                         key={fmt}
-                        className="font-[family-name:var(--font-mono)] rounded bg-[#f5f5f7] px-1.5 py-0.5 text-[10px] font-semibold text-[#62666d]"
+                        className="font-[family-name:var(--font-mono)] rounded bg-[var(--dk-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--dk-muted)]"
                       >
                         {fmt}
                       </span>
                     ))}
                     <span
                       dir="auto"
-                      className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-[11px] font-semibold text-[#424750] tabular-nums"
+                      className="rounded bg-[var(--dk-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--dk-secondary)] tabular-nums"
                     >
                       {product.dimensions}
                     </span>
@@ -210,14 +210,14 @@ export default function CategoryLandingClient({
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-[#f0f0f1] pt-3">
+              <div className="mt-4 flex items-center justify-between border-t border-[var(--dk-soft)] pt-3">
                 <div>
                   {product.originalPrice && (
                     <span className="block text-[11px] text-[#a1a3a8] line-through tabular-nums">
                       {formatToman(product.originalPrice)}
                     </span>
                   )}
-                  <span className="text-sm font-black text-[#0c0c0c] tabular-nums">
+                  <span className="text-sm font-black text-[var(--dk-text)] tabular-nums">
                     {formatToman(product.price)}
                   </span>
                 </div>
@@ -228,7 +228,7 @@ export default function CategoryLandingClient({
                   className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                     addedId === product.id
                       ? "bg-emerald-600 text-white"
-                      : "bg-[#ef394e]/10 text-[#ef394e] hover:bg-[#ef394e] hover:text-white"
+                      : "bg-[var(--dk-red)]/10 text-[var(--dk-red)] hover:bg-[var(--dk-red)] hover:text-white"
                   }`}
                 >
                   {addedId === product.id ? (
@@ -250,14 +250,14 @@ export default function CategoryLandingClient({
       </div>
 
       {pageNumber === 1 && category.buyingGuide && (
-        <section className="space-y-4 rounded-2xl border border-[#e0e0e2] bg-white p-5 sm:p-8" aria-labelledby="category-buying-guide">
-          <h2 id="category-buying-guide" className="text-lg font-black text-[#0c0c0c]">{category.buyingGuide.title}</h2>
-          <ul className="list-disc space-y-2 pr-5 text-sm leading-7 text-[#424750]">
+        <section className="space-y-4 rounded-2xl border border-[var(--dk-border)] bg-white p-5 sm:p-8" aria-labelledby="category-buying-guide">
+          <h2 id="category-buying-guide" className="text-lg font-black text-[var(--dk-text)]">{category.buyingGuide.title}</h2>
+          <ul className="list-disc space-y-2 pr-5 text-sm leading-7 text-[var(--dk-secondary)]">
             {category.buyingGuide.steps.map((step) => <li key={step}>{step}</li>)}
           </ul>
           <nav aria-label="راهنما و دسته‌بندی مرتبط" className="flex flex-wrap gap-2">
             {category.buyingGuide.links.map(({ href, label }) => (
-              <Link key={href} href={href} className="rounded-lg bg-[#f5f5f7] px-3 py-2 text-xs font-bold text-[#424750] hover:text-[#ef394e]">
+              <Link key={href} href={href} className="rounded-lg bg-[var(--dk-bg)] px-3 py-2 text-xs font-bold text-[var(--dk-secondary)] hover:text-[var(--dk-red)]">
                 {label}
               </Link>
             ))}
@@ -266,29 +266,29 @@ export default function CategoryLandingClient({
       )}
 
       {/* Category FAQ */}
-      {pageNumber === 1 && <section className="rounded-2xl border border-[#e0e0e2] bg-white p-6 sm:p-8 shadow-sm space-y-4">
-        <h2 className="text-lg font-black text-[#0c0c0c]">
+      {pageNumber === 1 && <section className="rounded-2xl border border-[var(--dk-border)] bg-white p-6 sm:p-8 shadow-sm space-y-4">
+        <h2 className="text-lg font-black text-[var(--dk-text)]">
           سوالات متداول درباره {category.name}
         </h2>
         <div className="space-y-3">
           {category.faqs.map((faq) => (
             <div
               key={faq.q}
-              className="rounded-xl border border-[#f0f0f1] bg-[#f9f9fa] p-4 space-y-1.5"
+              className="rounded-xl border border-[var(--dk-soft)] bg-[#f9f9fa] p-4 space-y-1.5"
             >
-              <h3 className="text-sm font-extrabold text-[#0c0c0c] flex items-center gap-1.5">
-                <ChevronDown className="h-4 w-4 text-[#ef394e]" />
+              <h3 className="text-sm font-extrabold text-[var(--dk-text)] flex items-center gap-1.5">
+                <ChevronDown className="h-4 w-4 text-[var(--dk-red)]" />
                 {faq.q}
               </h3>
-              <p className="text-xs text-[#424750] leading-7 pr-5">{faq.a}</p>
+              <p className="text-xs text-[var(--dk-secondary)] leading-7 pr-5">{faq.a}</p>
             </div>
           ))}
         </div>
       </section>}
 
       {/* Other Categories */}
-      <section className="rounded-2xl border border-[#e0e0e2] bg-white p-5 shadow-sm space-y-3">
-        <h2 className="text-sm font-extrabold text-[#0c0c0c]">
+      <section className="rounded-2xl border border-[var(--dk-border)] bg-white p-5 shadow-sm space-y-3">
+        <h2 className="text-sm font-extrabold text-[var(--dk-text)]">
           سایر دسته‌بندی‌های فایل آماده DXF
         </h2>
         <div className="flex flex-wrap gap-2">
@@ -296,7 +296,7 @@ export default function CategoryLandingClient({
             <Link
               key={c.slug}
               href={`/category/${c.slug}`}
-              className="rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3.5 py-2 text-xs font-bold text-[#424750] hover:border-[#ef394e]/50 hover:text-[#ef394e] transition"
+              className="rounded-xl border border-[var(--dk-border)] bg-[var(--dk-bg)] px-3.5 py-2 text-xs font-bold text-[var(--dk-secondary)] hover:border-[var(--dk-red)]/50 hover:text-[var(--dk-red)] transition"
             >
               {c.name}
             </Link>

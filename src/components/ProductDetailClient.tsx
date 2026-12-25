@@ -174,7 +174,7 @@ export default function ProductDetailClient({ product, related }: Props) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] inline-flex items-center gap-2 rounded-2xl bg-[#0c0c0c] px-5 py-3 text-xs font-bold text-white shadow-xl"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] inline-flex items-center gap-2 rounded-2xl bg-[var(--dk-text)] px-5 py-3 text-xs font-bold text-white shadow-xl"
         >
           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           <span>{toast}</span>
@@ -182,32 +182,32 @@ export default function ProductDetailClient({ product, related }: Props) {
       )}
 
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs text-[#62666d]">
-        <Link href="/" className="hover:text-[#ef394e]">
+      <nav className="flex items-center gap-2 text-xs text-[var(--dk-muted)]">
+        <Link href="/" className="hover:text-[var(--dk-red)]">
           فروشگاه tarhdxf
         </Link>
         <span>/</span>
         <Link
           href={getCategoryHref(liveProduct.category)}
-          className="hover:text-[#ef394e]"
+          className="hover:text-[var(--dk-red)]"
         >
           {liveProduct.category}
         </Link>
         <span>/</span>
-        <span className="text-[#0c0c0c] font-semibold line-clamp-1">
+        <span className="text-[var(--dk-text)] font-semibold line-clamp-1">
           {liveProduct.title}
         </span>
       </nav>
 
       {/* Main Product Card */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 rounded-3xl border border-[#e0e0e2] bg-white p-5 sm:p-8 shadow-sm">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 rounded-3xl border border-[var(--dk-border)] bg-white p-5 sm:p-8 shadow-sm">
         {/* Image / Preview */}
         <div className="lg:col-span-6 space-y-3">
           <button
             type="button"
             onClick={() => setLightboxOpen(true)}
             aria-label="بزرگ‌نمایی تصویر پیش‌نمایش طرح"
-            className="group relative block w-full overflow-hidden rounded-2xl bg-[#f5f5f7] aspect-[4/3] border border-[#e0e0e2] cursor-zoom-in text-right"
+            className="group relative block w-full overflow-hidden rounded-2xl bg-[var(--dk-bg)] aspect-[4/3] border border-[var(--dk-border)] cursor-zoom-in text-right"
           >
             {liveProduct.previewImage ? (
               <img
@@ -232,7 +232,7 @@ export default function ProductDetailClient({ product, related }: Props) {
               {liveProduct.formats.map((f) => (
                 <span
                   key={f}
-                  className="font-[family-name:var(--font-mono)] rounded-lg border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-1 text-xs font-bold text-[#424750]"
+                  className="font-[family-name:var(--font-mono)] rounded-lg border border-[var(--dk-border)] bg-[var(--dk-bg)] px-3 py-1 text-xs font-bold text-[var(--dk-secondary)]"
                 >
                   {f}
                 </span>
@@ -249,13 +249,13 @@ export default function ProductDetailClient({ product, related }: Props) {
                 }
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                   isWishlisted
-                    ? "border-[#ef394e]/40 bg-[#ef394e]/10 text-[#ef394e]"
-                    : "border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] hover:border-[#ef394e]/40 hover:text-[#ef394e]"
+                    ? "border-[var(--dk-red)]/40 bg-[var(--dk-red)]/10 text-[var(--dk-red)]"
+                    : "border-[var(--dk-border)] bg-[var(--dk-bg)] text-[var(--dk-secondary)] hover:border-[var(--dk-red)]/40 hover:text-[var(--dk-red)]"
                 }`}
               >
                 <Heart
                   className={`h-3.5 w-3.5 ${
-                    isWishlisted ? "fill-[#ef394e] text-[#ef394e]" : ""
+                    isWishlisted ? "fill-[var(--dk-red)] text-[var(--dk-red)]" : ""
                   }`}
                 />
                 {isWishlisted ? "نشان‌شده" : "علاقه‌مندی"}
@@ -265,7 +265,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                 type="button"
                 onClick={handleShare}
                 aria-label="اشتراک‌گذاری و کپی لینک طرح"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-1.5 text-xs font-bold text-[#424750] hover:border-[#ef394e]/40 hover:text-[#ef394e] transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--dk-border)] bg-[var(--dk-bg)] px-3 py-1.5 text-xs font-bold text-[var(--dk-secondary)] hover:border-[var(--dk-red)]/40 hover:text-[var(--dk-red)] transition cursor-pointer"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 اشتراک‌گذاری
@@ -278,7 +278,7 @@ export default function ProductDetailClient({ product, related }: Props) {
         <div className="lg:col-span-6 flex flex-col justify-between space-y-5">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-full bg-[#ef394e]/10 px-3 py-1 font-bold text-[#ef394e]">
+              <span className="rounded-full bg-[var(--dk-red)]/10 px-3 py-1 font-bold text-[var(--dk-red)]">
                 {liveProduct.category}
               </span>
               {liveProduct.cutReady ? (
@@ -291,25 +291,25 @@ export default function ProductDetailClient({ product, related }: Props) {
                 </span>
               )}
               {avgUserRating !== null && (
-                <span className="inline-flex items-center gap-1 font-bold text-[#424750] mr-auto">
+                <span className="inline-flex items-center gap-1 font-bold text-[var(--dk-secondary)] mr-auto">
                   <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
                   {avgUserRating.toLocaleString("fa-IR", { maximumFractionDigits: 1 })} ({ratedReviews.length.toLocaleString("fa-IR")} امتیاز)
                 </span>
               )}
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-black text-[#0c0c0c] leading-snug">
+            <h1 className="text-xl sm:text-2xl font-black text-[var(--dk-text)] leading-snug">
               {liveProduct.title}
             </h1>
 
-            <p className="text-xs sm:text-sm text-[#424750] leading-7">
+            <p className="text-xs sm:text-sm text-[var(--dk-secondary)] leading-7">
               {liveProduct.description}
             </p>
 
             {/* Upgraded Engineering Specs Table */}
-            <div className="rounded-2xl border border-[#e0e0e2] bg-[#f5f5f7] p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-[#e0e0e2] pb-2">
-                <span className="text-xs font-extrabold text-[#0c0c0c]">
+            <div className="rounded-2xl border border-[var(--dk-border)] bg-[var(--dk-bg)] p-4 space-y-3">
+              <div className="flex items-center justify-between border-b border-[var(--dk-border)] pb-2">
+                <span className="text-xs font-extrabold text-[var(--dk-text)]">
                   مشخصات فنی و مهندسی فایل
                 </span>
                 <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${liveProduct.cutReady ? "text-emerald-700" : "text-amber-700"}`}>
@@ -319,66 +319,66 @@ export default function ProductDetailClient({ product, related }: Props) {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[#e0e0e2]/80">
-                  <Ruler className="h-4 w-4 text-[#ef394e] shrink-0" />
+                <div className="flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[var(--dk-border)]/80">
+                  <Ruler className="h-4 w-4 text-[var(--dk-red)] shrink-0" />
                   <div>
-                    <span className="block text-[10px] text-[#81858b]">
+                    <span className="block text-[10px] text-[var(--dk-placeholder)]">
                       ابعاد استاندارد
                     </span>
-                    <strong dir="auto" className="text-sm text-[#0c0c0c]">
+                    <strong dir="auto" className="text-sm text-[var(--dk-text)]">
                       {liveProduct.dimensions}
                     </strong>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[#e0e0e2]/80">
-                  <Layers className="h-4 w-4 text-[#ef394e] shrink-0" />
+                <div className="flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[var(--dk-border)]/80">
+                  <Layers className="h-4 w-4 text-[var(--dk-red)] shrink-0" />
                   <div>
-                    <span className="block text-[10px] text-[#81858b]">
+                    <span className="block text-[10px] text-[var(--dk-placeholder)]">
                       ضخامت پیشنهادی
                     </span>
-                    <strong className="text-[#0c0c0c]">
+                    <strong className="text-[var(--dk-text)]">
                       {liveProduct.recommendedThickness}
                     </strong>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[#e0e0e2]/80">
-                  <FileCode2 className="h-4 w-4 text-[#ef394e] shrink-0" />
+                <div className="flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[var(--dk-border)]/80">
+                  <FileCode2 className="h-4 w-4 text-[var(--dk-red)] shrink-0" />
                   <div>
-                    <span className="block text-[10px] text-[#81858b]">
+                    <span className="block text-[10px] text-[var(--dk-placeholder)]">
                       فرمت‌های موجود در پکیج
                     </span>
                     <strong
                       dir="ltr"
-                      className="font-[family-name:var(--font-mono)] text-[#0c0c0c]"
+                      className="font-[family-name:var(--font-mono)] text-[var(--dk-text)]"
                     >
                       {liveProduct.formats.join(" / ")}
                     </strong>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[#e0e0e2]/80">
-                  <Cpu className="h-4 w-4 text-[#ef394e] shrink-0" />
+                <div className="flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[var(--dk-border)]/80">
+                  <Cpu className="h-4 w-4 text-[var(--dk-red)] shrink-0" />
                   <div>
-                    <span className="block text-[10px] text-[#81858b]">
+                    <span className="block text-[10px] text-[var(--dk-placeholder)]">
                       دستگاه‌های برش سازگار
                     </span>
-                    <strong className="text-[#0c0c0c]">
+                    <strong className="text-[var(--dk-text)]">
                       {liveProduct.machines.length ? liveProduct.machines.join("، ") : "سازگاری دستگاه نیازمند بررسی است"}
                     </strong>
                   </div>
                 </div>
 
-                <div className="sm:col-span-2 flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[#e0e0e2]/80">
-                  <Code2 className="h-4 w-4 text-[#ef394e] shrink-0" />
+                <div className="sm:col-span-2 flex items-center gap-2.5 rounded-xl bg-white p-2.5 border border-[var(--dk-border)]/80">
+                  <Code2 className="h-4 w-4 text-[var(--dk-red)] shrink-0" />
                   <div>
-                    <span className="block text-[10px] text-[#81858b]">
+                    <span className="block text-[10px] text-[var(--dk-placeholder)]">
                       نرم‌افزارهای سازگار
                     </span>
                     <strong
                       dir="ltr"
-                      className="font-[family-name:var(--font-mono)] text-[#0c0c0c]"
+                      className="font-[family-name:var(--font-mono)] text-[var(--dk-text)]"
                     >
                       AutoCAD / LightBurn / RDWorks / CorelDRAW
                     </strong>
@@ -403,7 +403,7 @@ export default function ProductDetailClient({ product, related }: Props) {
 
             {/* License selector */}
             <div className="space-y-2">
-              <span className="text-xs font-bold text-[#0c0c0c]">
+              <span className="text-xs font-bold text-[var(--dk-text)]">
                 انتخاب نوع لایسنس:
               </span>
               <div className="grid grid-cols-2 gap-2.5">
@@ -412,14 +412,14 @@ export default function ProductDetailClient({ product, related }: Props) {
                   onClick={() => setLicense("personal")}
                   className={`rounded-xl border p-3 text-right transition cursor-pointer ${
                     license === "personal"
-                      ? "border-[#ef394e] bg-[#ef394e]/5"
-                      : "border-[#e0e0e2] hover:border-[#ef394e]/40"
+                      ? "border-[var(--dk-red)] bg-[var(--dk-red)]/5"
+                      : "border-[var(--dk-border)] hover:border-[var(--dk-red)]/40"
                   }`}
                 >
-                  <p className="text-xs font-bold text-[#0c0c0c]">
+                  <p className="text-xs font-bold text-[var(--dk-text)]">
                     لایسنس شخصی / تک‌کارگاه
                   </p>
-                  <p className="text-[10px] text-[#62666d] mt-0.5">
+                  <p className="text-[10px] text-[var(--dk-muted)] mt-0.5">
                     استفاده در یک کارگاه (فایل دانلودی آماده برش)
                   </p>
                 </button>
@@ -428,14 +428,14 @@ export default function ProductDetailClient({ product, related }: Props) {
                   onClick={() => setLicense("commercial")}
                   className={`rounded-xl border p-3 text-right transition cursor-pointer ${
                     license === "commercial"
-                      ? "border-[#ef394e] bg-[#ef394e]/5"
-                      : "border-[#e0e0e2] hover:border-[#ef394e]/40"
+                      ? "border-[var(--dk-red)] bg-[var(--dk-red)]/5"
+                      : "border-[var(--dk-border)] hover:border-[var(--dk-red)]/40"
                   }`}
                 >
-                  <p className="text-xs font-bold text-[#0c0c0c]">
+                  <p className="text-xs font-bold text-[var(--dk-text)]">
                     لایسنس تجاری و تولید انبوه (۱.۸×)
                   </p>
-                  <p className="text-[10px] text-[#62666d] mt-0.5">
+                  <p className="text-[10px] text-[var(--dk-muted)] mt-0.5">
                     مجوز تولید انبوه و فروش محصول نهایی
                   </p>
                 </button>
@@ -443,14 +443,14 @@ export default function ProductDetailClient({ product, related }: Props) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#f0f0f1] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--dk-soft)] pt-4">
             <div>
               {liveProduct.originalPrice && license === "personal" && (
                 <span className="block text-xs text-[#a1a3a8] line-through tabular-nums">
                   {formatToman(liveProduct.originalPrice)}
                 </span>
               )}
-              <span className="text-2xl font-black text-[#0c0c0c] tabular-nums">
+              <span className="text-2xl font-black text-[var(--dk-text)] tabular-nums">
                 {formatToman(finalPrice)}
               </span>
             </div>
@@ -458,7 +458,7 @@ export default function ProductDetailClient({ product, related }: Props) {
             <button
               type="button"
               onClick={handleAdd}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#ef394e] px-6 py-3 text-sm font-extrabold text-white hover:bg-[#d91e36] transition cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--dk-red)] px-6 py-3 text-sm font-extrabold text-white hover:bg-[var(--dk-red-dark)] transition cursor-pointer"
             >
               {added ? (
                 <>
@@ -477,18 +477,18 @@ export default function ProductDetailClient({ product, related }: Props) {
       </div>
 
       {/* Reviews & Q&A Section (No fake/pre-seeded reviews) */}
-      <section className="rounded-3xl border border-[#e0e0e2] bg-white p-5 sm:p-8 shadow-sm space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f0f1] pb-4">
+      <section className="rounded-3xl border border-[var(--dk-border)] bg-white p-5 sm:p-8 shadow-sm space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--dk-soft)] pb-4">
           <div className="space-y-1">
-            <h2 className="text-base sm:text-lg font-black text-[#0c0c0c] flex items-center gap-2">
-              <MessageSquare className="h-5 w-5 text-[#ef394e]" />
+            <h2 className="text-base sm:text-lg font-black text-[var(--dk-text)] flex items-center gap-2">
+              <MessageSquare className="h-5 w-5 text-[var(--dk-red)]" />
               دیدگاه کاربران و پرسش‌های فنی
             </h2>
-            <p className="text-xs text-[#62666d]">
+            <p className="text-xs text-[var(--dk-muted)]">
               تجربه برش خود یا سوالات فنی درباره این طرح DXF را با دیگر کارگاه‌ها به اشتراک بگذارید.
             </p>
           </div>
-          <span className="rounded-full bg-[#f5f5f7] px-3 py-1 text-xs font-bold text-[#424750] tabular-nums">
+          <span className="rounded-full bg-[var(--dk-bg)] px-3 py-1 text-xs font-bold text-[var(--dk-secondary)] tabular-nums">
             {itemReviews.length.toLocaleString("fa-IR")} دیدگاه و پرسش
           </span>
         </div>
@@ -497,16 +497,16 @@ export default function ProductDetailClient({ product, related }: Props) {
           {/* Submission Form */}
           <form
             onSubmit={handleReviewSubmit}
-            className="lg:col-span-5 rounded-2xl border border-[#e0e0e2] bg-[#f5f5f7] p-4 sm:p-5 space-y-4 h-fit"
+            className="lg:col-span-5 rounded-2xl border border-[var(--dk-border)] bg-[var(--dk-bg)] p-4 sm:p-5 space-y-4 h-fit"
           >
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-white p-1 border border-[#e0e0e2] text-xs">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-white p-1 border border-[var(--dk-border)] text-xs">
               <button
                 type="button"
                 onClick={() => setReviewKind("review")}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 font-bold transition cursor-pointer ${
                   reviewKind === "review"
-                    ? "bg-[#ef394e] text-white"
-                    : "text-[#62666d] hover:text-[#0c0c0c]"
+                    ? "bg-[var(--dk-red)] text-white"
+                    : "text-[var(--dk-muted)] hover:text-[var(--dk-text)]"
                 }`}
               >
                 <MessageSquare className="h-3.5 w-3.5" />
@@ -517,8 +517,8 @@ export default function ProductDetailClient({ product, related }: Props) {
                 onClick={() => setReviewKind("question")}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 font-bold transition cursor-pointer ${
                   reviewKind === "question"
-                    ? "bg-[#ef394e] text-white"
-                    : "text-[#62666d] hover:text-[#0c0c0c]"
+                    ? "bg-[var(--dk-red)] text-white"
+                    : "text-[var(--dk-muted)] hover:text-[var(--dk-text)]"
                 }`}
               >
                 <HelpCircle className="h-3.5 w-3.5" />
@@ -527,7 +527,7 @@ export default function ProductDetailClient({ product, related }: Props) {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#424750] mb-1.5">
+              <label className="block text-xs font-bold text-[var(--dk-secondary)] mb-1.5">
                 نام و نام خانوادگی *
               </label>
               <input
@@ -536,13 +536,13 @@ export default function ProductDetailClient({ product, related }: Props) {
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
                 placeholder="مثلاً علی رضایی"
-                className="w-full rounded-xl border border-[#e0e0e2] bg-white px-3.5 py-2.5 text-sm text-[#0c0c0c] focus:border-[#ef394e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91e36]"
+                className="w-full rounded-xl border border-[var(--dk-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--dk-text)] focus:border-[var(--dk-red)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dk-red-dark)]"
               />
             </div>
 
             {reviewKind === "review" && (
               <div>
-                <span className="block text-xs font-bold text-[#424750] mb-1.5">
+                <span className="block text-xs font-bold text-[var(--dk-secondary)] mb-1.5">
                   امتیاز شما به این طرح:
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -563,7 +563,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                       />
                     </button>
                   ))}
-                  <span className="mr-2 text-xs font-bold text-[#424750] tabular-nums">
+                  <span className="mr-2 text-xs font-bold text-[var(--dk-secondary)] tabular-nums">
                     {rating.toLocaleString("fa-IR")} از ۵
                   </span>
                 </div>
@@ -571,7 +571,7 @@ export default function ProductDetailClient({ product, related }: Props) {
             )}
 
             <div>
-              <label className="block text-xs font-bold text-[#424750] mb-1.5">
+              <label className="block text-xs font-bold text-[var(--dk-secondary)] mb-1.5">
                 {reviewKind === "review" ? "متن دیدگاه *" : "سوال فنی شما *"}
               </label>
               <textarea
@@ -584,19 +584,19 @@ export default function ProductDetailClient({ product, related }: Props) {
                     ? "کیفیت خطوط، نتیجه برش روی ورق یا تجربه استفاده در نرم‌افزار..."
                     : "مثلاً سوال درباره ضخامت ورق یا تغییر ابعاد..."
                 }
-                className="w-full rounded-xl border border-[#e0e0e2] bg-white px-3.5 py-2.5 text-sm text-[#0c0c0c] focus:border-[#ef394e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91e36]"
+                className="w-full rounded-xl border border-[var(--dk-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--dk-text)] focus:border-[var(--dk-red)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dk-red-dark)]"
               />
             </div>
 
             {reviewError && (
-              <p className="text-xs font-semibold text-[#ef394e]">
+              <p className="text-xs font-semibold text-[var(--dk-red)]">
                 {reviewError}
               </p>
             )}
 
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ef394e] py-2.5 text-xs font-extrabold text-white hover:bg-[#d91e36] transition cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--dk-red)] py-2.5 text-xs font-extrabold text-white hover:bg-[var(--dk-red-dark)] transition cursor-pointer"
             >
               <Send className="h-3.5 w-3.5" />
               {reviewKind === "review" ? "ارسال دیدگاه" : "ارسال پرسش فنی"}
@@ -608,10 +608,10 @@ export default function ProductDetailClient({ product, related }: Props) {
             {itemReviews.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#d0d0d5] bg-[#f9f9fa] py-14 px-6 text-center space-y-2">
                 <MessageSquare className="h-8 w-8 text-[#c0c2c5]" />
-                <p className="text-sm font-bold text-[#424750]">
+                <p className="text-sm font-bold text-[var(--dk-secondary)]">
                   هنوز دیدگاه یا پرسشی برای این طرح ثبت نشده است.
                 </p>
-                <p className="text-xs text-[#81858b]">
+                <p className="text-xs text-[var(--dk-placeholder)]">
                   اولین نفری باشید که نظر یا سوال فنی خود را درباره این فایل DXF ثبت می‌کند.
                 </p>
               </div>
@@ -619,11 +619,11 @@ export default function ProductDetailClient({ product, related }: Props) {
               itemReviews.map((rev) => (
                 <article
                   key={rev.id}
-                  className="rounded-2xl border border-[#e0e0e2] bg-[#f9f9fa] p-4 space-y-2"
+                  className="rounded-2xl border border-[var(--dk-border)] bg-[#f9f9fa] p-4 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-extrabold text-[#0c0c0c]">
+                      <span className="text-xs font-extrabold text-[var(--dk-text)]">
                         {rev.authorName}
                       </span>
                       <span
@@ -636,7 +636,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                         {rev.kind === "question" ? "پرسش فنی" : "دیدگاه"}
                       </span>
                     </div>
-                    <span className="text-[11px] text-[#81858b]">
+                    <span className="text-[11px] text-[var(--dk-placeholder)]">
                       {rev.createdAt}
                     </span>
                   </div>
@@ -656,7 +656,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                     </div>
                   )}
 
-                  <p className="text-xs leading-6 text-[#424750] whitespace-pre-line">
+                  <p className="text-xs leading-6 text-[var(--dk-secondary)] whitespace-pre-line">
                     {rev.comment}
                   </p>
                 </article>
@@ -670,12 +670,12 @@ export default function ProductDetailClient({ product, related }: Props) {
       {related.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-extrabold text-[#0c0c0c]">
+            <h2 className="text-base font-extrabold text-[var(--dk-text)]">
               طرح‌های مشابه در این دسته‌بندی
             </h2>
             <Link
               href="/#catalog"
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#ef394e]"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[var(--dk-red)]"
             >
               <ArrowRight className="h-3.5 w-3.5" />
               همه طرح‌ها
@@ -686,9 +686,9 @@ export default function ProductDetailClient({ product, related }: Props) {
               <Link
                 key={item.id}
                 href={`/product/${item.slug}`}
-                className="rounded-2xl border border-[#e0e0e2] bg-white p-4 hover:shadow-md transition space-y-2"
+                className="rounded-2xl border border-[var(--dk-border)] bg-white p-4 hover:shadow-md transition space-y-2"
               >
-                <div className="aspect-[4/3] rounded-xl bg-[#f5f5f7] overflow-hidden">
+                <div className="aspect-[4/3] rounded-xl bg-[var(--dk-bg)] overflow-hidden">
                   {item.previewImage ? (
                     <img
                       src={item.previewImage}
@@ -702,14 +702,14 @@ export default function ProductDetailClient({ product, related }: Props) {
                     <DxfSvgThumb pattern={item.pattern} />
                   )}
                 </div>
-                <p className="text-xs font-bold text-[#0c0c0c] line-clamp-1">
+                <p className="text-xs font-bold text-[var(--dk-text)] line-clamp-1">
                   {item.title}
                 </p>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-black text-[#ef394e]">
+                  <span className="font-black text-[var(--dk-red)]">
                     {formatToman(item.price)}
                   </span>
-                  <span className="text-[11px] text-[#62666d]">{item.category}</span>
+                  <span className="text-[11px] text-[var(--dk-muted)]">{item.category}</span>
                 </div>
               </Link>
             ))}
@@ -730,20 +730,20 @@ export default function ProductDetailClient({ product, related }: Props) {
             className="relative flex max-h-[92vh] w-full max-w-5xl flex-col rounded-3xl bg-white p-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-[#f0f0f1] pb-3 mb-3">
-              <span className="text-xs sm:text-sm font-extrabold text-[#0c0c0c] line-clamp-1">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--dk-soft)] pb-3 mb-3">
+              <span className="text-xs sm:text-sm font-extrabold text-[var(--dk-text)] line-clamp-1">
                 {liveProduct.title}
               </span>
               <button
                 type="button"
                 aria-label="بستن"
                 onClick={() => setLightboxOpen(false)}
-                className="rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] p-2 text-[#424750] hover:bg-[#e0e0e2] transition cursor-pointer shrink-0"
+                className="rounded-xl border border-[var(--dk-border)] bg-[var(--dk-bg)] p-2 text-[var(--dk-secondary)] hover:bg-[var(--dk-border)] transition cursor-pointer shrink-0"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="flex flex-1 items-center justify-center overflow-auto rounded-2xl bg-[#f5f5f7] p-2 min-h-[300px]">
+            <div className="flex flex-1 items-center justify-center overflow-auto rounded-2xl bg-[var(--dk-bg)] p-2 min-h-[300px]">
               {liveProduct.previewImage ? (
                 <img
                   src={liveProduct.previewImage}

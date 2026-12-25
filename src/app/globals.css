@@ -20,6 +20,9 @@
   --dk-text: #0c0c0c;
   --dk-muted: #62666d;
   --dk-border: #e0e0e2;
+  --dk-secondary: #424750;
+  --dk-soft: #f0f0f1;
+  --dk-placeholder: #81858b;
 }
 
 html {
