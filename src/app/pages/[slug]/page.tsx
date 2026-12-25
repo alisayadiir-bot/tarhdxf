@@ -41,7 +41,7 @@ export default async function CustomPage({ params }: { params: Promise<{ slug: s
   if (!page) notFound();
   const posts = await getPublishedBlogPosts();
   if (isLearningCenter(slug)) return <CorelPage page={page} posts={posts.filter((post) =>
-    post.destinations?.includes(`page:${page.id}`) || (post.learningTopic === "corel" && post.destinations?.includes("academy"))
+    post.destinations?.includes(`page:${page.id}`)
   )} />;
   const parent = pages.find((entry) => entry.id === config.pageParents?.[page.id]);
   const children = pages.filter((entry) => config.pageParents?.[entry.id] === page.id);
