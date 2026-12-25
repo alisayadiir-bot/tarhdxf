@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { getCatalogNavigation, getCategoryHref, getCategoryNames } from "@/lib/siteNavigation";
@@ -91,6 +91,28 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
   const [previewProduct, setPreviewProduct] = useState<DxfProduct | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
   const [heroSlide, setHeroSlide] = useState(0);
+  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
+  const categoryMenuRef = useRef<HTMLDivElement>(null);
+  const categoryButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!categoryMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!categoryMenuRef.current?.contains(event.target as Node)) setCategoryMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setCategoryMenuOpen(false);
+        categoryButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [categoryMenuOpen]);
 
   // Sync URL query params from Header search/category clicks
   useEffect(() => {
@@ -324,62 +346,39 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
       {/* HERO SPONSOR AD SLOT */}
       <AdBannerSlot position="hero" />
 
-      {/* 2. QUICK CATEGORY CIRCLES (DIGIKALA ICON BAR) */}
-      <section className="rounded-2xl border border-[#e0e0e2] bg-white p-4 sm:p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="mb-1 text-[11px] font-bold text-[#62666d]">مسیر سریع کاتالوگ</p>
-            <h2 className="text-lg font-black text-[#111827]">دسته‌بندی طرح‌ها</h2>
-          </div>
-          <a href="#catalog" className="text-xs font-bold text-[#d91e36] hover:underline">مشاهده همه طرح‌ها <ArrowLeft className="inline h-3.5 w-3.5" /></a>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          {shownCategories.map(({ id: cat, label }) => {
-            const Icon = CATEGORY_ICONS[cat] || Grid;
-            const active = selectedCategory === cat;
-            const href = getCategoryHref(cat, shownCategories.some((category) => category.parentId === cat));
-            return (
-              <Link
-                key={cat}
-                href={href}
-                className="group flex min-h-20 cursor-pointer items-center gap-2.5 rounded-2xl border border-[#e0e0e2] bg-[#fafafa] p-2.5 text-right transition hover:border-[#ef394e]/50 hover:bg-white hover:shadow-sm sm:flex-col sm:justify-center sm:gap-2 sm:p-3"
-              >
-                <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition sm:h-12 sm:w-12 ${
-                    active
-                      ? "border-[#ef394e] bg-[#ef394e] text-white shadow-md"
-                      : "border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] group-hover:border-[#ef394e]/50 group-hover:text-[#ef394e]"
-                  }`}
-                >
-                  <Icon className="h-6 w-6" />
-                </div>
-                <span
-                  className={`text-[11px] font-bold sm:text-center ${
-                    active ? "text-[#ef394e]" : "text-[#424750]"
-                  }`}
-                >
-                  {label}
-                  <small className="mt-1 block font-medium text-[#62666d]">{(categoryCounts[cat] || 0).toLocaleString("fa-IR")} طرح</small>
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-3 rounded-2xl border border-cyan-100 bg-gradient-to-l from-[#102234] to-[#1d3043] p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="flex items-start gap-3">
-          <span className="rounded-xl bg-cyan-300/15 p-2.5 text-cyan-200"><BookOpen className="h-5 w-5" /></span>
-          <div>
-            <h2 className="text-base font-black">مجلهٔ آموزشی DXF و CNC</h2>
-            <p className="mt-1 text-xs leading-6 text-white/75">راهنماهای مستقل برای آماده‌سازی فایل، برش لیزر و طراحی CNC؛ دسته‌بندی‌شده جدا از محصولات.</p>
-          </div>
-        </div>
-        <Link href="/blog/" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-[#102234] hover:bg-cyan-100">
-          دیدن مقاله‌ها <ArrowLeft className="h-4 w-4" />
-        </Link>
-      </section>
-
+      {/* Compact category menu keeps products near the top of the page. */}
+      <div ref={categoryMenuRef} className="relative z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#e0e0e2] bg-white px-3 py-2.5 shadow-sm sm:px-4">
+        <button ref={categoryButtonRef} type="button" aria-expanded={categoryMenuOpen}
+          aria-controls="home-category-menu" onClick={() => setCategoryMenuOpen((open) => !open)}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 text-xs font-black text-[#242b35] transition hover:border-[#ef394e]/50 hover:text-[#d91e36] sm:text-sm">
+          <Grid className="h-4 w-4 text-[#ef394e]" />
+          دسته‌بندی طرح‌ها
+          <ChevronDown className={"h-4 w-4 transition-transform " + (categoryMenuOpen ? "rotate-180" : "")} />
+        </button>
+        <a href="#catalog" onClick={() => setCategoryMenuOpen(false)} className="inline-flex min-h-10 items-center gap-1 text-xs font-bold text-[#d91e36] hover:underline">
+          مشاهده همه طرح‌ها <ArrowLeft className="h-3.5 w-3.5" />
+        </a>
+        {categoryMenuOpen && (
+          <nav id="home-category-menu" aria-label="دسته‌بندی طرح‌ها"
+            className="absolute inset-x-0 top-full mt-2 max-h-[60vh] overflow-y-auto rounded-2xl border border-[#e0e0e2] bg-white p-2 shadow-lg sm:p-3">
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+              {shownCategories.map(({ id: cat, label }) => {
+                const Icon = CATEGORY_ICONS[cat] || Grid;
+                const href = getCategoryHref(cat, shownCategories.some((category) => category.parentId === cat));
+                return (
+                  <Link key={cat} href={href} onClick={() => setCategoryMenuOpen(false)}
+                    className={"flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition hover:bg-[#ef394e]/10 hover:text-[#d91e36] " +
+                      (selectedCategory === cat ? "bg-[#ef394e]/10 text-[#d91e36]" : "bg-[#f7f7f8] text-[#424750]")}>
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="min-w-0 flex-1">{label}</span>
+                    <span className="shrink-0 text-[10px] font-medium text-[#62666d]">{(categoryCounts[cat] || 0).toLocaleString("fa-IR")} طرح</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        )}
+      </div>
       {/* 3. AMAZING OFFERS STRIP (شگفت‌انگیزهای امروز) */}
       {amazingOffers.length > 0 && (
         <section
@@ -901,6 +900,19 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
             </>
           )}
         </div>
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-2xl border border-cyan-100 bg-gradient-to-l from-[#102234] to-[#1d3043] p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex items-start gap-3">
+          <span className="rounded-xl bg-cyan-300/15 p-2.5 text-cyan-200"><BookOpen className="h-5 w-5" /></span>
+          <div>
+            <h2 className="text-base font-black">مجلهٔ آموزشی DXF و CNC</h2>
+            <p className="mt-1 text-xs leading-6 text-white/75">راهنماهای مستقل برای آماده‌سازی فایل، برش لیزر و طراحی CNC؛ دسته‌بندی‌شده جدا از محصولات.</p>
+          </div>
+        </div>
+        <Link href="/blog/" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-[#102234] hover:bg-cyan-100">
+          دیدن مقاله‌ها <ArrowLeft className="h-4 w-4" />
+        </Link>
       </section>
 
       {/* FOOTER SPONSOR AD SLOT */}
