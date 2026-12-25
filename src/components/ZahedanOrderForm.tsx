@@ -5,10 +5,10 @@ import { useStore } from "@/lib/store";
 import { normalizeDigits } from "@/lib/smsParser";
 import type { WoodSection } from "@/data/zahedancnc";
 
-export default function ZahedanOrderForm({ sections }: { sections: WoodSection[] }) {
+export default function ZahedanOrderForm({ sections, kind, setKind }: { sections: WoodSection[]; kind: string; setKind: (value: string) => void }) {
   const { saveCustomRequest } = useStore();
   const [name, setName] = useState(""), [phone, setPhone] = useState("");
-  const [kind, setKind] = useState(""), [dimensions, setDimensions] = useState("");
+  const [dimensions, setDimensions] = useState("");
   const [details, setDetails] = useState(""), [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   return <form onSubmit={async (e) => {

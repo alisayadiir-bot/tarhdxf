@@ -12,6 +12,7 @@ import { getSupabaseConfig } from "@/lib/db";
 import { useStore } from "@/lib/store";
 export default function ZahedanContent({ initial }: { initial: ZahedanConfig }) {
   const { paymentSettings } = useStore();
+  const [orderKind, setOrderKind] = useState("");
   const [cfg, setCfg] = useState(initial);
   useEffect(() => {
     const connection = getSupabaseConfig(paymentSettings);
@@ -61,7 +62,7 @@ export default function ZahedanContent({ initial }: { initial: ZahedanConfig }) 
             {!image && !model && <span className="text-[10px] font-bold text-[#895d3b]">تصویر شماتیک</span>}
             <h3 className="text-lg font-black">{section.title}</h3><p className="text-sm leading-7 text-stone-600">{section.description}</p>
             {section.priceLabel && <p className="text-sm font-bold text-[#68432d]">{section.priceLabel}</p>}
-            {cfg.orderEnabled && <a href={`#order`} className="inline-flex rounded-lg bg-[#f4e7d8] px-4 py-2 text-xs font-bold text-[#68432d]">درخواست ساخت</a>}
+            {cfg.orderEnabled && <a href="#order" onClick={()=>setOrderKind(section.title)} className="inline-flex rounded-lg bg-[#f4e7d8] px-4 py-2 text-xs font-bold text-[#68432d]">درخواست ساخت</a>}
           </div>
         </article>;
       })}</div>
@@ -72,10 +73,10 @@ export default function ZahedanContent({ initial }: { initial: ZahedanConfig }) 
       <div className="flex items-start gap-3"><Clock className="shrink-0 text-[#895d3b]"/><div><h2 className="font-black">{cfg.hoursHeading}</h2><p className="mt-1 text-sm leading-7">{cfg.hours}</p></div></div>
       {cfg.phone && <a href={`tel:${cfg.phone.replace(/[^+\d]/g, "")}`} className="inline-flex items-center gap-2 text-sm font-bold"><Phone size={17}/> {cfg.phone}</a>}
     </section>
-    {cfg.orderEnabled && <section id="order" className="scroll-mt-24 space-y-4 rounded-3xl border border-[#e2d5c5] bg-white p-5 shadow-sm sm:p-8">
+    {cfg.orderEnabled && <section id="order" className="scroll-mt-52 space-y-4 rounded-3xl border border-[#e2d5c5] bg-white p-5 shadow-sm sm:p-8">
       <h2 className="text-2xl font-black">{cfg.orderHeading}</h2>
       <p className="text-sm leading-7 text-stone-600">{cfg.orderDescription}</p>
-      <ZahedanOrderForm sections={cfg.sections}/>
+      <ZahedanOrderForm kind={orderKind} setKind={setOrderKind} sections={cfg.sections}/>
     </section>}
     <PageServices page="zahedancnc" />
   </main>;

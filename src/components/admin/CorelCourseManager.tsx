@@ -38,6 +38,7 @@ export default function CorelCourseManager() {
   };
   const save = async () => {
     if (busy || !cfg || !draft.title.trim() || !draft.description.trim()) return;
+    if (draft.cover && !safeCheckoutUrl(draft.cover)) { setMessage("نشانی تصویر باید با https شروع شود."); return; }
     if (mode === "link" && !safeCheckoutUrl(draft.checkoutUrl)) { setMessage("لینک HTTPS صفحه خرید را وارد کنید."); return; }
     if (mode === "upload" && !draft.productSlug && (!file || !/^\d+$/.test(draft.price) || Number(draft.price) <= 0)) {
       setMessage("فایل دوره و قیمت معتبر به تومان را وارد کنید."); return;
@@ -64,7 +65,7 @@ export default function CorelCourseManager() {
         if (!result.ok) throw new Error(result.error || "ساخت محصول دوره ناموفق بود.");
         setDraft(d => ({ ...d, id, productSlug }));
       }
-      const entry: CorelCourse = { id, title: draft.title.trim(), description: draft.description.trim(), price: draft.price,
+      const entry: CorelCourse = { id, teacher: draft.teacher, duration: draft.duration, level: draft.level, cover: safeCheckoutUrl(draft.cover), title: draft.title.trim(), description: draft.description.trim(), price: draft.price,
         ...(mode === "link" ? { checkoutUrl: safeCheckoutUrl(draft.checkoutUrl) } : { productSlug }) };
       await persist([...courses.filter(c => c.id !== id), entry]);
       setDraft({ id: "", title: "", description: "", price: "" }); setFile(null);
@@ -86,6 +87,12 @@ export default function CorelCourseManager() {
     </div>)}
     <form className="space-y-3" onSubmit={e => { e.preventDefault(); void save(); }}>
       <input required className={field} placeholder="عنوان دوره" value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })}/>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {([["level","سطح دوره"],["duration","مدت آموزش"],["teacher","نام مدرس"],["cover","لینک HTTPS تصویر جلد"]] as const).map(([fieldName,label])=>
+          <label key={fieldName} className="space-y-1 text-xs">{label}
+            <input className={field} type={fieldName==="cover"?"url":"text"} value={draft[fieldName] || ""} onChange={e=>setDraft({...draft,[fieldName]:e.target.value})}/>
+          </label>)}
+      </div>
       <textarea required className={field} placeholder="توضیحات و سرفصل‌ها" value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })}/>
       <select className={field} value={mode} onChange={e => setMode(e.target.value as typeof mode)}>
         <option value="upload">فروش در سایت و بارگذاری فایل خصوصی</option><option value="link">لینک صفحه خرید دوره</option>

@@ -24,7 +24,7 @@ export default function CorelCourses() {
     {!courses.some(c => safeCheckoutUrl(c.checkoutUrl) || products.some(p => p.slug === c.productSlug)) &&
       <div className="grid gap-4 lg:grid-cols-3">
         {[
-          ["table", "پایه", "از ترسیم تا اولین فایل برش", "واحد و اندازه، رسم منحنی، بستن مسیر و خروجی DXF", "یک پلاک ۸۰ در ۴۰ میلی‌متری بکشید. گوشه‌ها را گرد کنید و پس از خروجی، ابعاد را با باز کردن مجدد فایل بسنجید."],
+          ["table", "پایه", "ترسیم صفحه میز و خروجی DXF", "تنظیم واحد، ترسیم دایره و کنترل ابعاد فایل برش", "با ابزار Ellipse و نگه داشتن Ctrl یک دایره بکشید. عرض و ارتفاع را ۸۰۰ میلی‌متر تنظیم کنید. از طرح خروجی DXF بگیرید و قطر را با باز کردن مجدد فایل بسنجید."],
           ["wall", "متوسط", "طراحی نقش شعاعی در کورل", "تنظیم مرکز چرخش، تکثیر و ترکیب مسیرها", "یک گلبرگ رسم کنید. مرکز دوران را به مرکز تابلو ببرید و ۱۱ کپی با فاصله زاویه‌ای ۳۰ درجه بسازید."],
           ["shelf", "پروژه‌محور", "طراحی قطعات شلف CNC", "نمای روبه‌رو، اندازه‌گذاری طبقات و چیدمان روی ورق", "عرض بیرونی شلف را ۵۰۰ و ضخامت هر دیواره را ۱۸ میلی‌متر بگیرید. برای طبقه بین دو دیواره بدون شیار، عرض ۴۶۴ میلی‌متر را در نقشه کنترل کنید."],
         ].map(([image,level,title,topics,exercise]) => <article key={image} className="overflow-hidden rounded-2xl border border-slate-200">
@@ -41,10 +41,14 @@ export default function CorelCourses() {
       const external = safeCheckoutUrl(course.checkoutUrl);
       const product = products.find(p => p.slug === course.productSlug);
       if (!external && !product) return null;
+      const cover = safeCheckoutUrl(course.cover);
+      const price = product?.price ?? Number(course.price);
       return <article key={course.id} className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+        {cover && <img src={cover} alt={course.title} loading="lazy" className="aspect-video w-full rounded-xl object-cover"/>}
+        <p className="text-xs font-bold text-teal-800">{[course.level, course.duration, course.teacher].filter(Boolean).join(" · ")}</p>
         <h3 className="font-black text-slate-900">{course.title}</h3>
-        <p className="text-sm leading-7 text-slate-600">{course.description}</p>
-        {course.price && <p className="text-sm font-bold">{course.price}</p>}
+        <p className="whitespace-pre-line text-sm leading-7 text-slate-600">{course.description}</p>
+        {price > 0 && <p className="text-sm font-bold">{price.toLocaleString("fa-IR")} تومان</p>}
         {external ? <a href={external} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white">مشاهده صفحه خرید دوره</a>
           : <Link href={`/product/${product!.slug}/`} className="inline-flex rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white">مشاهده و خرید دوره</Link>}
       </article>;
