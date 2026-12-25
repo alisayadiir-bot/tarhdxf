@@ -117,18 +117,18 @@ export default function Header() {
       </div>
 
       {/* Main Header Row */}
-      <div className="vb-header-row mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="vb-header-row mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
         {/* Right: Logo + Search Bar */}
         <div className="flex min-w-0 flex-1 items-center gap-4">
-          <Link href="/" className="flex min-w-0 items-center gap-2.5 group">
+          <Link href="/" className="group flex min-w-0 max-w-full items-center gap-2 sm:gap-2.5" aria-label={siteConfig.brandName}>
             <img
               src="/brand-logo.jpg"
               alt="نشان برند طرح DXF"
               className="h-10 w-10 shrink-0 rounded-xl shadow-sm transition-transform group-hover:scale-105"
             />
-            <div className="min-w-0 leading-tight">
+            <div className="min-w-0 overflow-hidden leading-tight">
               <span
-                className="block truncate font-[family-name:var(--font-mono)] text-xl font-black tracking-tight"
+                className="line-clamp-2 break-words font-[family-name:var(--font-vazirmatn)] text-sm font-extrabold leading-5 sm:line-clamp-1 sm:text-xl sm:leading-7"
                 title={siteConfig.brandName}
                 style={{ color: siteConfig.primaryColor || "#ef394e" }}
               >
