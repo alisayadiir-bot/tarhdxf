@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { getSupabaseConfig } from "@/lib/db";
+import SearchConsoleTools from "@/components/admin/SearchConsoleTools";
 import {
   Check,
   Copy,
@@ -183,6 +184,7 @@ export default function SeoManagerTab({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <SearchConsoleTools products={products} />
       {/* Left: Site-wide SEO & Keyword Clusters */}
       <form
         onSubmit={handleSaveSeo}

@@ -8,6 +8,7 @@ const stringKeys = [
   "heroTitle", "heroDescription", "heroCtaText", "amazingTitle", "footerAbout",
   "supportPhone", "supportEmail", "copyrightText", "footerTagline", "telegramUrl",
   "eitaaUrl", "instagramUrl", "seoTitle", "seoDescription", "ogImage", "imageAltTemplate",
+  "googleSearchConsoleClientId",
 ] as const;
 
 export const getPublishedSiteConfig = cache(async (): Promise<SiteConfig> => {

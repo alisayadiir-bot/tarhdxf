@@ -148,6 +148,7 @@ export interface CustomPage {
 }
 
 export interface SiteConfig {
+  googleSearchConsoleClientId?: string;
   adPlacements?: AdSlotPosition[];
   categoryNavigation?: { id: string; label: string; parentId?: string; hidden?: boolean }[];
   pageParents?: Record<string, string>;

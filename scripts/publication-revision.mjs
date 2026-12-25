@@ -17,6 +17,7 @@ const siteFields = [
   "supportPhone", "supportEmail", "copyrightText", "footerTagline", "telegramUrl",
   "eitaaUrl", "instagramUrl", "seoTitle", "seoDescription", "seoKeywords",
   "ogImage", "imageAltTemplate", "keywordClusters", "categoryNavigation", "pageParents", "adPlacements",
+  "googleSearchConsoleClientId",
 ];
 const pick = (obj, fields) => Object.fromEntries(fields.filter((k) => obj?.[k] !== undefined).map((k) => [k, obj[k]]));
 function stable(value) {
