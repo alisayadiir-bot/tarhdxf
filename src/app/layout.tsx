@@ -43,6 +43,9 @@ const baseMetadata: Metadata = {
   },
   verification: {
     google: "XJ4HXS2Nao4aidWk6F9pcrOKjxWxavxh0JyghwY3MlM",
+    other: {
+      "p:domain_verify": "f408218a78771fd510dc74b2bdc8eb47",
+    },
   },
   openGraph: {
     type: "website",
