@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { DEFAULT_PAYMENT_SETTINGS, DEFAULT_SITE_CONFIG } from "./mockData";
 import type { SiteConfig } from "@/types";
+import { getVisualBuilder } from "@/lib/visualBuilder";
 
 // Only these public presentation settings may enter the static page.
 const stringKeys = [
@@ -50,6 +51,7 @@ export const getPublishedSiteConfig = cache(async (): Promise<SiteConfig> => {
         (entry): entry is [string, string] => typeof entry[1] === "string"
       ));
     }
+    if (data.visualBuilder) Object.assign(config, { visualBuilder: getVisualBuilder(data) });
     return config;
   } catch (error) {
     if (process.env.GITHUB_ACTIONS === "true") throw error;

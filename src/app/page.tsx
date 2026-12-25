@@ -1,5 +1,6 @@
 import { getPublishedProducts } from "@/data/publishedCatalog";
 import StorefrontHome from "@/components/StorefrontHome";
+import VisualBuilderSlot from "@/components/VisualBuilderSlot";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Metadata } from "next";
@@ -16,7 +17,9 @@ export default async function HomePage() {
   } catch { /* Development builds can use the original preview URLs. */ }
   const products = await getPublishedProducts();
   return <>
+    <VisualBuilderSlot slot="home-top" />
     <StorefrontHome initialProducts={products} heroPreviews={heroPreviews} />
+    <VisualBuilderSlot slot="home-bottom" />
     <CatalogTopicGuide products={products} />
   </>;
 }

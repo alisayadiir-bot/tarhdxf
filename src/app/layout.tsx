@@ -1,7 +1,8 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
 import Header from "@/components/Header";
+import VisualBuilderSlot from "@/components/VisualBuilderSlot";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import FloatingSupport from "@/components/FloatingSupport";
@@ -127,8 +128,10 @@ export default async function RootLayout({
         />
         <StoreProvider initialSiteConfig={config}>
           <Header />
+          <VisualBuilderSlot slot="header" />
           <main className="flex-1">{children}</main>
           <FloatingSupport />
+          <VisualBuilderSlot slot="footer" />
           <Footer />
           <CartDrawer />
         </StoreProvider>

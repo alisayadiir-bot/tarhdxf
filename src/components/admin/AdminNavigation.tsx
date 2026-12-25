@@ -9,7 +9,7 @@ const groups = [
   { label: "فروش و مشتریان", icon: Users, ids: ["orders", "accounting", "customers", "sms", "coupons", "custom-orders"] },
   { label: "کاتالوگ و محتوا", icon: FolderOpen, ids: ["products", "navigation", "pages", "blog"] },
   { label: "بازاریابی", icon: Megaphone, ids: ["ads", "ad-requests", "seo"] },
-  { label: "مدیریت سایت", icon: Settings, ids: ["modules", "appearance", "settings"] },
+  { label: "مدیریت سایت", icon: Settings, ids: ["modules", "visual-builder", "appearance", "settings"] },
 ];
 
 export default function AdminNavigation({ active, onSelect, items }: {

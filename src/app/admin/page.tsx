@@ -27,6 +27,7 @@ import SiteNavigationManager from "@/components/admin/SiteNavigationManager";
 import CatalogFileAudit from "@/components/admin/CatalogFileAudit";
 import AdminNavigation from "@/components/admin/AdminNavigation";
 import ModulesCenter from "@/components/admin/ModulesCenter";
+import VisualBuilderManager from "@/components/admin/VisualBuilderManager";
 import AdRequestManager from "@/components/admin/AdRequestManager";
 import AdCampaignManager from "@/components/admin/AdCampaignManager";
 import CustomerCrm from "@/components/admin/CustomerCrm";
@@ -84,6 +85,7 @@ type AdminTab =
   | "seo"
   | "pages"
   | "navigation"
+  | "visual-builder"
   | "appearance"
   | "coupons"
   | "custom-orders"
@@ -630,6 +632,7 @@ export default function AdminPanelPage() {
           { id: "seo", label: "سئو، ترب و دیجی‌کالا", icon: Search },
           { id: "pages", label: `برگه‌ها و صفحات (${customPages.length})`, icon: FileText },
           { id: "navigation", label: "دسته‌ها و صفحات مادر", icon: Tag },
+          { id: "visual-builder", label: "صفحه‌ساز بصری", icon: Palette },
           { id: "appearance", label: "قالب، هدر و فوتر", icon: Palette },
           { id: "coupons", label: "کد تخفیف", icon: Tag },
           { id: "custom-orders", label: "طراحی اختصاصی", icon: PenTool },
@@ -1981,6 +1984,8 @@ export default function AdminPanelPage() {
       {activeTab === "seo" && <SeoManagerTab onNotify={notify} />}
 
       {/* TAB: APPEARANCE, HEADER, FOOTER & COPY CMS */}
+      {activeTab === "visual-builder" && <VisualBuilderManager />}
+
       {activeTab === "appearance" && (
         <div className="rounded-2xl border border-white/10 bg-[#0b0e15] p-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
