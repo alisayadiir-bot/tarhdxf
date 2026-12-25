@@ -168,7 +168,7 @@ export default function ProductDetailClient({ product, related }: Props) {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <div className="product-detail mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
       {/* Toast Notification */}
       {toast && (
         <div
@@ -272,6 +272,9 @@ export default function ProductDetailClient({ product, related }: Props) {
               </button>
             </div>
           </div>
+          <a href="#purchase-options" className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--dk-red)] px-4 text-sm font-bold text-white lg:hidden">
+            انتخاب لایسنس و مشاهده قیمت
+          </a>
         </div>
 
         {/* Details & Buy */}
@@ -402,13 +405,14 @@ export default function ProductDetailClient({ product, related }: Props) {
             </div>
 
             {/* License selector */}
-            <div className="space-y-2">
+            <div id="purchase-options" className="scroll-mt-40 space-y-2">
               <span className="text-xs font-bold text-[var(--dk-text)]">
                 انتخاب نوع لایسنس:
               </span>
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
+                  aria-pressed={license === "personal"}
                   onClick={() => setLicense("personal")}
                   className={`rounded-xl border p-3 text-right transition cursor-pointer ${
                     license === "personal"
@@ -425,6 +429,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={license === "commercial"}
                   onClick={() => setLicense("commercial")}
                   className={`rounded-xl border p-3 text-right transition cursor-pointer ${
                     license === "commercial"

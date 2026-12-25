@@ -75,7 +75,7 @@ export default function CategoryLandingClient({
       </nav>
 
       {/* Hero Header */}
-      <header className="rounded-3xl bg-gradient-to-l from-[#1e2235] via-[#282c42] to-[#171926] p-6 sm:p-9 text-white shadow-sm space-y-4">
+      <header className="storefront-hero category-hero relative overflow-hidden rounded-3xl p-6 sm:p-9 text-white shadow-sm space-y-4">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--dk-red)] px-3 py-1 text-[11px] font-bold">
           <Tag className="h-3.5 w-3.5" />
           دسته‌بندی تخصصی: {category.name}
@@ -130,7 +130,7 @@ export default function CategoryLandingClient({
       </div>
 
       {/* Products Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="catalog-grid grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         {categoryProducts.map((product) => {
           const discountPct =
             product.originalPrice && product.originalPrice > product.price
@@ -144,10 +144,10 @@ export default function CategoryLandingClient({
           return (
             <div
               key={product.id}
-              className="group flex flex-col justify-between rounded-2xl border border-[var(--dk-border)] bg-white p-4 hover:shadow-xl hover:border-[var(--dk-red)]/40 transition"
+              className="catalog-card group flex flex-col justify-between rounded-2xl border border-[var(--dk-border)] bg-white p-3 sm:p-4 hover:shadow-xl hover:border-[var(--dk-red)]/40 transition"
             >
               <div className="space-y-3">
-                <div className="relative overflow-hidden rounded-xl bg-[var(--dk-bg)] aspect-[4/3]">
+                <div className="catalog-preview relative overflow-hidden rounded-xl aspect-[4/3]">
                   {product.previewImage ? (
                     <img
                       src={product.previewImage}
@@ -184,7 +184,7 @@ export default function CategoryLandingClient({
                         <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                         {(productReviews.filter((review) => review.productId === product.id && review.kind === "review").reduce((sum, review, _, rows) => sum + review.rating / rows.length, 0)).toLocaleString("fa-IR", { maximumFractionDigits: 1 })}
                       </span>
-                    ) : <span className="text-[var(--dk-placeholder)]">بدون امتیاز</span>}
+                    ) : null}
                   </div>
 
                   <h2 className="text-sm font-extrabold text-[var(--dk-text)] group-hover:text-[var(--dk-red)] transition line-clamp-2 leading-6">
@@ -210,7 +210,7 @@ export default function CategoryLandingClient({
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-[var(--dk-soft)] pt-3">
+              <div className="catalog-card-footer mt-4 flex items-center justify-between border-t border-[var(--dk-soft)] pt-3">
                 <div>
                   {product.originalPrice && (
                     <span className="block text-[11px] text-[#a1a3a8] line-through tabular-nums">

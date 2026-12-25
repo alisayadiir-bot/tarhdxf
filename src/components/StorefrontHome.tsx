@@ -250,20 +250,19 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
   const remainingCount = Math.max(0, filteredProducts.length - visibleCount);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-8">
+    <div className="storefront-home mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-8">
       {/* 1. FULL-WIDTH HERO SLIDER */}
       <section>
         <div className="storefront-hero relative overflow-hidden rounded-3xl text-white shadow-sm">
             <div className="relative grid grid-cols-1 items-center sm:min-h-[355px] sm:grid-cols-12">
-              <div className={`space-y-2.5 p-4 sm:space-y-4 sm:p-10 ${activeSlide?.previewImage ? "sm:col-span-7" : "sm:col-span-12"}`}>
+              <div className={`hero-copy space-y-2.5 p-4 sm:space-y-4 sm:p-10 ${activeSlide?.previewImage ? "sm:col-span-7" : "sm:col-span-12"}`}>
                 <span
-                  className="hidden items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-white sm:inline-flex"
-                  style={{ backgroundColor: siteConfig.primaryColor || "#ef394e" }}
+                  className="hero-eyebrow inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-white"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   {siteConfig.heroBadge}
                 </span>
-                <h1 className="max-w-xl text-lg font-extrabold leading-snug sm:text-4xl sm:leading-snug">
+                <h1 className="hero-title max-w-xl text-lg font-extrabold leading-snug sm:text-4xl sm:leading-snug">
                   {siteConfig.heroTitle}
                 </h1>
                 <p className="max-w-lg text-xs leading-5 text-gray-300 sm:text-sm sm:leading-7">
@@ -282,7 +281,10 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
               </div>
 
               {activeSlide?.previewImage && (
-              <div className="flex flex-col items-center justify-center px-4 pb-3 sm:col-span-5 sm:py-6">
+              <div className="hero-showcase flex flex-col items-center justify-center px-4 pb-3 sm:col-span-5 sm:py-6">
+                  <div className="hero-showcase-label" aria-hidden="true">
+                    <span className="hero-live-dot" /> پیش‌نمایش طرح منتخب
+                  </div>
                   <div className="hero-3d-stage group relative flex w-full items-center justify-center sm:h-64" style={{ perspective: "1100px" }}>
                     <div className="hero-3d-orbit pointer-events-none absolute hidden h-60 w-60 rounded-full border border-cyan-200/15 sm:block" />
                     <div className="hero-3d-orbit hero-3d-orbit-delayed pointer-events-none absolute hidden h-44 w-64 rounded-[50%] border border-rose-200/15 sm:block" />
@@ -321,7 +323,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
         </div>
       </section>
 
-      <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label="مزیت‌های خرید از طرح دی‌ایکس‌اف">
+      <section className="storefront-benefits grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label="مزیت‌های خرید از طرح دی‌ایکس‌اف">
         {[
           { icon: Search, title: "پیش‌نمایش هر طرح", detail: "تصویر همان محصول را پیش از خرید ببینید" },
           { icon: BadgeCheck, title: "مجوز روشن", detail: "پیش از پرداخت، نوع استفاده را انتخاب کنید" },
@@ -355,9 +357,19 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
           دسته‌بندی طرح‌ها
           <ChevronDown className={"h-4 w-4 transition-transform " + (categoryMenuOpen ? "rotate-180" : "")} />
         </button>
-        <a href="#catalog" onClick={() => setCategoryMenuOpen(false)} className="inline-flex min-h-10 items-center gap-1 text-xs font-bold text-[var(--dk-red-dark)] hover:underline">
-          مشاهده همه طرح‌ها <ArrowLeft className="h-3.5 w-3.5" />
-        </a>
+        <div className="hidden min-w-0 flex-1 items-center gap-1.5 lg:flex" aria-label="دسترسی سریع به دسته‌ها">
+          {[...shownCategories].filter((category) => !category.parentId && categoryCounts[category.id] > 0)
+            .sort((a, b) => categoryCounts[b.id] - categoryCounts[a.id]).slice(0, 4)
+            .map((category) => (
+              <Link key={category.id} href={getCategoryHref(category.id, shownCategories.some((item) => item.parentId === category.id))}
+                className="truncate rounded-lg bg-[var(--dk-bg)] px-2.5 py-2 text-xs font-semibold text-[var(--dk-secondary)] hover:text-[var(--dk-red-dark)]">
+                {category.label}
+              </Link>
+            ))}
+        </div>
+        <Link href={amazingOffers.length ? "/discounts/" : "/#catalog"} onClick={() => setCategoryMenuOpen(false)} className="inline-flex min-h-10 items-center gap-1 text-xs font-bold text-[var(--dk-red-dark)] hover:underline">
+          {amazingOffers.length ? "طرح‌های تخفیف‌دار" : "مشاهده همه طرح‌ها"} <ArrowLeft className="h-3.5 w-3.5" />
+        </Link>
         {categoryMenuOpen && (
           <nav id="home-category-menu" aria-label="دسته‌بندی طرح‌ها"
             className="absolute inset-x-0 top-full mt-2 max-h-[60vh] overflow-y-auto rounded-2xl border border-[var(--dk-border)] bg-white p-2 shadow-lg sm:p-3">
@@ -379,15 +391,16 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
           </nav>
         )}
       </div>
-      <DiscountCarousel products={amazingOffers} title={siteConfig.amazingTitle} color={siteConfig.primaryColor} />
-
       {/* MID-CATALOG AD SLOT */}
       <AdBannerSlot position="mid-catalog" />
 
       {/* 4. WOOCOMMERCE / DIGIKALA SHOP ARCHIVE (COLLAPSIBLE FILTER BAR + FULL-WIDTH GRID) */}
       <section id="catalog" className="scroll-mt-40 space-y-4 sm:scroll-mt-32" aria-labelledby="catalog-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="catalog-title" className="text-xl font-black text-[#111827] sm:text-2xl">کاتالوگ طرح‌ها</h2>
+          <div>
+            <p className="mb-1 text-[11px] font-bold text-[var(--dk-red-dark)]">مرور فروشگاه</p>
+            <h2 id="catalog-title" className="text-xl font-black text-[#111827] sm:text-2xl">کاتالوگ طرح‌ها</h2>
+          </div>
           <span aria-live="polite" className="text-xs tabular-nums text-[var(--dk-muted)]">{filteredProducts.length.toLocaleString("fa-IR")} طرح</span>
         </div>
         {/* Compact Toolbar: Filter Icon Button + Sort + Count */}
@@ -657,7 +670,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
             </div>
           ) : (
             <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="catalog-grid grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
               {visibleProducts.map((product) => {
                 const isWishlisted = wishlistIds.includes(product.id);
                 const discountPct =
@@ -672,7 +685,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                 return (
                   <div
                     key={product.id}
-                    className="group flex flex-col justify-between rounded-2xl border border-[var(--dk-border)] bg-white p-3 shadow-sm transition hover:border-[var(--dk-red)]/40 hover:shadow-lg sm:p-4"
+                    className="catalog-card group flex flex-col justify-between rounded-2xl border border-[var(--dk-border)] bg-white p-3 shadow-sm transition hover:border-[var(--dk-red)]/40 hover:shadow-lg sm:p-4"
                   >
                     <div className="space-y-3">
                       <div className="catalog-preview relative overflow-hidden rounded-xl aspect-[4/3]">
@@ -741,7 +754,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                               <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                               {(productReviews.filter((review) => review.productId === product.id && review.kind === "review").reduce((sum, review, _, rows) => sum + review.rating / rows.length, 0)).toLocaleString("fa-IR", { maximumFractionDigits: 1 })}
                             </span>
-                          ) : <span className="text-[var(--dk-placeholder)]">بدون امتیاز ثبت‌شده</span>}
+                          ) : null}
                         </div>
 
                         <h3 className="text-sm font-extrabold text-[var(--dk-text)] group-hover:text-[var(--dk-red)] transition line-clamp-2 leading-6">
@@ -770,7 +783,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                     </div>
 
                     {/* Card Footer */}
-                    <div className="mt-4 flex items-center justify-between border-t border-[var(--dk-soft)] pt-3">
+                    <div className="catalog-card-footer mt-4 flex items-center justify-between border-t border-[var(--dk-soft)] pt-3">
                       <div>
                         {product.originalPrice && (
                           <span className="block text-[11px] text-[#a1a3a8] line-through tabular-nums">
@@ -828,6 +841,8 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
           )}
         </div>
       </section>
+
+      <DiscountCarousel products={amazingOffers} title={siteConfig.amazingTitle} color={siteConfig.primaryColor} />
 
       <section className="flex flex-col gap-3 rounded-2xl border border-cyan-100 bg-gradient-to-l from-[#102234] to-[#1d3043] p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex items-start gap-3">

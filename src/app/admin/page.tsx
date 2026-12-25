@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/admin/admin-design.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CATEGORIES } from "@/data/mockData";
@@ -195,10 +196,9 @@ export default function AdminPanelPage() {
   const [newPrivateFilePath, setNewPrivateFilePath] = useState("");
   const [newFormats, setNewFormats] = useState<string[]>(["DXF"]);
   const [newOriginalPrice, setNewOriginalPrice] = useState("");
-  const [newDescription, setNewDescription] = useState(
-    "فایل برداری برای استفاده در کارگاه. پیش از برش، ابعاد، مقیاس و مسیرهای طرح را با نرم‌افزار دستگاه خود بررسی کنید."
-  );
+  const [newDescription, setNewDescription] = useState("");
   const [newFeatured, setNewFeatured] = useState(false);
+  const [newIsFree, setNewIsFree] = useState(false);
   const [uploadingNewImg, setUploadingNewImg] = useState(false);
   const [uploadingNewDxf, setUploadingNewDxf] = useState(false);
   const [uploadingNewPrivate, setUploadingNewPrivate] = useState(false);
@@ -209,6 +209,7 @@ export default function AdminPanelPage() {
   const [editPrivateError, setEditPrivateError] = useState("");
   const [editSaveError, setEditSaveError] = useState("");
   const [savingProduct, setSavingProduct] = useState(false);
+  const [savingNewProduct, setSavingNewProduct] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [refreshingOrders, setRefreshingOrders] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -216,11 +217,11 @@ export default function AdminPanelPage() {
   // New Product State
   const [newTitle, setNewTitle] = useState("");
   const [newCategory, setNewCategory] = useState(CATEGORIES[1]);
-  const [newPrice, setNewPrice] = useState("220000");
-  const [newDimensions, setNewDimensions] = useState("1000 × 1000 mm");
-  const [newThickness, setNewThickness] = useState("3 میلی‌متر");
-  const [newCatalogName, setNewCatalogName] = useState("دکوراتیو");
-  const [newPreviewImage, setNewPreviewImage] = useState("/previews/new-001.jpg");
+  const [newPrice, setNewPrice] = useState("");
+  const [newDimensions, setNewDimensions] = useState("");
+  const [newThickness, setNewThickness] = useState("");
+  const [newCatalogName, setNewCatalogName] = useState("");
+  const [newPreviewImage, setNewPreviewImage] = useState("");
   const [newPattern, setNewPattern] = useState<ShapePattern>("islamic");
   const [newMachine, setNewMachine] = useState<MachineType>("لیزر فایبر");
 
@@ -333,7 +334,7 @@ export default function AdminPanelPage() {
 
   if (!isAdminAuthenticated) {
     return (
-      <div className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center px-4 py-12">
+      <div className="admin-login mx-auto flex min-h-[58vh] items-center justify-center px-4 py-10">
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -346,7 +347,7 @@ export default function AdminPanelPage() {
               else setAdminPass("");
             } finally { setAuthBusy(false); }
           }}
-          className="w-full rounded-3xl border border-white/15 bg-[#0b0e15] p-7 shadow-2xl space-y-5"
+          className="w-full max-w-md rounded-3xl border border-white/15 bg-[#0b0e15] p-7 shadow-2xl space-y-5"
         >
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400">
@@ -378,7 +379,7 @@ export default function AdminPanelPage() {
             />
           </div>
 
-          {authErr && <p className="text-xs text-rose-400">{authErr}</p>}
+          {authErr && <p role="alert" className="text-xs text-rose-400">{authErr}</p>}
 
           <button
             type="submit"
@@ -577,17 +578,27 @@ export default function AdminPanelPage() {
     }
   };
 
-  const handleAddProduct = (e: React.FormEvent) => {
+  const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim()) return;
-    addProduct({
+    if (savingNewProduct || uploadingNewImg || uploadingNewDxf || uploadingNewPrivate) return;
+    if (!newTitle.trim()) { notify("عنوان محصول را وارد کنید."); return; }
+    if (newPrice.trim() === "" || !Number.isFinite(Number(newPrice)) || Number(newPrice) < 0) {
+      notify("قیمت معتبر به تومان وارد کنید.");
+      return;
+    }
+    if (!newPrivateFilePath.trim()) {
+      notify("برای انتشار، فایل اصلی را در بخش فایل خصوصی بارگذاری کنید.");
+      return;
+    }
+    setSavingNewProduct(true);
+    const result = await addProduct({
       title: newTitle.trim(),
       slug: `custom-${Date.now()}`,
       category: newCategory,
       catalogName: newCatalogName.trim() || newCategory,
       previewImage: newPreviewImage.trim() || undefined,
       dxfFileUrl: newDxfFileUrl.trim() || undefined,
-      price: Number(newPrice) || 150000,
+      price: Number(newPrice),
       originalPrice: newOriginalPrice ? Number(newOriginalPrice) : undefined,
       dimensions: newDimensions,
       recommendedThickness: newThickness,
@@ -596,24 +607,35 @@ export default function AdminPanelPage() {
       pattern: newPattern,
       defaultMaterial: "brass",
       featured: newFeatured,
+      isFree: newIsFree,
       cutReady: false,
       privateFilePath: newPrivateFilePath.trim() || undefined,
       description:
         newDescription.trim() ||
-        "طرح آماده برش با خطوط کاملاً بسته و بهینه‌شده برای دستگاه‌های کارگاهی.",
+        `فایل برداری ${newTitle.trim()} برای استفاده در کارگاه. پیش از برش، ابعاد و مسیرهای فایل را بررسی کنید.`,
     });
+    setSavingNewProduct(false);
+    if (!result.ok) { notify(result.error || "ثبت محصول ناموفق بود."); return; }
     setNewTitle("");
+    setNewPrice("");
+    setNewDimensions("");
+    setNewThickness("");
+    setNewCatalogName("");
+    setNewDescription("");
+    setNewPreviewImage("");
     setNewDxfFileUrl("");
     setNewPrivateFilePath("");
     setNewFormats(["DXF"]);
     setNewOriginalPrice("");
     setNewFeatured(false);
-    notify("محصول جدید با موفقیت به فروشگاه اضافه شد.");
+    setNewIsFree(false);
+    setShowNewProduct(false);
+    notify("محصول جدید در دیتابیس ثبت شد.");
   };
 
   return (
-    <div dir="rtl" className="mx-auto my-6 max-w-[1700px] px-3 sm:px-6">
-      <div className="grid items-start gap-4 lg:grid-cols-[250px_minmax(0,1fr)]">
+    <div dir="rtl" className="admin-workspace mx-auto my-6 max-w-[1700px] px-3 sm:px-6">
+      <div className="admin-layout grid items-start gap-4 lg:grid-cols-[270px_minmax(0,1fr)]">
       <aside className="min-w-0">
       {/* Navigation Tabs */}
       <AdminNavigation active={activeTab} onSelect={(id) => setActiveTab(id as AdminTab)} items={[
@@ -642,19 +664,19 @@ export default function AdminPanelPage() {
         ]} />
 
       </aside>
-      <div className="min-w-0 rounded-3xl bg-[#090c12] text-gray-100 p-4 sm:p-6 shadow-xl space-y-7">
+      <div className="admin-content min-w-0 rounded-3xl bg-[#090c12] text-gray-100 p-4 sm:p-6 shadow-xl space-y-7">
       {/* Top Bar */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-6">
+      <div className="admin-topbar flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-6">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-400">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <div>
             <h1 className="text-2xl font-black text-white">
-              داشبورد مدیریت فروشگاه
+              مرکز مدیریت فروشگاه
             </h1>
             <p className="text-xs text-gray-400 mt-0.5">
-              تایید پرداخت‌های کارت‌به‌کارت، مدیریت محصولات، کدهای تخفیف و سفارش‌های اختصاصی
+              مدیریت کاتالوگ، سفارش‌ها، مشتریان و تنظیمات فروشگاه
             </p>
           </div>
         </div>
@@ -718,8 +740,8 @@ export default function AdminPanelPage() {
 
       {/* KPI Cards */}
       {activeTab === "dashboard" && (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
+      <div className="admin-metrics grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div data-tone="green" className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
           <div className="flex items-center justify-between text-xs text-gray-400">
             <span>درآمد تاییدشده</span>
             <TrendingUp className="h-4 w-4 text-emerald-400" />
@@ -729,7 +751,7 @@ export default function AdminPanelPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-5">
+        <div data-tone="amber" className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-5">
           <div className="flex items-center justify-between text-xs text-amber-200">
             <span>در انتظار بررسی پرداخت</span>
             <CreditCard className="h-4 w-4 text-amber-400" />
@@ -742,7 +764,7 @@ export default function AdminPanelPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
+        <div data-tone="cyan" className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
           <div className="flex items-center justify-between text-xs text-gray-400">
             <span>محصولات کاتالوگ</span>
             <Package className="h-4 w-4 text-cyan-400" />
@@ -757,7 +779,7 @@ export default function AdminPanelPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
+        <div data-tone="purple" className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
           <div className="flex items-center justify-between text-xs text-gray-400">
             <span>کاربران ثبت‌نام‌شده</span>
             <Users className="h-4 w-4 text-purple-400" />
@@ -779,7 +801,11 @@ export default function AdminPanelPage() {
       {activeTab === "modules" && <ModulesCenter onSelect={(id) => setActiveTab(id as AdminTab)} />}
 
       {activeTab === "dashboard" && (
-        <section className="space-y-5" aria-label="نمای کلی مدیریت فروشگاه">
+        <section className="admin-dashboard space-y-5" aria-label="نمای کلی مدیریت فروشگاه">
+          <div className="admin-section-heading">
+            <div><p className="admin-kicker">نمای کلی</p><h2>وضعیت فروشگاه</h2></div>
+            <span className="admin-live-label"><span aria-hidden="true" /> داده‌های فروشگاه</span>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <button type="button" className="rounded-2xl border border-cyan-400/25 bg-cyan-400/5 p-5 text-right hover:bg-cyan-400/10"
               onClick={() => { setProductSearch(""); setProductCatFilter("همه طرح‌ها"); setMissingProductFileOnly(false); setProductPage(1); setActiveTab("products"); }}>
@@ -1013,13 +1039,23 @@ export default function AdminPanelPage() {
       {/* TAB 2: PRODUCTS (WOOCOMMERCE STYLE) */}
       {activeTab === "products" && (
         <section className="space-y-5" aria-labelledby="products-heading">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="products-heading" className="text-lg font-black text-white">مدیریت محصولات</h2>
+          <div className="admin-product-toolbar flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="products-heading" className="text-lg font-black text-white">مدیریت محصولات</h2>
+              <p className="mt-1 text-xs text-gray-400">جست‌وجو، ویرایش و دسته‌بندی طرح‌ها</p>
+            </div>
             <button
               type="button"
               aria-expanded={showNewProduct}
               aria-controls="new-product-form"
-              onClick={() => setShowNewProduct((open) => !open)}
+              onClick={() => {
+                setShowNewProduct(!showNewProduct);
+                if (!showNewProduct) requestAnimationFrame(() => {
+                  const title = document.getElementById("new-product-title");
+                  title?.scrollIntoView({ block: "center", behavior: "smooth" });
+                  title?.focus({ preventScroll: true });
+                });
+              }}
               className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-black hover:bg-amber-400"
             >
               <Plus className="h-4 w-4" />
@@ -1035,15 +1071,23 @@ export default function AdminPanelPage() {
               <Plus className="h-4 w-4 text-amber-400" />
               افزودن محصول جدید
             </h2>
+            <label className="block space-y-1 text-xs font-bold text-gray-300">
+              <span>عنوان محصول</span>
             <input
+              id="new-product-title"
               type="text"
               required
+              aria-label="عنوان محصول جدید"
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="عنوان طرح DXF *"
               className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
             />
+            </label>
+            <label className="block space-y-1 text-xs font-bold text-gray-300">
+              <span>دسته‌بندی</span>
             <select
+              aria-label="دسته‌بندی محصول جدید"
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
@@ -1054,22 +1098,44 @@ export default function AdminPanelPage() {
                 </option>
               ))}
             </select>
-            <div className="grid grid-cols-2 gap-2">
+            </label>
+            <label className="flex items-center gap-2 rounded-xl border border-white/10 p-3 text-xs text-gray-200">
+              <input type="checkbox" checked={newIsFree} className="accent-amber-500"
+                onChange={(e) => {
+                  setNewIsFree(e.target.checked);
+                  if (e.target.checked) setNewPrice("0");
+                  else if (newPrice === "0") setNewPrice("");
+                }} />
+              نمایش در صفحه طرح‌های رایگان
+            </label>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label className="space-y-1 text-xs text-gray-300"><span>قیمت فروش (تومان)</span>
               <input
                 type="number"
+                required min={0} step={1}
+                aria-label="قیمت فروش به تومان"
                 value={newPrice}
                 onChange={(e) => setNewPrice(e.target.value)}
+                readOnly={newIsFree}
                 placeholder="قیمت فروش (تومان)"
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
               />
+              </label>
+              <label className="space-y-1 text-xs text-gray-300"><span>قیمت قبل از تخفیف</span>
               <input
                 type="number"
+                min={0} step={1}
+                aria-label="قیمت قبل از تخفیف به تومان"
                 value={newOriginalPrice}
                 onChange={(e) => setNewOriginalPrice(e.target.value)}
                 placeholder="قیمت قبل تخفیف (اختیاری)"
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
               />
+              </label>
             </div>
+            <details className="admin-product-details">
+              <summary>توضیحات و مشخصات تکمیلی</summary>
+              <div className="space-y-2">
             <input
               type="text"
               value={newCatalogName}
@@ -1100,6 +1166,8 @@ export default function AdminPanelPage() {
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
               />
             </div>
+              </div>
+            </details>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-[11px] text-gray-400">عکس پیش‌نمایش محصول</label>
@@ -1130,6 +1198,8 @@ export default function AdminPanelPage() {
                 dir="ltr"
               />
             </div>
+            <details className="admin-product-details">
+              <summary>نمونه عمومی اختیاری</summary>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-[11px] text-gray-400">لینک فایل عمومی (فقط نمونهٔ رایگان)</label>
@@ -1160,12 +1230,13 @@ export default function AdminPanelPage() {
                 dir="ltr"
               />
             </div>
+            </details>
             <div className="space-y-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3">
               <div className="flex items-center justify-between gap-2">
-                <label className="block text-[11px] font-bold text-amber-200">فایل اصلی محصول (خصوصی)</label>
+                <span className="block text-[11px] font-bold text-amber-200">فایل اصلی محصول (خصوصی و ضروری)</span>
                 <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-amber-500/15 px-2.5 py-1 text-[10px] font-bold text-amber-200 hover:bg-amber-500/25">
                   <Upload className="h-3 w-3" />
-                  {uploadingNewPrivate ? "در حال بارگذاری..." : "انتخاب فایل ZIP"}
+                  {uploadingNewPrivate ? "در حال بارگذاری..." : "انتخاب فایل اصلی"}
                   <input
                     type="file"
                     accept=".zip,.dxf,.cdr,.dwg,.svg"
@@ -1256,9 +1327,10 @@ export default function AdminPanelPage() {
             </div>
             <button
               type="submit"
-              className="w-full rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
+              disabled={savingNewProduct || uploadingNewImg || uploadingNewDxf || uploadingNewPrivate}
+              className="w-full rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer disabled:opacity-60"
             >
-              انتشار محصول
+              {savingNewProduct ? "در حال ثبت محصول..." : "انتشار محصول"}
             </button>
           </form>
 
@@ -1353,7 +1425,7 @@ export default function AdminPanelPage() {
             {visibleProducts.map((p) => (
               <div
                 key={p.id}
-                className="rounded-2xl border border-white/10 bg-[#0b0e15] p-3.5 space-y-2.5"
+                className="admin-product-row rounded-2xl border border-white/10 bg-[#0b0e15] p-3.5 space-y-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -1376,10 +1448,17 @@ export default function AdminPanelPage() {
                         aria-label="عنوان محصول"
                         disabled={movingProducts}
                         defaultValue={p.title}
-                        onBlur={(event) => {
+                        onBlur={async (event) => {
+                          const input = event.currentTarget;
                           const title = event.target.value.trim();
                           event.target.value = title || p.title;
-                          if (title && title !== p.title) updateProduct(p.id, { title });
+                          if (title && title !== p.title) {
+                            const result = await updateProduct(p.id, { title });
+                            if (!result.ok) {
+                              input.value = p.title;
+                              notify(result.error || "ذخیرهٔ عنوان ناموفق بود.");
+                            } else notify("عنوان محصول ذخیره شد.");
+                          }
                         }}
                         className="w-full bg-transparent text-sm font-bold text-white focus:outline-none focus:underline"
                       />
@@ -1387,13 +1466,15 @@ export default function AdminPanelPage() {
                         {p.category} • کد: {p.id} • {p.downloads} دانلود
                       </p>
                       <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${p.privateFilePath || p.dxfFileUrl ? "bg-emerald-400/10 text-emerald-300" : "bg-amber-400/10 text-amber-300"}`}>
-                        {p.privateFilePath ? "فایل خصوصی آماده دانلود" : p.dxfFileUrl ? "لینک دانلود ثبت شده" : "فایل اصلی ثبت نشده"}
+                        {p.privateFilePath ? "مسیر فایل خصوصی ثبت شده" : p.dxfFileUrl ? "لینک دانلود ثبت شده" : "فایل اصلی ثبت نشده"}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <input
+                  <div className="admin-product-actions flex flex-wrap items-center gap-2">
+                    <label className="admin-price-field">
+                      <span>قیمت (تومان)</span>
+                      <input
                       key={p.price}
                       type="number"
                       min={0}
@@ -1410,11 +1491,12 @@ export default function AdminPanelPage() {
                           if (!result.ok) {
                             input.value = String(p.price);
                             notify(result.error || "ذخیرهٔ قیمت ناموفق بود.");
-                          }
+                          } else notify("قیمت محصول ذخیره شد.");
                         }
                       }}
-                      className="w-28 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-amber-300 tabular-nums"
-                    />
+                        className="w-28 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-amber-300 tabular-nums"
+                      />
+                    </label>
                     <button
                       type="button"
                       onClick={() => {
@@ -1423,12 +1505,16 @@ export default function AdminPanelPage() {
                         setEditingProduct(p);
                       }}
                       disabled={movingProducts}
-                      className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/15 px-2.5 py-1.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
+                      className="admin-edit-button inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
                       title="ویرایش کامل محصول"
                     >
                       <Pencil className="h-3.5 w-3.5" />
-                      ویرایش
+                      ویرایش کامل
                     </button>
+                    <Link href={`/product/${p.slug}`} target="_blank" rel="noopener noreferrer"
+                      className="rounded-lg border border-white/10 px-2.5 py-2 text-xs text-gray-300 hover:bg-white/10">
+                      مشاهده
+                    </Link>
                     <button
                       type="button"
                       onClick={() => {
@@ -1446,7 +1532,9 @@ export default function AdminPanelPage() {
                   </div>
                 </div>
 
-                <input
+                <details className="admin-product-details">
+                  <summary>لینک عمومی فایل</summary>
+                  <input
                   key={p.dxfFileUrl ?? ""}
                   type="text"
                   dir="ltr"
@@ -1460,7 +1548,8 @@ export default function AdminPanelPage() {
                   }}
                   placeholder="لینک دانلود فایل اصلی DXF (مثلاً از Supabase Storage)..."
                   className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-1.5 text-[11px] text-cyan-200 placeholder:text-gray-600 focus:border-cyan-400 focus:outline-none"
-                />
+                  />
+                </details>
               </div>
             ))}
             {productPageCount > 1 && (

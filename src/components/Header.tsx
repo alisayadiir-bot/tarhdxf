@@ -120,7 +120,7 @@ export default function Header() {
       <div className="vb-header-row mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
         {/* Right: Logo + Search Bar */}
         <div className="flex min-w-0 flex-1 items-center gap-4">
-          <Link href="/" className="group flex min-w-0 max-w-full items-center gap-2 sm:gap-2.5" aria-label={siteConfig.brandName}>
+          <Link href="/" className="store-brand group flex min-w-0 max-w-full items-center gap-2 sm:gap-2.5" aria-label={siteConfig.brandName}>
             <img
               src="/brand-logo.jpg"
               alt="نشان برند طرح DXF"
@@ -128,11 +128,11 @@ export default function Header() {
             />
             <div className="min-w-0 overflow-hidden leading-tight">
               <span
-                className="line-clamp-2 break-words font-[family-name:var(--font-vazirmatn)] text-sm font-extrabold leading-5 sm:line-clamp-1 sm:text-xl sm:leading-7"
+                className="block truncate font-[family-name:var(--font-vazirmatn)] text-lg font-extrabold leading-6 sm:text-xl sm:leading-7"
                 title={siteConfig.brandName}
                 style={{ color: siteConfig.primaryColor || "#ef394e" }}
               >
-                {siteConfig.brandName}
+                {siteConfig.brandName.length > 24 ? "tarhdxf" : siteConfig.brandName}
               </span>
               <span className="hidden sm:block text-[10px] text-[var(--dk-muted)]">
                 {siteConfig.brandSubtitle}

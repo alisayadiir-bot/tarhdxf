@@ -253,6 +253,25 @@ export async function upsertProductToSupabase(
   return { ok: res.ok, error: res.error };
 }
 
+export async function createProductInSupabase(cfg: SupabaseConfig, product: DxfProduct) {
+  try {
+    if (!(await getAdminAccessToken(cfg))) {
+      return { ok: false as const, error: "نشست مدیر فعال نیست. دوباره وارد پنل شوید." };
+    }
+    const { data, error } = await getAdminClient(cfg)
+      .from("products")
+      .insert({ id: product.id, data: product })
+      .select("id,data")
+      .single();
+    if (error || data?.id !== product.id) {
+      return { ok: false as const, error: error?.message || "ثبت محصول در دیتابیس تأیید نشد." };
+    }
+    return { ok: true as const, product: data.data as DxfProduct };
+  } catch (error) {
+    return { ok: false as const, error: error instanceof Error ? error.message : "ارتباط با دیتابیس برقرار نشد." };
+  }
+}
+
 export async function saveExistingProductToSupabase(cfg: SupabaseConfig, product: DxfProduct) {
   try {
     if (!(await getAdminAccessToken(cfg))) {

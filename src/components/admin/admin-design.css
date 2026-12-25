@@ -1,0 +1,195 @@
+/* The management workspace has its own surfaces and keeps storefront styles intact. */
+.admin-login {
+  background: radial-gradient(ellipse at 50% 45%, #ccdce866, transparent 48%);
+}
+.admin-login form {
+  background: linear-gradient(145deg, #20303e, #101720);
+  border-color: #394b5a;
+}
+.admin-login input { min-height: 44px; }
+.admin-workspace {
+  --admin-bg: #111823;
+  --admin-panel: #192330;
+  --admin-line: #ffffff1c;
+  --admin-accent: #60dfd2;
+  --admin-muted: #aab8c7;
+  font-family: var(--font-vazirmatn, Tahoma, sans-serif);
+}
+
+.admin-workspace .admin-layout { align-items: start; }
+.admin-workspace .admin-content {
+  background: radial-gradient(ellipse at 100% 0%, #203342 0, transparent 29rem),
+    linear-gradient(150deg, #121b26, #0d131c 65%) !important;
+  border: 1px solid #283745;
+  box-shadow: 0 20px 55px -25px #12203088;
+  min-height: 65vh;
+}
+.admin-workspace .admin-nav {
+  background: linear-gradient(160deg, #22313f, #141d28 55%, #101720);
+  border-color: #344452;
+  box-shadow: 0 14px 35px -20px #122030aa;
+}
+.admin-workspace .admin-nav-mark {
+  display: inline-flex;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #60dfd244;
+  border-radius: 12px;
+  background: #60dfd219;
+  color: #8deee3;
+}
+.admin-workspace .admin-nav-heading {
+  border-bottom: 1px solid var(--admin-line);
+  padding-bottom: 14px;
+}
+.admin-workspace .admin-topbar {
+  padding: 0 0 20px;
+  border-color: var(--admin-line);
+}
+.admin-workspace .admin-topbar h1 {
+  font-size: clamp(1.25rem, 2.1vw, 1.8rem);
+  line-height: 1.5;
+  letter-spacing: -.025em;
+}
+.admin-workspace .admin-topbar p { color: var(--admin-muted); line-height: 1.8; }
+.admin-workspace .admin-metrics > div {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--admin-line);
+  background: linear-gradient(145deg, #202d3b, #151e29);
+  box-shadow: inset 0 1px 0 #ffffff0a, 0 8px 20px -14px #0009;
+}
+.admin-workspace .admin-metrics > div::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 42px;
+  height: 3px;
+  border-radius: 0 0 8px 0;
+  background: var(--metric-accent, var(--admin-accent));
+}
+.admin-workspace .admin-metrics [data-tone="green"] { --metric-accent: #5ce4a9; }
+.admin-workspace .admin-metrics [data-tone="amber"] { --metric-accent: #f7bc60; }
+.admin-workspace .admin-metrics [data-tone="cyan"] { --metric-accent: #63dce7; }
+.admin-workspace .admin-metrics [data-tone="purple"] { --metric-accent: #bb9cfa; }
+.admin-workspace .admin-metrics > div > p:first-of-type {
+  color: var(--metric-accent) !important;
+  font-size: clamp(1.1rem, 1.7vw, 1.65rem);
+  line-height: 1.6;
+}
+.admin-workspace .admin-metrics > div > div { color: var(--admin-muted); }
+.admin-workspace .admin-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.admin-workspace .admin-kicker {
+  color: var(--admin-accent);
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.admin-workspace .admin-section-heading h2 {
+  color: #f4f8fc;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.admin-workspace .admin-live-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid #60dfd238;
+  border-radius: 999px;
+  color: #9ee9df;
+  background: #60dfd210;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.admin-workspace .admin-live-label span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #60dfd2;
+}
+.admin-workspace .admin-dashboard article {
+  background: linear-gradient(145deg, #1a2633, #141d28);
+  border-color: var(--admin-line);
+  box-shadow: 0 10px 24px -18px #000b;
+}
+.admin-workspace :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid #6de6d9;
+  outline-offset: 3px;
+}
+.admin-workspace :is(input, select, textarea) { color-scheme: dark; }
+.admin-workspace :is(input, select, textarea)::placeholder { color: #9baabc; }
+.admin-workspace button { transition: background-color .16s, border-color .16s, color .16s; }
+.admin-workspace .admin-product-toolbar {
+  position: sticky;
+  top: 8.5rem;
+  z-index: 15;
+  padding: 12px;
+  border: 1px solid var(--admin-line);
+  border-radius: 14px;
+  background: #172330;
+  box-shadow: 0 8px 18px -14px #000b;
+}
+.admin-workspace .admin-product-row {
+  background: linear-gradient(140deg, #192431, #111a25);
+  border-color: var(--admin-line);
+}
+.admin-workspace .admin-product-row:hover { border-color: #60dfd244; }
+.admin-workspace .admin-price-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+.admin-workspace .admin-price-field input { min-height: 34px; }
+.admin-workspace .admin-edit-button {
+  min-height: 40px;
+  background: #60dfd21c;
+  border: 1px solid #60dfd24a;
+  color: #9cf3e8;
+}
+.admin-workspace .admin-product-details {
+  border-top: 1px solid var(--admin-line);
+  padding-top: 8px;
+}
+.admin-workspace .admin-product-details summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--admin-muted);
+  font-size: 11px;
+}
+.admin-workspace .admin-product-details input { margin-top: 8px; }
+
+@media (min-width: 1024px) {
+  .admin-workspace .admin-nav {
+    max-height: calc(100dvh - 7rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #526779 transparent;
+  }
+}
+@media (max-width: 639px) {
+  .admin-workspace { margin-block: 12px; }
+  .admin-workspace .admin-content { padding: 14px; border-radius: 20px; }
+  .admin-workspace .admin-metrics > div { padding: 12px; border-radius: 14px; }
+  .admin-workspace .admin-metrics > div > div { align-items: flex-start; gap: 6px; }
+  .admin-workspace .admin-metrics > div > div svg { flex-shrink: 0; }
+  .admin-workspace .admin-topbar { padding-bottom: 14px; }
+  .admin-workspace .admin-product-toolbar { top: 7rem; padding: 9px; }
+  .admin-workspace .admin-product-actions { width: 100%; }
+  .admin-workspace .admin-product-actions .admin-edit-button { margin-inline-start: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-workspace button { transition: none; }
+}

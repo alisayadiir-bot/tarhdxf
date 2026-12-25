@@ -44,6 +44,7 @@ import {
   upsertBlogPostToSupabase,
   upsertOrderToSupabase,
   upsertProductToSupabase,
+  createProductInSupabase,
   saveExistingProductToSupabase,
   saveAccountingEntryToSupabase,
   upsertSettingToSupabase,
@@ -110,7 +111,7 @@ interface StoreContextValue {
   applyVerifiedPayment: (orderId: string, trackingCode?: string | number | null) => void;
   addProduct: (
     product: Omit<DxfProduct, "id" | "downloads" | "rating" | "createdAt">
-  ) => void;
+  ) => Promise<{ ok: boolean; error?: string }>;
   updateProduct: (
     productId: string,
     patch: Partial<Omit<DxfProduct, "id" | "createdAt">>
@@ -558,18 +559,29 @@ export function StoreProvider({ children, initialSiteConfig }: {
     return false;
   };
 
-  const addProduct = (
+  const addProduct = async (
     product: Omit<DxfProduct, "id" | "downloads" | "rating" | "createdAt">
   ) => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg) return { ok: false, error: "اتصال دیتابیس تنظیم نشده است." };
     const newProd: DxfProduct = {
       ...product,
       id: `dxf-${Date.now()}`,
       downloads: 0,
-      rating: 5.0,
+      rating: 0,
       createdAt: "امروز",
     };
-    setProducts((prev) => [newProd, ...prev]);
-    runCloudSave((cfg) => upsertProductToSupabase(cfg, newProd));
+    setSyncStatus("saving");
+    const result = await createProductInSupabase(cfg, newProd);
+    if (!result.ok) {
+      setSyncStatus("error");
+      setLastSyncError(result.error);
+      return result;
+    }
+    setProducts((prev) => [result.product, ...prev]);
+    setSyncStatus("saved");
+    setLastSyncError(null);
+    return { ok: true };
   };
 
   const updateProduct = async (
