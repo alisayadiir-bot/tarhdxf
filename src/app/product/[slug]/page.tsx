@@ -96,7 +96,6 @@ export default async function ProductPage({
             }
           : undefined,
         sku: product.id,
-        category: product.category,
         brand: {
           "@type": "Brand",
           name: "tarhdxf",
@@ -107,6 +106,38 @@ export default async function ProductPage({
           priceCurrency: "IRR",
           price: product.price * 10,
           availability: "https://schema.org/InStock",
+          hasMerchantReturnPolicy: {
+            "@type": "MerchantReturnPolicy",
+            applicableCountry: "IR",
+            returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+          },
+          shippingDetails: {
+            "@type": "OfferShippingDetails",
+            shippingRate: {
+              "@type": "MonetaryAmount",
+              value: 0,
+              currency: "IRR",
+            },
+            shippingDestination: {
+              "@type": "DefinedRegion",
+              addressCountry: "IR",
+            },
+            deliveryTime: {
+              "@type": "ShippingDeliveryTime",
+              handlingTime: {
+                "@type": "QuantitativeValue",
+                minValue: 0,
+                maxValue: 0,
+                unitCode: "DAY",
+              },
+              transitTime: {
+                "@type": "QuantitativeValue",
+                minValue: 0,
+                maxValue: 0,
+                unitCode: "DAY",
+              },
+            },
+          },
         },
       },
       {
