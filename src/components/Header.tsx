@@ -18,6 +18,8 @@ import {
   Sparkles,
   Download,
   Calculator,
+  Trees,
+  GraduationCap,
   ArrowLeft,
   ChevronDown,
 } from "lucide-react";
@@ -34,6 +36,16 @@ export default function Header() {
   );
   const pageGroups = groupNavigation(getInfoPages(customPages), (page) => siteConfig.pageParents?.[page.id]);
   const resources = getResourceNavigation(siteConfig.resourceNavigation).filter((entry) => !entry.hidden);
+  const featuredLinks = (close: () => void) => ["zahedancnc", "corel"].map(id => {
+    const entry = resources.find(item => item.id === id);
+    if (!entry) return null;
+    const workshop = id === "zahedancnc";
+    const Icon = workshop ? Trees : GraduationCap;
+    return <Link key={id} href={entry.href} onClick={close}
+      className={`inline-flex min-w-0 items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-bold transition md:py-1.5 ${workshop ? "bg-[#f8eee1] text-[#754525] hover:bg-[#f1dec6]" : "bg-teal-50 text-teal-900 hover:bg-teal-100"}`}>
+      <Icon className="size-4 shrink-0" aria-hidden="true"/><span className="truncate md:max-w-28">{entry.label}</span>
+    </Link>;
+  });
   const categoryMenu = (close: () => void) => <>{categoryGroups.map(({ item, children }) => (
     <div key={item.id} className="space-y-1 rounded-xl bg-[#f7f7f8] p-1">
       <Link href={getCategoryHref(item.id, children.length > 0)} onClick={close} className="block rounded-lg px-2 py-2 font-semibold leading-5 text-[var(--dk-secondary)] hover:bg-white hover:text-[var(--dk-red)]">
@@ -46,12 +58,12 @@ export default function Header() {
       ))}
     </div>
   ))}<div className="space-y-1 rounded-xl bg-[#eef6f5] p-1">
-    {resources.filter((entry) => ["learning", "corel", "autocad", "wood-cnc"].includes(entry.id)).map((entry) =>
+    {resources.filter((entry) => ["learning", "autocad", "wood-cnc"].includes(entry.id)).map((entry) =>
       <Link key={entry.id} href={entry.href} onClick={close} className={entry.id === "learning"
         ? "block rounded-lg px-2 py-2 font-semibold text-teal-900 hover:bg-white"
         : "block rounded-lg border-r border-teal-200 px-2 py-1.5 text-[var(--dk-muted)] hover:text-[var(--dk-red)]"}>{entry.label}</Link>)}
   </div>
-  {resources.filter((entry) => ["stl", "zahedancnc"].includes(entry.id)).map((entry) =>
+  {resources.filter((entry) => entry.id === "stl").map((entry) =>
     <Link key={entry.id} href={entry.href} onClick={close} className="block rounded-xl bg-[#f7f7f8] px-3 py-3 font-semibold text-[var(--dk-secondary)] hover:bg-white hover:text-[var(--dk-red)]">{entry.label}</Link>)}
   </>;
   const infoMenu = (close: () => void) => pageGroups.map(({ item, children }) => (
@@ -320,13 +332,7 @@ export default function Header() {
           )}
 
           <nav aria-label="پیوندهای اصلی" className="flex min-w-0 flex-1 items-center justify-end gap-2 whitespace-nowrap lg:gap-4">
-            <Link
-              href="/tools/calculator"
-              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 font-semibold text-[var(--dk-secondary)] hover:text-[var(--dk-red)] transition"
-            >
-              <Calculator className="h-3.5 w-3.5" />
-              ماشین‌حساب برش
-            </Link>
+            {featuredLinks(() => { setCategoriesOpen(false); setMoreOpen(false); })}
             <Link
               href="/blog"
               className="shrink-0 whitespace-nowrap font-semibold text-[var(--dk-secondary)] hover:text-[var(--dk-red)] transition"
@@ -363,6 +369,9 @@ export default function Header() {
               </button>
               {moreOpen && (
                 <div id="desktop-more-menu" className="absolute left-0 top-full z-50 mt-1 grid max-h-[60dvh] min-w-48 gap-1 overflow-y-auto rounded-xl border border-[var(--dk-border)] bg-white p-2 shadow-xl">
+                  <Link href="/tools/calculator/" onClick={() => setMoreOpen(false)} className="flex items-center gap-2 rounded-lg border border-[var(--dk-border)] px-3 py-2 font-semibold text-[var(--dk-secondary)] hover:text-[var(--dk-red)]">
+                    <Calculator className="size-4" aria-hidden="true"/> ماشین‌حساب برش
+                  </Link>
                   {infoMenu(() => setMoreOpen(false))}
                 </div>
               )}
@@ -388,6 +397,7 @@ export default function Header() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="max-h-[60dvh] space-y-3 overflow-y-auto overscroll-contain border-t border-[var(--dk-border)] bg-white px-4 py-4 md:hidden">
+          <nav aria-label="دسترسی سریع" className="grid grid-cols-2 gap-2">{featuredLinks(() => setMobileOpen(false))}</nav>
           <div className="grid grid-cols-2 items-start gap-2 text-xs">
             {categoryMenu(() => setMobileOpen(false))}
           </div>
@@ -395,7 +405,6 @@ export default function Header() {
           <div className="grid grid-cols-2 gap-2 border-t border-[var(--dk-soft)] pt-3">
             {[
               { href: "/free", label: "طرح رایگان DXF" },
-              { href: "/tools/calculator", label: "ماشین‌حساب برش" },
               { href: "/blog", label: "مقالات آموزشی" },
             ].map((item) => (
               <Link
@@ -407,7 +416,13 @@ export default function Header() {
                 {item.label}
               </Link>
             ))}
-            {infoMenu(() => setMobileOpen(false))}
+            <details className="col-span-2 text-xs">
+              <summary className="cursor-pointer rounded-xl border border-[var(--dk-border)] px-3 py-3 font-bold">بیشتر</summary>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <Link href="/tools/calculator/" onClick={() => setMobileOpen(false)} className="flex items-center gap-1 rounded-lg border border-[var(--dk-border)] px-3 py-2 font-semibold"><Calculator className="size-4"/> ماشین‌حساب برش</Link>
+                {infoMenu(() => setMobileOpen(false))}
+              </div>
+            </details>
           </div>
 
           <div className="flex gap-2 pt-1">

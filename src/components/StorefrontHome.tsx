@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { getCatalogNavigation, getCategoryHref, getCategoryNames } from "@/lib/siteNavigation";
+import { getResourceNavigation, getCatalogNavigation, getCategoryHref, getCategoryNames } from "@/lib/siteNavigation";
 import { formatToman, useStore } from "@/lib/store";
 import { normalizeDigits } from "@/lib/smsParser";
 import { createProductSearch } from "@/lib/productSearch";
@@ -859,14 +859,19 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
 
       {/* FOOTER SPONSOR AD SLOT */}
       <AdBannerSlot position="footer" />
-      <section className="mx-auto my-6 flex max-w-7xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-rose-200 bg-gradient-to-l from-rose-50 to-white p-5">
-        <div>
-          <p className="text-xs font-bold text-rose-700">همکاری تجاری</p>
-          <h2 className="mt-1 text-lg font-black text-[#182331]">معرفی خدمات و تجهیزات کارگاهی</h2>
-          <p className="mt-1 text-xs leading-6 text-gray-600">برای نمایش تبلیغ مرتبط با CNC و برش لیزر در فروشگاه درخواست همکاری بدهید.</p>
-        </div>
-        <Link href="/advertise/" className="rounded-xl bg-[var(--dk-red)] px-4 py-3 text-xs font-bold text-white hover:bg-rose-700">درخواست تبلیغات</Link>
-      </section>
+      {getResourceNavigation(siteConfig.resourceNavigation).some(item => item.id === "zahedancnc" && !item.hidden) && (
+        <section aria-label="معرفی کارگاه زاهدان سی‌ان‌سی" className="relative isolate my-6 overflow-hidden rounded-2xl bg-[#291c15] text-white">
+          <img src="/zahedancnc/wood-studio.webp" alt="" loading="lazy" className="absolute inset-y-0 left-0 -z-20 h-full w-full object-cover object-center sm:w-2/3"/>
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-l from-[#241810] via-[#241810]/80 to-[#241810]/15 sm:via-[#241810]/65 sm:to-transparent"/>
+          <div className="max-w-md p-5 sm:px-9 sm:py-7">
+            <p className="flex items-center gap-2 text-xs font-bold text-[#f7cf98]"><Armchair className="size-4"/> کارگاه چوب زاهدان سی‌ان‌سی</p>
+            <h2 className="mt-2 text-xl font-black leading-relaxed text-white sm:text-2xl">ساخت میز، شلف و دیوارکوب چوبی</h2>
+            <p className="mt-1 text-sm leading-7 text-white">مدل‌ها را سه‌بعدی ببینید و با ابعاد دلخواه سفارش دهید.</p>
+            <Link href="/zahedancnc/" className="mt-4 inline-flex items-center gap-3 rounded-xl bg-[#ffdbac] px-4 py-3 text-sm font-black text-[#382417] transition hover:bg-white">مشاهده زاهدان CNC <ArrowLeft className="size-4"/></Link>
+          </div>
+        </section>
+      )}
+      <div className="mb-5 text-center text-xs"><Link href="/advertise/" className="font-bold text-[var(--dk-secondary)] underline underline-offset-4">درخواست تبلیغات</Link></div>
 
       {/* SEO GUIDE & FAQ SECTION (Boosts Google rankings for "طرح DXF", "فایل برش لیزر", "طرح CNC") */}
       <section className="rounded-2xl border border-[var(--dk-border)] bg-white p-6 sm:p-8 shadow-sm space-y-6">
