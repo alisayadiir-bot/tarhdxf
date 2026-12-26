@@ -10,7 +10,7 @@ import { createProductSearch } from "@/lib/productSearch";
 import { productImageAlt } from "@/lib/productImageAlt";
 import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import { DxfProduct, MachineType } from "@/types";
-import DxfSvgThumb from "@/components/DxfSvgThumb";
+import ProductArtwork from "./ProductArtwork";
 import ProductPreviewModal from "@/components/ProductPreviewModal";
 import AdBannerSlot from "@/components/AdBannerSlot";
 import { DiscountCarousel } from "@/components/DiscountOffers";
@@ -289,14 +289,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                     <div className="hero-3d-orbit pointer-events-none absolute hidden h-60 w-60 rounded-full border border-cyan-200/15 sm:block" />
                     <div className="hero-3d-orbit hero-3d-orbit-delayed pointer-events-none absolute hidden h-44 w-64 rounded-[50%] border border-rose-200/15 sm:block" />
                     <button type="button" className="hero-3d-card relative z-10 flex w-full items-center gap-3 cursor-pointer rounded-xl border border-white/60 bg-white/95 p-2 text-right shadow-lg shadow-black/25 transition sm:block sm:w-[86%] sm:rounded-2xl sm:shadow-2xl sm:shadow-black/40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-safe:hover:[transform:translateY(-4px)]" onClick={() => setPreviewProduct(activeSlide)}>
-                      <img
-                        src={heroPreviews[activeSlide.previewImage || ""] || activeSlide.previewImage}
-                      alt={productImageAlt(activeSlide, siteConfig.imageAltTemplate)}
-                        width={600}
-                        height={450}
-                        fetchPriority="high"
-                        className="h-16 w-20 shrink-0 rounded-lg bg-white object-contain p-1 sm:h-48 sm:w-full sm:rounded-xl sm:p-2"
-                      />
+                      <span className="mx-auto block w-16 shrink-0 rounded-lg sm:w-48"><ProductArtwork priority product={{...activeSlide, previewImage: heroPreviews[activeSlide.previewImage || ""] || activeSlide.previewImage}} alt={productImageAlt(activeSlide, siteConfig.imageAltTemplate)} /></span>
                       <div className="flex min-w-0 flex-1 flex-col items-start justify-between gap-1 px-1 text-[11px] font-bold text-[#111827] sm:flex-row sm:items-center sm:gap-2 sm:px-2 sm:pb-1 sm:pt-2">
                         <span className="line-clamp-2 sm:truncate">{activeSlide.title}</span>
                         <span className="shrink-0 rounded-md bg-[#111827] px-2 py-1 text-white">مشاهدهٔ طرح</span>
@@ -688,25 +681,16 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                     className="catalog-card group flex flex-col justify-between rounded-2xl border border-[var(--dk-border)] bg-white p-3 shadow-sm transition hover:border-[var(--dk-red)]/40 hover:shadow-lg sm:p-4"
                   >
                     <div className="space-y-3">
-                      <div className="catalog-preview relative overflow-hidden rounded-xl aspect-[4/3]">
-                        {product.previewImage ? (
-                          <img
-                            src={product.previewImage}
-                          alt={productImageAlt(product, siteConfig.imageAltTemplate)}
-                            width={400}
-                            height={300}
-                            loading="lazy"
-                            className="h-full w-full object-contain p-2"
-                          />
-                        ) : (
-                          <DxfSvgThumb pattern={product.pattern} />
-                        )}
+                      <div className="catalog-preview relative overflow-hidden rounded-xl aspect-square">
+                        <ProductArtwork product={product} alt={productImageAlt(product, siteConfig.imageAltTemplate)} />
                         <button
                           type="button"
                           aria-label={`پیش‌نمایش ${product.title}`}
                           onClick={() => setPreviewProduct(product)}
                           className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--dk-red-dark)]"
                         />
+                      </div>
+                      <div className="flex items-center gap-1 text-xs">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -719,7 +703,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                               ? "حذف از علاقه‌مندی‌ها"
                               : "افزودن به علاقه‌مندی‌ها"
                           }
-                          className={`absolute top-2.5 left-2.5 flex h-8 w-8 items-center justify-center rounded-full border shadow-sm transition cursor-pointer ${
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border shadow-sm transition cursor-pointer ${
                             isWishlisted
                               ? "border-[var(--dk-red)]/40 bg-white text-[var(--dk-red)]"
                               : "border-white/70 bg-white/90 text-[var(--dk-muted)] hover:text-[var(--dk-red)]"
@@ -732,12 +716,12 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                           />
                         </button>
                         {product.catalogName && (
-                          <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-lg bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[var(--dk-text)] shadow-sm">
+                          <span className="min-w-0 truncate rounded-lg bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[var(--dk-text)] shadow-sm">
                             {product.catalogName}
                           </span>
                         )}
                         {discountPct > 0 && (
-                          <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-full bg-[var(--dk-red)] px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm tabular-nums">
+                          <span className="pointer-events-none rounded-full bg-[var(--dk-red)] px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm tabular-nums">
                             {discountPct.toLocaleString("fa-IR")}٪
                           </span>
                         )}
@@ -747,7 +731,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                         <div className="flex items-center justify-between text-[11px]">
                           <span className={`inline-flex items-center gap-1 font-semibold ${product.cutReady ? "text-emerald-700" : "text-[var(--dk-muted)]"}`}>
                             {product.cutReady ? <CheckCircle2 className="h-3.5 w-3.5" /> : <span className="h-3.5 w-3.5 rounded-full border border-[#aeb2b9]" />}
-                            {product.cutReady ? "آماده برش (DXF)" : "فایل برداری"}
+                            {product.cutReady ? "آماده برش" : "فایل برداری"}
                           </span>
                           {productReviews.some((review) => review.productId === product.id && review.kind === "review") ? (
                             <span className="inline-flex items-center gap-1 font-bold text-[var(--dk-secondary)]">

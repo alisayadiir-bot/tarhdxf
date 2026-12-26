@@ -27,7 +27,7 @@ import BlogManagerTab from "@/components/admin/BlogManagerTab";
 import SeoManagerTab from "@/components/admin/SeoManagerTab";
 import SiteNavigationManager from "@/components/admin/SiteNavigationManager";
 import CatalogFileAudit from "@/components/admin/CatalogFileAudit";
-import AdminNavigation from "@/components/admin/AdminNavigation";
+import AdminNavigation, { sections, groups, isAdminTab, type AdminTab } from "@/components/admin/AdminNavigation";
 import ModulesCenter from "@/components/admin/ModulesCenter";
 import VisualBuilderManager from "@/components/admin/VisualBuilderManager";
 import AdRequestManager from "@/components/admin/AdRequestManager";
@@ -47,22 +47,16 @@ import {
 } from "@/lib/db";
 import { compressImageForUpload, formatFileSize } from "@/lib/imageCompression";
 import {
-  ShieldCheck,
   TrendingUp,
   Package,
-  PenTool,
-  ShoppingBag,
   Plus,
   Trash2,
   CheckCircle2,
   XCircle,
-  Tag,
   CreditCard,
   Lock,
   LogOut,
   Users,
-  Calculator,
-  Megaphone,
   MessageSquareCode,
   Download,
   Database,
@@ -73,32 +67,8 @@ import {
   RotateCcw,
   X,
   FileText,
-  BookOpen,
-  Trees,
   Search,
 } from "lucide-react";
-
-type AdminTab =
-  | "dashboard"
-  | "modules"
-  | "orders"
-  | "accounting"
-  | "customers"
-  | "ads"
-  | "ad-requests"
-  | "sms"
-  | "products"
-  | "zahedancnc"
-  | "corel-courses"
-  | "blog"
-  | "seo"
-  | "pages"
-  | "navigation"
-  | "visual-builder"
-  | "appearance"
-  | "coupons"
-  | "custom-orders"
-  | "settings";
 
 const PRODUCT_PAGE_SIZE = 20;
 
@@ -176,10 +146,35 @@ export default function AdminPanelPage() {
   const [adminEmail, setAdminEmail] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [authErr, setAuthErr] = useState("");
-  const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
+  const [activeTab, changeSection] = useState<AdminTab>("dashboard");
+  const ActiveIcon = sections[activeTab].icon;
+  const activeGroup = groups.find(group => group.ids.some(id => id === activeTab));
+  function focusSection() {
+    requestAnimationFrame(() => {
+      document.getElementById("admin-title")?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+  }
+  function setActiveTab(id: AdminTab) {
+    if (activeTab !== id) {
+      const url = new URL(window.location.href);
+      url.hash = "";
+      if (id === "dashboard") url.searchParams.delete("section");
+      else url.searchParams.set("section", id);
+      window.history.pushState(null, "", url.href);
+      changeSection(id);
+    }
+    focusSection();
+  }
   useEffect(() => {
-    const section = new URLSearchParams(window.location.search).get("section");
-    if (section === "corel-courses" || section === "zahedancnc" || section === "pages" || section === "blog") setActiveTab(section);
+    function readSection() {
+      const section = new URLSearchParams(window.location.search).get("section");
+      changeSection(isAdminTab(section) ? section : "dashboard");
+    }
+    function restore() { readSection(); focusSection(); }
+    readSection();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
   }, []);
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
   const [orderSearch, setOrderSearch] = useState("");
@@ -651,54 +646,26 @@ export default function AdminPanelPage() {
   return (
     <div dir="rtl" className="admin-workspace mx-auto my-6 max-w-[1700px] px-3 sm:px-6">
       <div className="admin-layout grid items-start gap-4 lg:grid-cols-[270px_minmax(0,1fr)]">
-      <aside className="min-w-0">
-      {/* Navigation Tabs */}
-      <AdminNavigation active={activeTab} onSelect={(id) => setActiveTab(id as AdminTab)} items={[
-          { id: "dashboard", label: "داشبورد", icon: TrendingUp },
-          { id: "modules", label: "مرکز امکانات مدیریت", icon: PenTool },
-          {
-            id: "orders",
-            label: `سفارش‌ها (${pendingOrdersCount})`,
-            icon: ShoppingBag,
-          },
-          { id: "accounting", label: "حسابداری و سود", icon: Calculator },
-          { id: "customers", label: `مشتریان (${customerList.length})`, icon: Users },
-          { id: "sms", label: "پیامک بانکی (آزادسازی خودکار)", icon: MessageSquareCode },
-          { id: "ads", label: "کمپین‌های تبلیغاتی", icon: Megaphone },
-          { id: "ad-requests", label: "درخواست‌های تبلیغات", icon: MessageSquareCode },
-          { id: "products", label: "محصولات", icon: Package },
-          { id: "zahedancnc", label: "صفحه زاهدان CNC", icon: Trees },
-          { id: "corel-courses", label: "کورل‌دراو و آپارات", icon: BookOpen },
-          { id: "blog", label: `مقالات و بلاگ (${blogPosts.length})`, icon: BookOpen },
-          { id: "seo", label: "سئو، ترب و دیجی‌کالا", icon: Search },
-          { id: "pages", label: `برگه‌ها و صفحات (${customPages.length})`, icon: FileText },
-          { id: "navigation", label: "دسته‌ها و صفحات مادر", icon: Tag },
-          { id: "visual-builder", label: "صفحه‌ساز بصری", icon: Palette },
-          { id: "appearance", label: "قالب، هدر و فوتر", icon: Palette },
-          { id: "coupons", label: "کد تخفیف", icon: Tag },
-          { id: "custom-orders", label: "طراحی اختصاصی", icon: PenTool },
-          { id: "settings", label: "تنظیمات و دیتابیس", icon: CreditCard },
-        ]} />
-
+      <aside className="min-w-0 lg:sticky lg:top-36">
+        <AdminNavigation active={activeTab} onSelect={setActiveTab} counts={{
+          products: products.length, orders: pendingOrdersCount, customers: customerList.length,
+          blog: blogPosts.length, pages: customPages.length,
+        }} />
       </aside>
       <div className="admin-content min-w-0 rounded-3xl bg-[#090c12] text-gray-100 p-4 sm:p-6 shadow-xl space-y-7">
       {/* Top Bar */}
-      <div className="admin-topbar flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-6">
+      <div className="admin-topbar flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between border-b border-white/10 pb-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-400">
-            <ShieldCheck className="h-6 w-6" />
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-rose-300/30 bg-rose-400/10 text-rose-200">
+            <ActiveIcon className="h-6 w-6" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-white">
-              مرکز مدیریت فروشگاه
-            </h1>
-            <p className="text-xs text-gray-400 mt-0.5">
-              مدیریت کاتالوگ، سفارش‌ها، مشتریان و تنظیمات فروشگاه
-            </p>
+            <p className="text-xs">{activeGroup?.label ?? "مدیریت فروشگاه"}</p>
+            <h1 id="admin-title" tabIndex={-1} className="font-black text-white outline-none">{sections[activeTab].label}</h1>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start xl:self-auto">
           <span
             className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold border ${
               syncStatus === "saving"
@@ -715,9 +682,9 @@ export default function AdminPanelPage() {
           >
             <Database className="h-3.5 w-3.5" />
             {syncStatus === "saving"
-              ? "در حال ذخیره در کلاد..."
+              ? "در حال ذخیره…"
               : syncStatus === "saved"
-                ? "ذخیره شد در کلاد"
+                ? "ذخیره شد"
                 : syncStatus === "error"
                   ? "خطا در ذخیره ابری"
                   : isSupabaseConnected
@@ -736,7 +703,7 @@ export default function AdminPanelPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-            {syncing ? "در حال همگام‌سازی..." : "همگام‌سازی دیتابیس"}
+            {syncing ? "در حال همگام‌سازی..." : "همگام‌سازی"}
           </button>
           <Link
             href="/"
@@ -755,23 +722,9 @@ export default function AdminPanelPage() {
         </div>
       </div>
 
-      {activeTab === "dashboard" && <section className="space-y-3">
-        <h2 className="font-black text-white">مدیریت سریع محتوا</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {([
-            ["corel-courses","آموزش کورل‌دراو","دوره‌ها، نمونه‌ها و آپارات", BookOpen],
-            ["zahedancnc","زاهدان CNC","مدل‌ها، تصاویر و اطلاعات کارگاه", Trees],
-            ["pages","برگه‌ها و سئو","عنوان و معرفی صفحه کورل", FileText],
-            ["blog","انتشار محتوا","مقاله، ویدئو و انتخاب صفحه", BookOpen],
-          ] as const).map(([id,title,sub,Icon]) => <button key={id} type="button" onClick={()=>setActiveTab(id)}
-            className="flex items-center gap-3 rounded-2xl border border-cyan-300/20 bg-cyan-400/5 p-4 text-right transition hover:bg-cyan-400/10">
-            <Icon className="shrink-0 text-cyan-300"/><span className="text-sm font-bold text-white">{title}<span className="mt-1 block text-xs font-normal text-slate-300">{sub}</span></span>
-          </button>)}
-        </div>
-      </section>}
       {/* KPI Cards */}
       {activeTab === "dashboard" && (
-      <div className="admin-metrics grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="admin-metrics grid grid-cols-2 gap-3 xl:grid-cols-4 [&>div]:flex [&>div]:min-w-0 [&>div]:flex-col [&>div]:[overflow-wrap:anywhere] [&_button]:mt-auto [&_button]:min-h-10 [&_button]:text-right [&_button]:text-xs [&_button]:font-bold [&_button]:text-white hover:[&_button]:underline">
         <div data-tone="green" className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
           <div className="flex items-center justify-between text-xs text-gray-400">
             <span>درآمد تاییدشده</span>
@@ -780,6 +733,7 @@ export default function AdminPanelPage() {
           <p className="mt-2 text-2xl font-black text-emerald-400 tabular-nums">
             {formatToman(paidRevenue)}
           </p>
+          <button type="button" onClick={() => setActiveTab("accounting")}>مشاهده حسابداری ←</button>
         </div>
 
         <div data-tone="amber" className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-5">
@@ -793,6 +747,10 @@ export default function AdminPanelPage() {
           <p className="mt-1 text-[11px] text-amber-100/70">
             کارت‌به‌کارت: {pendingCardOrdersCount.toLocaleString("fa-IR")} • آنلاین: {pendingOnlineOrdersCount.toLocaleString("fa-IR")}
           </p>
+          <button type="button" onClick={() => {
+            setShowTestOrders(false); setShowArchivedOrders(false); setOrderSearch("");
+            setOrderFilter(pendingOrdersCount ? "pending_verification" : "all"); setActiveTab("orders");
+          }}>{pendingOrdersCount ? "بررسی پرداخت‌ها" : "همه سفارش‌ها"} ←</button>
         </div>
 
         <div data-tone="cyan" className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
@@ -805,9 +763,13 @@ export default function AdminPanelPage() {
           </p>
           <p className={`mt-1 text-[11px] ${productsMissingDownload ? "text-amber-300" : "text-emerald-300"}`}>
             {productsMissingDownload
-              ? `${productsMissingDownload.toLocaleString("fa-IR")} طرح بدون فایل دانلود`
-              : "همه طرح‌ها فایل دانلود دارند"}
+              ? `${productsMissingDownload.toLocaleString("fa-IR")} طرح بدون مسیر دانلود`
+              : "مسیر دانلود همه طرح‌ها ثبت شده"}
           </p>
+          <button type="button" onClick={() => {
+            setProductSearch(""); setProductCatFilter("همه طرح‌ها"); setProductPage(1);
+            setMissingProductFileOnly(Boolean(productsMissingDownload)); setShowNewProduct(false); setActiveTab("products");
+          }}>{productsMissingDownload ? "بررسی موارد ناقص" : "مدیریت محصولات"} ←</button>
         </div>
 
         <div data-tone="purple" className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5">
@@ -818,6 +780,7 @@ export default function AdminPanelPage() {
           <p className="mt-2 text-2xl font-black text-white tabular-nums">
             {users.length.toLocaleString("fa-IR")} کاربر
           </p>
+          <button type="button" onClick={() => setActiveTab("customers")}>مشاهده مشتریان ←</button>
         </div>
       </div>
 
@@ -829,25 +792,25 @@ export default function AdminPanelPage() {
         </div>
       )}
 
-      {activeTab === "modules" && <ModulesCenter onSelect={(id) => setActiveTab(id as AdminTab)} />}
+      {activeTab === "modules" && <ModulesCenter onSelect={(id) => { if (isAdminTab(id)) setActiveTab(id); }} />}
 
       {activeTab === "dashboard" && (
         <section className="admin-dashboard space-y-5" aria-label="نمای کلی مدیریت فروشگاه">
-          <div className="admin-section-heading">
-            <div><p className="admin-kicker">نمای کلی</p><h2>وضعیت فروشگاه</h2></div>
-            <span className="admin-live-label"><span aria-hidden="true" /> داده‌های فروشگاه</span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-black text-white">دسترسی سریع</h2>
+            <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-700"
+              onClick={() => { setShowNewProduct(true); setActiveTab("products"); requestAnimationFrame(() => document.getElementById("new-product-title")?.focus()); }}>
+              <Plus size={18} aria-hidden="true" />افزودن محصول
+            </button>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <button type="button" className="rounded-2xl border border-cyan-400/25 bg-cyan-400/5 p-5 text-right hover:bg-cyan-400/10"
-              onClick={() => { setProductSearch(""); setProductCatFilter("همه طرح‌ها"); setMissingProductFileOnly(false); setProductPage(1); setActiveTab("products"); }}>
-              <span className="flex items-center gap-2 font-bold text-cyan-200"><Package className="h-4 w-4" /> مدیریت محصولات</span>
-              <span className="mt-2 block text-xs text-gray-300">جست‌وجو و ویرایش محصولات فروشگاه</span>
-            </button>
-            <button type="button" className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5 text-right hover:border-amber-400/40"
-              onClick={() => { setProductSearch(""); setProductCatFilter("همه طرح‌ها"); setMissingProductFileOnly(true); setProductPage(1); setActiveTab("products"); }}>
-              <p className="text-xs text-gray-400">محصول‌های نیازمند بررسی فایل</p>
-              <p className={`mt-2 text-xl font-black tabular-nums ${productsMissingDownload ? "text-amber-300" : "text-emerald-300"}`}>{productsMissingDownload.toLocaleString("fa-IR")}</p>
-            </button>
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {(["corel-courses", "zahedancnc", "pages", "blog"] as const).map(id => {
+              const { label, icon: Icon } = sections[id];
+              return <button key={id} type="button" onClick={() => setActiveTab(id)}
+                className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3 text-right text-xs font-bold text-white hover:border-rose-300/50 hover:bg-rose-400/10">
+                <Icon className="h-5 w-5 shrink-0 text-rose-200" aria-hidden="true" />{label}
+              </button>;
+            })}
           </div>
 
           <div className="grid gap-4 xl:grid-cols-5">
@@ -879,14 +842,6 @@ export default function AdminPanelPage() {
             </article>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { label: "ثبت محصول", tab: "products", icon: Package },
-              { label: "ثبت هزینه یا درآمد", tab: "accounting", icon: Calculator },
-              { label: "مدیریت مشتریان", tab: "customers", icon: Users },
-              { label: "تنظیم ظاهر سایت", tab: "appearance", icon: Palette },
-            ].map((action) => <button key={action.tab} type="button" onClick={() => setActiveTab(action.tab as AdminTab)} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0b0e15] p-4 text-right transition hover:border-amber-400/40 hover:bg-white/[0.04]"><span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/10 text-amber-300"><action.icon className="h-4 w-4" /></span><span className="text-xs font-bold text-white">{action.label}</span></button>)}
-          </div>
         </section>
       )}
 

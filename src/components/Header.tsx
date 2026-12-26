@@ -143,11 +143,11 @@ export default function Header() {
         <div className="flex min-w-0 flex-1 items-center gap-4">
           <Link href="/" className="store-brand group flex min-w-0 max-w-full items-center gap-2 sm:gap-2.5" aria-label={siteConfig.brandName}>
             <img
-              src="/brand-logo.jpg"
+              src="/tarhdxf-logo.webp"
               alt="نشان برند طرح DXF"
-              className="h-10 w-10 shrink-0 rounded-xl shadow-sm"
+              className="h-12 w-[72px] shrink-0 rounded-lg shadow-sm sm:h-14 sm:w-[84px]"
             />
-            <div className="min-w-0 overflow-hidden leading-tight">
+            <div className="hidden min-w-0 overflow-hidden leading-tight sm:block">
               <span
                 className="block truncate font-[family-name:var(--font-vazirmatn)] text-lg font-extrabold leading-6 sm:text-xl sm:leading-7"
                 title={siteConfig.brandName}

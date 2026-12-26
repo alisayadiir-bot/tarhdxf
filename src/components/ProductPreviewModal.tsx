@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { DxfProduct } from "@/types";
 import { formatToman, useStore } from "@/lib/store";
-import DxfSvgThumb from "./DxfSvgThumb";
+import ProductArtwork from "./ProductArtwork";
 import {
   X,
   ShoppingCart,
@@ -82,18 +82,8 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-start">
           {/* Real JPEG Preview */}
-          <div className="relative overflow-hidden rounded-2xl border border-[#e0e0e2] bg-[#f9f9fa] h-[280px] sm:h-[360px] flex items-center justify-center">
-            {product.previewImage ? (
-              <img
-                src={product.previewImage}
-                alt={`پیش‌نمایش طرح ${product.title}`}
-                className="h-full w-full object-contain p-2"
-              />
-            ) : (
-              <div className="w-full p-6">
-                <DxfSvgThumb pattern={product.pattern} />
-              </div>
-            )}
+          <div className="relative overflow-hidden rounded-2xl border border-[#e0e0e2] bg-[#f9f9fa] aspect-square w-full max-w-md mx-auto flex items-center justify-center">
+            <ProductArtwork product={product} />
           </div>
 
           {/* Specs & Purchase */}

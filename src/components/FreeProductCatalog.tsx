@@ -1,5 +1,6 @@
 "use client";
 
+import ProductArtwork from "./ProductArtwork";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -48,7 +49,7 @@ export default function FreeProductCatalog() {
       {free.map((product) => {
         const legacy = LEGACY_FREE_FILES[product.id];
         return <article key={product.id} className="flex flex-col gap-3 rounded-2xl border border-[#e0e0e2] bg-white p-4">
-          {product.previewImage && <img src={product.previewImage} alt={product.title} width={400} height={300} loading="lazy" className="aspect-[4/3] w-full rounded-xl bg-[#f5f5f7] object-contain" />}
+          <div className="rounded-xl"><ProductArtwork product={product} /></div>
           <h2 className="font-bold text-[#0c0c0c]">{product.title}</h2>
           <p className="text-xs text-[#62666d]">{product.formats.join(" و ")}</p>
           {legacy ? <a href={`/free-files/${legacy}.zip`} download className="mt-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white"><Download className="h-4 w-4" /> دانلود رایگان</a>

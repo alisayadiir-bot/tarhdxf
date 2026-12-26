@@ -14,3 +14,5 @@ Authenticated admin actions and real uploads were not exercised in browser QA.
 - Lead | Home navigation and workshop placement | Direct workshop and Corel links, calculator in More, workshop CTA before SEO guide. TypeScript passed. Live checks tracked in release report.
 - Lead | Corel free video gallery | Responsive illustrated cards, on-demand Aparat dialog and navigation. TypeScript passed. Existing admin list preserved.
 - Lead | Video and local SEO | Five verified Aparat dates/durations, own WebP covers, video sitemap extension, workshop opening hours. TypeScript passed. Both URLs initially unknown in Search Console.
+- Admin engineer | AdminNavigation and admin route | All 20 sections retained. SSR checked active states and invalid sections. Persian search, history, dashboard links and mobile menu updated. Authenticated live actions untested.
+- Lead | Shared catalog artwork and site identity | Provided WebP frame and logo, format labels from product records, unframed zoom. TypeScript passed. Local Chrome widths 320/390/1280, 12/12 initial cards with decoded photos, preview dialog, detail, free and admin HTTP 200. Deployment checked separately.

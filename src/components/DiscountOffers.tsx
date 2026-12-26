@@ -5,14 +5,14 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import { formatToman, useStore } from "@/lib/store";
 import type { DxfProduct } from "@/types";
-import DxfSvgThumb from "@/components/DxfSvgThumb";
+import ProductArtwork from "./ProductArtwork";
 
 export function OfferCard({ product }: { product: DxfProduct }) {
   const percent = product.originalPrice ? Math.round((1 - product.price / product.originalPrice) * 100) : 0;
   return (
     <Link href={`/product/${product.slug}`} className="flex min-w-0 flex-col rounded-xl bg-white p-2.5 text-[var(--dk-text)] shadow-sm focus-visible:outline-2">
-      <div className="aspect-[4/3] overflow-hidden rounded-lg bg-[var(--dk-bg)]">
-        {product.previewImage ? <img src={product.previewImage} alt={product.title} loading="lazy" className="h-full w-full object-contain p-1" /> : <DxfSvgThumb pattern={product.pattern} />}
+      <div className="aspect-square overflow-hidden rounded-lg bg-[var(--dk-bg)]">
+        <ProductArtwork product={product} />
       </div>
       <h3 className="mt-2 line-clamp-2 min-h-10 text-xs font-bold leading-5">{product.title}</h3>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-1 border-t border-[var(--dk-border)] pt-2">

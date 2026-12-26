@@ -7,6 +7,7 @@ import { formatToman, useStore } from "@/lib/store";
 import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import { productImageAlt } from "@/lib/productImageAlt";
 import { getCategoryHref } from "@/lib/siteNavigation";
+import ProductArtwork from "./ProductArtwork";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import StlPreview from "@/components/StlPreview";
 import {
@@ -209,21 +210,10 @@ export default function ProductDetailClient({ product, related }: Props) {
             type="button"
             onClick={() => setLightboxOpen(true)}
             aria-label="بزرگ‌نمایی تصویر پیش‌نمایش طرح"
-            className="group relative block w-full overflow-hidden rounded-2xl bg-[var(--dk-bg)] aspect-[4/3] border border-[var(--dk-border)] cursor-zoom-in text-right"
+            className="group relative block w-full overflow-hidden rounded-2xl bg-[var(--dk-bg)] aspect-square border border-[var(--dk-border)] cursor-zoom-in text-right"
           >
-            {liveProduct.previewImage ? (
-              <img
-                src={liveProduct.previewImage}
-                alt={productImageAlt(liveProduct, siteConfig.imageAltTemplate)}
-                width={800}
-                height={600}
-                fetchPriority="high"
-                className="h-full w-full object-contain bg-white p-2"
-              />
-            ) : (
-              <DxfSvgThumb pattern={liveProduct.pattern} />
-            )}
-            <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-xl bg-black/70 px-3 py-1.5 text-[11px] font-bold text-white backdrop-blur-xs opacity-90 group-hover:opacity-100 transition">
+            <ProductArtwork product={liveProduct} priority alt={productImageAlt(liveProduct, siteConfig.imageAltTemplate)} />
+            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-xl bg-black/70 px-3 py-1.5 text-[11px] font-bold text-white backdrop-blur-xs opacity-0 group-focus-visible:opacity-100 group-hover:opacity-100 transition">
               <Maximize2 className="h-3.5 w-3.5" />
               بزرگ‌نمایی تصویر
             </span>
@@ -695,19 +685,8 @@ export default function ProductDetailClient({ product, related }: Props) {
                 href={`/product/${item.slug}`}
                 className="rounded-2xl border border-[var(--dk-border)] bg-white p-4 hover:shadow-md transition space-y-2"
               >
-                <div className="aspect-[4/3] rounded-xl bg-[var(--dk-bg)] overflow-hidden">
-                  {item.previewImage ? (
-                    <img
-                      src={item.previewImage}
-                      alt={productImageAlt(item, siteConfig.imageAltTemplate)}
-                      width={400}
-                      height={300}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <DxfSvgThumb pattern={item.pattern} />
-                  )}
+                <div className="aspect-square rounded-xl bg-[var(--dk-bg)] overflow-hidden">
+                  <ProductArtwork product={item} alt={productImageAlt(item, siteConfig.imageAltTemplate)} />
                 </div>
                 <p className="text-xs font-bold text-[var(--dk-text)] line-clamp-1">
                   {item.title}

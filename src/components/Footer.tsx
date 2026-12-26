@@ -68,9 +68,9 @@ export default function Footer() {
           <div className="sm:col-span-2 lg:col-span-2 space-y-3">
             <div className="flex items-center gap-2.5">
               <img
-                src="/brand-logo.jpg"
+                src="/tarhdxf-logo.webp"
                 alt="نشان برند طرح DXF"
-                className="h-9 w-9 rounded-xl shadow-sm"
+                className="h-16 w-24 rounded-lg shadow-sm"
               />
               <span
                 className="font-[family-name:var(--font-mono)] text-lg font-black"

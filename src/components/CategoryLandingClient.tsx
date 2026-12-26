@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CategorySeoInfo, CATEGORY_SEO_LIST } from "@/data/categories";
 import { formatToman, useStore } from "@/lib/store";
 import { DxfProduct } from "@/types";
-import DxfSvgThumb from "@/components/DxfSvgThumb";
+import ProductArtwork from "./ProductArtwork";
 import ProductPreviewModal from "@/components/ProductPreviewModal";
 import {
   Check,
@@ -147,37 +147,26 @@ export default function CategoryLandingClient({
               className="catalog-card group flex flex-col justify-between rounded-2xl border border-[var(--dk-border)] bg-white p-3 sm:p-4 hover:shadow-xl hover:border-[var(--dk-red)]/40 transition"
             >
               <div className="space-y-3">
-                <div className="catalog-preview relative overflow-hidden rounded-xl aspect-[4/3]">
-                  {product.previewImage ? (
-                    <img
-                      src={product.previewImage}
-                      alt={`${product.title} - فایل آماده DXF ${product.category} مناسب ${product.machines.join(" و ")}`}
-                      width={400}
-                      height={300}
-                      loading="lazy"
-                      className="h-full w-full object-contain p-2"
-                    />
-                  ) : (
-                    <DxfSvgThumb pattern={product.pattern} />
-                  )}
+                <div className="catalog-preview relative overflow-hidden rounded-xl aspect-square">
+                  <ProductArtwork product={product} />
                   <button
                     type="button"
                     aria-label={`پیش‌نمایش ${product.title}`}
                     onClick={() => setPreviewProduct(product)}
                     className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--dk-red-dark)]"
                   />
-                  {discountPct > 0 && (
-                    <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-full bg-[var(--dk-red)] px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm tabular-nums">
+                </div>
+                {discountPct > 0 && (<div>
+                    <span className="pointer-events-none rounded-full bg-[var(--dk-red)] px-2.5 py-0.5 text-[11px] font-black text-white shadow-sm tabular-nums">
                       {discountPct.toLocaleString("fa-IR")}٪
                     </span>
-                  )}
-                </div>
+                  </div>)}
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className={`inline-flex items-center gap-1 font-semibold ${product.cutReady ? "text-emerald-700" : "text-[var(--dk-muted)]"}`}>
                       {product.cutReady ? <CheckCircle2 className="h-3.5 w-3.5" /> : <span className="h-3.5 w-3.5 rounded-full border border-[#aeb2b9]" />}
-                      {product.cutReady ? "آماده برش (DXF)" : "فایل برداری"}
+                      {product.cutReady ? "آماده برش" : "فایل برداری"}
                     </span>
                     {productReviews.some((review) => review.productId === product.id && review.kind === "review") ? (
                       <span className="inline-flex items-center gap-1 font-bold text-[var(--dk-secondary)]">

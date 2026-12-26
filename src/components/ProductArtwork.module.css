@@ -1,0 +1,67 @@
+.frame {
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #191b20 url(/product-frame.webp) center/100% 100% no-repeat;
+}
+.window {
+  position: absolute;
+  inset: 26.6% 11.6% 21.2% 10.3%;
+  display: grid;
+  place-items: center;
+  background: white;
+  overflow: hidden;
+  border-radius: 6cqw;
+  padding: 1.5cqw;
+}
+.window > img, .window > svg {
+  position: absolute;
+  inset: 3%;
+  width: 94%;
+  height: 94%;
+  object-fit: contain;
+}
+.ribbon {
+  position: absolute;
+  inset: 6.3% 2.6% auto auto;
+  height: 13.9%;
+  width: 41%;
+  border-radius: 4cqw 4cqw 0 0;
+  background: linear-gradient(115deg,#d90c16,#95070d);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.7cqw;
+  font: 800 3.1cqw/1 Arial,sans-serif;
+}
+.file {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 8cqw;
+  height: 10cqw;
+  padding-top: 2cqw;
+  font-size: 2.8cqw;
+}
+.file svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.many { text-align: center; overflow-wrap: anywhere; }
+.code {
+  position: absolute;
+  inset: 82% 4% 5% 4%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(100deg,#191d21,#262a2f,#161a1e);
+  color: #fff;
+  font: 700 5cqw/1 monospace;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  border-radius: 0 0 4cqw 4cqw;
+}
+
+.window > div { position: absolute; inset: 0; height: 100%; }
+.window > div svg { max-height: 90%; max-width: 90%; }

@@ -104,7 +104,7 @@ export default async function RootLayout({
         "@type": "Organization",
           name: config.brandName,
         url: "https://tarhdxf.ir/",
-        logo: "https://tarhdxf.ir/brand-logo.jpg",
+        logo: "https://tarhdxf.ir/tarhdxf-logo.webp",
         description: "فروشگاه فایل‌های آماده DXF و طرح‌های CNC چوب، همراه با امکان ثبت درخواست طراحی اختصاصی.",
       },
       {
