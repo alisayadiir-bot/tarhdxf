@@ -12,3 +12,4 @@ Authenticated admin actions and real uploads were not exercised in browser QA.
 
 - Zahedan workshop and Corel · Lead · Three original single-solid STL samples and matching renders, Telegram, advertising placement, sample courses and Aparat lessons. Local TypeScript and mesh checks passed.
 - Lead | Home navigation and workshop placement | Direct workshop and Corel links, calculator in More, workshop CTA before SEO guide. TypeScript passed. Live checks tracked in release report.
+- Lead | Corel free video gallery | Responsive illustrated cards, on-demand Aparat dialog and navigation. TypeScript passed. Existing admin list preserved.
