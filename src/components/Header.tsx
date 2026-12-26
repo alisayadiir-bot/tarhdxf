@@ -34,7 +34,7 @@ export default function Header() {
     getCatalogNavigation(siteConfig.categoryNavigation).filter((entry) => !entry.hidden),
     (entry) => entry.parentId,
   );
-  const pageGroups = groupNavigation(getInfoPages(customPages), (page) => siteConfig.pageParents?.[page.id]);
+  const pageGroups = groupNavigation(getInfoPages(customPages.filter(page => page.slug !== "اموزشcoreldraw")), (page) => siteConfig.pageParents?.[page.id]);
   const resources = getResourceNavigation(siteConfig.resourceNavigation).filter((entry) => !entry.hidden);
   const featuredLinks = (close: () => void) => ["zahedancnc", "corel"].map(id => {
     const entry = resources.find(item => item.id === id);
