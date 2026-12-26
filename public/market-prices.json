@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-20T00:52:00+03:30",
-  "updatedLabel": "۲۹ آذر ۱۴۰۵",
-  "source": "میانگین بازار آهن ایران (آهن‌آنلاین / امروزآهن) — نرخ مرجع",
+  "updatedAt": "2026-12-26T12:45:06.152Z",
+  "updatedLabel": "۱۴۰۵/۱۰/۵",
+  "source": "به‌روزرسانی خودکار روزانه از آهن‌آنلاین",
   "sourceUrl": "https://ahanonline.com/product-category/%D9%88%D8%B1%D9%82/%D9%88%D8%B1%D9%82-%D8%B3%DB%8C%D8%A7%D9%87/",
-  "isLiveApi": false,
+  "isLiveApi": true,
   "currency": "تومان به ازای هر کیلوگرم",
   "materials": {
     "st37": {
-      "pricePerKg": 179000,
+      "pricePerKg": 151820,
       "range": "۱۶۵,۰۰۰ تا ۱۹۳,۰۰۰",
       "note": "ورق سیاه ۲ میل فولاد مبارکه (مرجع بازار)"
     },
