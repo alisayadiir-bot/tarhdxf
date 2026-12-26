@@ -42,7 +42,7 @@ async function rows(table, params) {
 }
 async function main() {
   if (!["snapshot", "check"].includes(mode)) throw new Error("Use snapshot or check");
-  const settings = await rows("settings", { select: "id,data", id: "in.(site_config,custom_pages,zahedancnc_page)", order: "id.asc" });
+  const settings = await rows("settings", { select: "id,data", id: "in.(site_config,custom_pages,zahedancnc_page,corel_course_catalog)", order: "id.asc" });
   if (!settings.some((r) => r.id === "site_config")) throw new Error("Public site settings unavailable");
   const products = await rows("products", { select: "id,data", order: "id.asc" });
   const posts = await rows("blog_posts", { select: "slug,data", order: "slug.asc" });

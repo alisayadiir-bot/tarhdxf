@@ -5,12 +5,12 @@ import Link from "next/link";
 import { GraduationCap } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { getSupabaseConfig } from "@/lib/db";
-import { COREL_SETTINGS_ID, defaults, extras, type CorelExtras, safeCheckoutUrl, type CorelCourse } from "@/data/corelCourses";
+import { COREL_SETTINGS_ID, extras, type CorelExtras, safeCheckoutUrl, type CorelCourse } from "@/data/corelCourses";
 
-export default function CorelCourses() {
+export default function CorelCourses({ initial }: { initial: CorelExtras }) {
   const { paymentSettings, products } = useStore();
   const [courses, setCourses] = useState<CorelCourse[]>([]);
-  const [content, setContent] = useState(defaults);
+  const [content, setContent] = useState(initial);
   useEffect(() => {
     const cfg = getSupabaseConfig(paymentSettings);
     if (!cfg) return;

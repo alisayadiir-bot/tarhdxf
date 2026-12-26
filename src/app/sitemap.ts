@@ -1,6 +1,7 @@
+import { videoSitemap } from "@/data/corelVideoSeo";
 ﻿import type { MetadataRoute } from "next";
 import { getPublishedProducts } from "@/data/publishedCatalog";
-import { getPublishedBlogPosts, getPublishedCustomPages } from "@/data/publishedContent";
+import { getPublishedCorel, getPublishedBlogPosts, getPublishedCustomPages } from "@/data/publishedContent";
 import { CATEGORY_SEO_LIST } from "@/data/categories";
 import { categoryPageHref, categoryPages } from "@/data/categoryPagination";
 import { isAcademyOnly } from "@/data/learningPosts";
@@ -118,7 +119,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       : undefined,
   }));
 
+  const videos = videoSitemap((await getPublishedCorel()).videos);
   const pageRoutes: MetadataRoute.Sitemap = pages.map((page) => ({
+    videos: page.slug === "اموزشcoreldraw" ? videos : undefined,
     url: `${base}/pages/${encodeURIComponent(page.slug)}/`,
     changeFrequency: "monthly",
   }));

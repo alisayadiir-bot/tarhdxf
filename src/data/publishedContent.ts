@@ -1,3 +1,4 @@
+import { COREL_SETTINGS_ID, extras } from "./corelCourses";
 import { cache } from "react";
 import { BLOG_POSTS } from "./blogPosts";
 import { DEFAULT_PAYMENT_SETTINGS } from "./mockData";
@@ -52,5 +53,15 @@ export const getPublishedCustomPages = cache(async (): Promise<CustomPage[]> => 
   } catch (error) {
     if (process.env.GITHUB_ACTIONS === "true") throw error;
     return [];
+  }
+});
+
+export const getPublishedCorel = cache(async () => {
+  try {
+    const rows = await publicRows("settings", { select: "data", id: "eq." + COREL_SETTINGS_ID });
+    return extras(rows[0]?.data as Parameters<typeof extras>[0]);
+  } catch (error) {
+    if (process.env.GITHUB_ACTIONS === "true") throw error;
+    return extras();
   }
 });

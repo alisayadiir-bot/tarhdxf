@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ExternalLink, Film, Play, X } from "lucide-react";
+import { videoInfo } from "@/data/corelVideoSeo";
 import type { CorelExtras } from "@/data/corelCourses";
 
 const themes = [
@@ -57,27 +58,36 @@ function Poster({id,index}:{id:string;index:number}) {
 }
 
 export default function CorelVideos({videos,videoTitle}: CorelExtras) {
+  const graph = videos.flatMap(row => {
+    const info = videoInfo(row);
+    if (!info) return [];
+    const { seconds, ...schema } = info;
+    return seconds > 0 ? [schema] : [];
+  });
   const dialog = useRef<HTMLDialogElement>(null);
   const [active,setActive] = useState("");
   const position = videos.findIndex(([id])=>id===active);
   const current = videos[position];
   return <div className="rounded-3xl border border-slate-200 bg-white p-3 shadow-sm sm:p-6">
+    {graph.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({"@context":"https://schema.org","@graph":graph}).replace(/</g,"\\u003c")}}/>}
     <div className="mb-5 flex items-center justify-between gap-3">
       <h2 className="flex items-center gap-2 text-base font-black leading-7 text-[#153247] sm:text-xl"><Film className="shrink-0 text-teal-700"/>{videoTitle}</h2>
       <span className="shrink-0 rounded-full bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800">{videos.length.toLocaleString("fa-IR")} ویدئو</span>
     </div>
     <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       {videos.map(([id,title,time],index)=>{
+        const info = videoInfo(videos[index]);
         const feature = index===0 && videos.length%2===1;
         return <article key={id} className={"group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-teal-400 hover:shadow-md "+(feature?"col-span-2 lg:row-span-2":"")}>
           <button type="button" aria-haspopup="dialog" aria-label={"پخش "+title} onClick={()=>{setActive(id);dialog.current?.showModal();}} className="flex flex-1 flex-col text-right focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-teal-500">
             <span className="relative block aspect-video w-full grow overflow-hidden">
-              <Poster id={id} index={index}/>
+              {info ? <img src={info.thumbnailUrl} alt={title} width={1280} height={720} loading="lazy" className="absolute inset-0 size-full object-cover"/> : <Poster id={id} index={index}/>}
               <span className={"absolute bottom-2 right-2 grid place-items-center rounded-full bg-white text-teal-900 shadow-lg transition group-hover:bg-teal-200 motion-safe:group-hover:scale-110 "+(feature?"size-12 sm:bottom-5 sm:right-5 sm:size-14":"size-8 sm:size-9")}><Play fill="currentColor" size={feature?22:15}/></span>
               {time && <span dir="ltr" className="absolute bottom-2 left-2 rounded-md bg-black/70 px-2 py-1 text-[11px] font-semibold text-white">{time}</span>}
             </span>
             <span className={"w-full break-words px-3 pt-3 font-black text-slate-900 group-hover:text-teal-800 "+(feature?"text-base sm:text-xl":"text-xs leading-6 sm:text-sm")}>{title}</span>
           </button>
+          {info && <details className="mx-3 mt-2 text-xs leading-6 text-slate-600"><summary className="cursor-pointer font-semibold text-teal-800">درباره درس</summary><p>{info.description}</p></details>}
           <a href={"https://www.aparat.com/v/"+id} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1 px-3 py-3 text-[11px] font-semibold text-slate-600 hover:text-rose-700">تماشا در آپارات <ExternalLink size={13}/></a>
         </article>;
       })}
