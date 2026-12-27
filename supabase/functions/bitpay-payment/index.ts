@@ -11,6 +11,7 @@
 
 // @ts-ignore: Deno runtime import
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { parseCheckoutToken } from "../_shared/checkout-access.ts";
 
 declare const Deno: {
   env: { get(key: string): string | undefined };
@@ -66,6 +67,17 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    const { data: checkoutAccess, error: checkoutAccessError } = await supabase.rpc(
+      "check_checkout_order_access",
+      { p_id: orderId, p_token: parseCheckoutToken(body.accessToken) },
+    );
+    if (checkoutAccessError) {
+      return jsonResponse({ ok: false, error: "Order access could not be verified" }, 503);
+    }
+    if (checkoutAccess === false) {
+      return jsonResponse({ ok: false, error: "Order access denied" }, 403);
+    }
+
     const apiKey = await resolveBitpayApiKey(supabase);
     if (!apiKey) {
       return jsonResponse(
@@ -96,13 +108,34 @@ Deno.serve(async (req: Request) => {
     const orderData = (order.data || {}) as Record<string, unknown>;
 
     if (action === "request") {
-      if (order.status === "paid") {
-        return jsonResponse({ ok: false, error: "Order is already paid" }, 409);
+      if (order.status !== "pending_verification" || orderData.paymentMethod !== "bitpay") {
+        return jsonResponse({ ok: false, error: "Order is not pending BitPay payment" }, 409);
       }
 
       const callbackUrl = String(body.callbackUrl || "").trim();
       if (!callbackUrl || !/^https?:\/\//i.test(callbackUrl)) {
         return jsonResponse({ ok: false, error: "Valid callbackUrl is required" }, 400);
+      }
+      if (checkoutAccess === true) {
+        let callback: URL;
+        try {
+          callback = new URL(callbackUrl);
+        } catch {
+          return jsonResponse({ ok: false, error: "Invalid checkout callback" }, 400);
+        }
+        const storeOrigin = Deno.env.get("CHECKOUT_STORE_ORIGIN") || "https://tarhdxf.ir";
+        if (callback.origin !== storeOrigin || !["/panel", "/panel/"].includes(callback.pathname) ||
+            callback.searchParams.get("gateway") !== "bitpay" ||
+            callback.searchParams.get("orderId") !== orderId) {
+          return jsonResponse({ ok: false, error: "Invalid checkout callback" }, 400);
+        }
+      }
+
+      // Resume a pending session without invalidating its original payment callback.
+      const existingId = String(orderData.bitpayIdGet || "");
+      if (/^[1-9][0-9]*$/.test(existingId)) {
+        return jsonResponse({ ok: true, idGet: Number(existingId),
+          paymentUrl: `https://bitpay.ir/payment/gateway-${existingId}-get` });
       }
 
       const form = new URLSearchParams({
@@ -141,10 +174,14 @@ Deno.serve(async (req: Request) => {
         paymentGateway: "bitpay",
         bitpayIdGet: idGet,
       };
-      const { error: requestSaveError } = await supabase
+      const { data: saved, error: requestSaveError } = await supabase
         .from("orders")
         .update({ data: updatedData, updated_at: new Date().toISOString() })
-        .eq("id", order.id);
+        .eq("id", order.id)
+        .eq("status", "pending_verification")
+        .is("data->>bitpayIdGet", null)
+        .select("id").maybeSingle();
+      if (!saved && !requestSaveError) return jsonResponse({ ok: false, error: "وضعیت سفارش تغییر کرده، دوباره بررسی کنید." }, 409);
       if (requestSaveError) {
         console.error("BitPay id_get could not be saved", {
           orderId: order.id,

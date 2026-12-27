@@ -280,15 +280,26 @@ export async function createProductInSupabase(cfg: SupabaseConfig, product: DxfP
   }
 }
 
-export async function saveExistingProductToSupabase(cfg: SupabaseConfig, product: DxfProduct) {
+export async function saveExistingProductToSupabase(
+  cfg: SupabaseConfig,
+  productId: string,
+  patch: Partial<Omit<DxfProduct, "id" | "createdAt">>
+) {
   try {
     if (!(await getAdminAccessToken(cfg))) {
       return { ok: false as const, error: "نشست مدیر فعال نیست. دوباره وارد پنل شوید." };
     }
-    const { data, error } = await getAdminClient(cfg)
+    const client = getAdminClient(cfg);
+    const row = await client.from("products").select("data,updated_at").eq("id", productId).single();
+    if (row.error || !row.data?.data) {
+      return { ok: false as const, error: "خواندن آخرین نسخهٔ محصول ناموفق بود." };
+    }
+    const product = { ...row.data.data, ...patch, id: productId };
+    const { data, error } = await client
       .from("products")
-      .update({ data: product })
-      .eq("id", product.id)
+      .update({ data: product, updated_at: new Date().toISOString() })
+      .eq("id", productId)
+      .eq("updated_at", row.data.updated_at)
       .select("id,data")
       .single();
     if (error || data?.id !== product.id || data.data?.price !== product.price) {
@@ -333,6 +344,30 @@ export async function saveAccountingEntryToSupabase(
   return { ok: res.ok, error: res.error };
 }
 
+export async function saveAdminOrderStatus(
+  cfg: SupabaseConfig, orderId: string, status: StoreOrder["status"], adminNote?: string
+): Promise<boolean> {
+  try {
+    const client = getAdminClient(cfg);
+    const row = await client.from("orders").select("status,data,updated_at").eq("id", orderId).single();
+    if (row.error || !row.data || row.data.data.isTest || row.data.data.isArchived) return false;
+    if (row.data.status === "paid" || (status === "rejected" && row.data.status !== "pending_verification")) return false;
+    const result = await client.from("orders")
+      .update({
+        status,
+        data: { ...row.data.data, status, adminNote: adminNote ?? row.data.data.adminNote },
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", orderId)
+      .eq("status", row.data.status)
+      .eq("updated_at", row.data.updated_at)
+      .select("status").single();
+    return !result.error && result.data?.status === status;
+  } catch {
+    return false;
+  }
+}
+
 export async function upsertOrderToSupabase(
   cfg: SupabaseConfig,
   order: StoreOrder
@@ -355,11 +390,15 @@ export async function upsertOrderToSupabase(
 }
 
 export async function pullOrdersFromSupabase(
-  cfg: SupabaseConfig
+  cfg: SupabaseConfig,
+  orderIds?: string[],
 ): Promise<StoreOrder[] | null> {
+  const ids = orderIds?.filter((id) => /^ORD-[A-Z0-9-]{1,60}$/i.test(id));
+  if (ids?.length === 0) return [];
+  const filter = ids ? `&id=in.(${ids.map(encodeURIComponent).join(",")})` : "";
   const res = await supabaseFetch<{ id: string; status: string; data: StoreOrder }[]>(
     cfg,
-    "orders?select=id,status,data&order=created_at.desc",
+    `orders?select=id,status,data&order=created_at.desc${filter}`,
     { method: "GET" }
   );
   if (!res.ok || !res.data) return null;
@@ -651,14 +690,49 @@ export async function verifyZarinpalPayment(
   };
 }
 
+export const serverCheckoutEnabled = process.env.NEXT_PUBLIC_SERVER_CHECKOUT === "true";
+
+export async function createServerCheckout(cfg: SupabaseConfig, payload: {
+  items: { productId: string; license: string }[];
+  coupon: string;
+  customerName: string;
+  customerPhone: string;
+  paymentMethod: string;
+  trackingCode: string;
+  cardLast4: string;
+  customerAccessToken?: string;
+}, action: "create" | "membership" = "create") {
+  return callEdgeFunction<{ order: StoreOrder; accessToken: string }>(
+    cfg, "checkout-order", { action, ...payload },
+  );
+}
+
+export function saveCheckoutToken(orderId: string, token: string) {
+  window.localStorage.setItem(`tarhdxf-checkout:${orderId}`, token);
+}
+
+export function getCheckoutToken(orderId: string): string | undefined {
+  try {
+    return window.localStorage.getItem(`tarhdxf-checkout:${orderId}`) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function readServerCheckout(cfg: SupabaseConfig, orderId: string, accessToken: string) {
+  return callEdgeFunction<{ order: Pick<StoreOrder, "id" | "status" | "total" | "items" | "paymentMethod" | "createdAt"> & { trackingCode: string | null } }>(
+    cfg, "checkout-order", { action: "read", orderId, accessToken },
+  );
+}
+
 export async function requestBitpayPayment(
   cfg: SupabaseConfig,
-  payload: { orderId: string; callbackUrl: string }
+  payload: { orderId: string; callbackUrl: string; accessToken?: string }
 ): Promise<{ ok: boolean; paymentUrl?: string; idGet?: number; error?: string }> {
   const res = await callEdgeFunction<{ ok?: boolean; paymentUrl?: string; idGet?: number }>(
     cfg,
     "bitpay-payment",
-    { action: "request", orderId: payload.orderId, callbackUrl: payload.callbackUrl }
+    { action: "request", ...payload, accessToken: payload.accessToken ?? getCheckoutToken(payload.orderId) }
   );
   if (!res.ok || !res.data?.ok || !res.data?.paymentUrl) {
     return {
@@ -676,11 +750,11 @@ export async function requestBitpayPayment(
 export async function verifyBitpayPayment(
   cfg: SupabaseConfig,
   payload: { orderId: string; transId: string; idGet: string }
-): Promise<{ ok: boolean; paid?: boolean; refId?: string | number | null; error?: string }> {
-  const res = await callEdgeFunction<{ ok?: boolean; paid?: boolean; refId?: string | number | null }>(
+): Promise<{ ok: boolean; paid?: boolean; alreadyPaid?: boolean; refId?: string | number | null; error?: string }> {
+  const res = await callEdgeFunction<{ ok?: boolean; paid?: boolean; alreadyPaid?: boolean; refId?: string | number | null }>(
     cfg,
     "bitpay-payment",
-    { action: "verify", orderId: payload.orderId, transId: payload.transId, idGet: payload.idGet }
+    { action: "verify", ...payload, accessToken: getCheckoutToken(payload.orderId) }
   );
   if (!res.ok || !res.data?.ok || !res.data?.paid) {
     return {
@@ -692,13 +766,14 @@ export async function verifyBitpayPayment(
   return {
     ok: true,
     paid: true,
+    alreadyPaid: Boolean(res.data.alreadyPaid),
     refId: res.data.refId ?? null,
   };
 }
 
 export async function getSignedDxfDownloadUrl(
   cfg: SupabaseConfig,
-  payload: { orderId: string; productId: string; customerPhone?: string }
+  payload: { orderId: string; productId: string; customerPhone?: string; accessToken?: string }
 ): Promise<{ ok: boolean; signedUrl?: string; expiresIn?: number; error?: string }> {
   try {
     const headers: Record<string, string> = {
@@ -711,7 +786,7 @@ export async function getSignedDxfDownloadUrl(
     const res = await fetch(`${cfg.url}/functions/v1/download-dxf`, {
       method: "POST",
       headers,
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, accessToken: payload.accessToken ?? getCheckoutToken(payload.orderId) }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data?.ok || !data?.signedUrl) {

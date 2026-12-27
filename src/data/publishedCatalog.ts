@@ -30,11 +30,11 @@ function publicProduct(product: DxfProduct): DxfProduct {
   }
   const { id, title, slug, category, price, originalPrice, dimensions,
     recommendedThickness, formats, machines, pattern, defaultMaterial,
-    downloads, rating, featured, cutReady, previewImage, previewStlUrl, catalogName,
+    downloads, rating, featured, cutReady, isFree, pricingTier, competitivePrice, previewImage, previewStlUrl, catalogName,
     tags, seoTitle, seoDescription, description, createdAt } = product;
   return { id, title, slug, category, price, originalPrice, dimensions,
     recommendedThickness, formats, machines, pattern, defaultMaterial,
-    downloads, rating, featured, cutReady, previewImage, previewStlUrl, catalogName,
+    downloads, rating, featured, cutReady, isFree, pricingTier, competitivePrice, previewImage, previewStlUrl, catalogName,
     tags, seoTitle, seoDescription, description, createdAt };
 }
 
@@ -43,7 +43,7 @@ async function loadPublishedProducts(): Promise<DxfProduct[]> {
   const base = DEFAULT_PAYMENT_SETTINGS.supabaseUrl;
   const key = DEFAULT_PAYMENT_SETTINGS.supabaseAnonKey;
   const pageSize = 100;
-  const catalog = new Map(products);
+  const catalog = new Map<string, DxfProduct>();
 
   try {
     if (!base || !key) throw new Error("Missing public catalog configuration");

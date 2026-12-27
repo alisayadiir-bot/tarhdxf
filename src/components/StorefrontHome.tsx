@@ -1,5 +1,8 @@
 "use client";
 
+import { useMembership, memberPrice } from "@/lib/membership";
+import { isFreeProduct } from "@/lib/freeProducts";
+import FreeDownload from "./FreeDownload";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -71,12 +74,13 @@ interface HomeProps {
 
 function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
   const searchParams = useSearchParams();
-  const { products: storeProducts, productReviews, addToCart, siteConfig, wishlistIds, toggleWishlist } = useStore();
+  const { products: storeProducts, paymentSettings, productReviews, addToCart, siteConfig, wishlistIds, toggleWishlist } = useStore();
   const products = useMemo(() => {
     const hasCurrentCatalog = storeProducts.some((product) => /^(dxf-\d+|tdxf-\d{4})$/.test(product.id));
     return hasCurrentCatalog ? storeProducts : initialProducts;
   }, [storeProducts, initialProducts]);
   const categories = useMemo(() => getCatalogNavigation(siteConfig.categoryNavigation), [siteConfig.categoryNavigation]);
+  const plan = useMembership(paymentSettings);
   const shownCategories = categories.filter((category) => !category.hidden);
 
   const [selectedCategory, setSelectedCategory] = useState("همه طرح‌ها");
@@ -140,7 +144,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
   ]);
 
   const amazingOffers = useMemo(
-    () => products.filter((p) => p.originalPrice && p.originalPrice > p.price),
+    () => products.filter((p) => !isFreeProduct(p) && p.originalPrice && p.originalPrice > p.price),
     [products]
   );
 
@@ -208,7 +212,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
             p.price <= 300000) ||
           (priceRange === "over300" && p.price > 300000);
         const matchDiscount =
-          !onlyDiscounted || (p.originalPrice && p.originalPrice > p.price);
+          !onlyDiscounted || (!isFreeProduct(p) && p.originalPrice && p.originalPrice > p.price);
         return (
           matchCat &&
           matchMachine &&
@@ -665,9 +669,10 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
             <>
             <div className="catalog-grid grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
               {visibleProducts.map((product) => {
+                const bitpayPrice = memberPrice(product, plan);
                 const isWishlisted = wishlistIds.includes(product.id);
                 const discountPct =
-                  product.originalPrice && product.originalPrice > product.price
+                  !isFreeProduct(product) && product.originalPrice && product.originalPrice > product.price
                     ? Math.round(
                         ((product.originalPrice - product.price) /
                           product.originalPrice) *
@@ -767,40 +772,43 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                     </div>
 
                     {/* Card Footer */}
-                    <div className="catalog-card-footer mt-4 flex items-center justify-between border-t border-[var(--dk-soft)] pt-3">
-                      <div>
-                        {product.originalPrice && (
-                          <span className="block text-[11px] text-[#a1a3a8] line-through tabular-nums">
-                            {formatToman(product.originalPrice)}
+                    {isFreeProduct(product) ? <FreeDownload id={product.id} /> : (
+                      <div className="catalog-card-footer mt-4 flex items-center justify-between border-t border-[var(--dk-soft)] pt-3">
+                        <div>
+                          {product.originalPrice && (
+                            <span className="block text-[11px] text-[#a1a3a8] line-through tabular-nums">
+                              {formatToman(product.originalPrice)}
+                            </span>
+                          )}
+                          <span className="text-sm font-black text-[var(--dk-text)] tabular-nums">
+                            {formatToman(product.price)}
                           </span>
-                        )}
-                        <span className="text-sm font-black text-[var(--dk-text)] tabular-nums">
-                          {formatToman(product.price)}
-                        </span>
-                      </div>
+                          {bitpayPrice !== product.price && <span className="block text-xs font-bold text-emerald-700">بیت‌پی {formatToman(bitpayPrice)}</span>}
+                        </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleQuickBuy(product)}
-                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
-                          addedId === product.id
-                            ? "bg-emerald-600 text-white"
-                            : "bg-[var(--dk-red)]/10 text-[var(--dk-red)] hover:bg-[var(--dk-red)] hover:text-white"
-                        }`}
-                      >
-                        {addedId === product.id ? (
-                          <>
-                            <Check className="h-3.5 w-3.5" />
-                            اضافه شد
-                          </>
-                        ) : (
-                          <>
-                            <ShoppingCart className="h-3.5 w-3.5" />
-                            افزودن به سبد
-                          </>
-                        )}
-                      </button>
-                    </div>
+                        <button
+                          type="button"
+                          onClick={() => handleQuickBuy(product)}
+                          className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                            addedId === product.id
+                              ? "bg-emerald-600 text-white"
+                              : "bg-[var(--dk-red)]/10 text-[var(--dk-red)] hover:bg-[var(--dk-red)] hover:text-white"
+                          }`}
+                        >
+                          {addedId === product.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              اضافه شد
+                            </>
+                          ) : (
+                            <>
+                              <ShoppingCart className="h-3.5 w-3.5" />
+                              افزودن به سبد
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}

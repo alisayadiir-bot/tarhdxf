@@ -1,5 +1,8 @@
 "use client";
 
+import { useMembership, memberPrice } from "@/lib/membership";
+import { isFreeProduct } from "@/lib/freeProducts";
+import FreeDownload from "./FreeDownload";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { DxfProduct } from "@/types";
@@ -21,7 +24,8 @@ interface Props {
 }
 
 export default function ProductPreviewModal({ product, onClose }: Props) {
-  const { addToCart } = useStore();
+  const { addToCart, paymentSettings } = useStore();
+  const plan = useMembership(paymentSettings);
   const [license, setLicense] = useState<"personal" | "commercial">("personal");
 
   useEffect(() => {
@@ -42,6 +46,7 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
 
   if (!product) return null;
 
+  const bitpayPrice = memberPrice(product, plan);
   const finalPrice = Math.round(
     product.price * (license === "commercial" ? 1.8 : 1)
   );
@@ -146,36 +151,39 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
               </div>
             </div>
 
-            {/* License Selector */}
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => setLicense("personal")}
-                className={`rounded-xl border p-2.5 text-right transition cursor-pointer ${
-                  license === "personal"
-                    ? "border-[#ef394e] bg-[#ef394e]/5 text-[#0c0c0c]"
-                    : "border-[#e0e0e2] bg-white text-[#62666d]"
-                }`}
-              >
-                <div className="font-bold">لایسنس شخصی / تک‌کارگاه</div>
-                <div className="text-[11px] text-[#81858b]">استفاده در یک کارگاه (فایل دانلودی آماده برش)</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLicense("commercial")}
-                className={`rounded-xl border p-2.5 text-right transition cursor-pointer ${
-                  license === "commercial"
-                    ? "border-[#ef394e] bg-[#ef394e]/5 text-[#0c0c0c]"
-                    : "border-[#e0e0e2] bg-white text-[#62666d]"
-                }`}
-              >
-                <div className="font-bold">لایسنس تجاری و تولید انبوه (۱.۸×)</div>
-                <div className="text-[11px] text-[#81858b]">مجوز تولید انبوه و فروش محصول نهایی</div>
-              </button>
-            </div>
+            {!isFreeProduct(product) && (
+
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setLicense("personal")}
+                  className={`rounded-xl border p-2.5 text-right transition cursor-pointer ${
+                    license === "personal"
+                      ? "border-[#ef394e] bg-[#ef394e]/5 text-[#0c0c0c]"
+                      : "border-[#e0e0e2] bg-white text-[#62666d]"
+                  }`}
+                >
+                  <div className="font-bold">لایسنس شخصی / تک‌کارگاه</div>
+                  <div className="text-[11px] text-[#81858b]">استفاده در یک کارگاه (فایل دانلودی آماده برش)</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLicense("commercial")}
+                  className={`rounded-xl border p-2.5 text-right transition cursor-pointer ${
+                    license === "commercial"
+                      ? "border-[#ef394e] bg-[#ef394e]/5 text-[#0c0c0c]"
+                      : "border-[#e0e0e2] bg-white text-[#62666d]"
+                  }`}
+                >
+                  <div className="font-bold">لایسنس تجاری و تولید انبوه (۱.۸×)</div>
+                  <div className="text-[11px] text-[#81858b]">مجوز تولید انبوه و فروش محصول نهایی</div>
+                </button>
+              </div>
+            )}
 
             {/* Price & CTA */}
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#f0f0f1] pt-4">
+              {isFreeProduct(product) ? <FreeDownload id={product.id} /> : (
               <div>
                 {product.originalPrice && license === "personal" && (
                   <span className="block text-xs text-[#a1a3a8] line-through tabular-nums">
@@ -185,8 +193,14 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
                 <span className="text-2xl font-black text-[#0c0c0c] tabular-nums">
                   {formatToman(finalPrice)}
                 </span>
+                {license === "personal" && bitpayPrice !== product.price && (
+                  <span className="block text-sm font-bold text-emerald-700 tabular-nums">
+                    بیت‌پی {formatToman(bitpayPrice)}
+                  </span>
+                )}
               </div>
 
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href={`/product/${product.slug}`}
@@ -195,7 +209,7 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
                 >
                   صفحه کامل محصول
                 </Link>
-                <button
+                {!isFreeProduct(product) && <button
                   type="button"
                   onClick={() => {
                     addToCart(product, license);
@@ -205,7 +219,7 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
                 >
                   <ShoppingCart className="h-4 w-4" />
                   افزودن به سبد خرید
-                </button>
+                </button>}
               </div>
             </div>
           </div>

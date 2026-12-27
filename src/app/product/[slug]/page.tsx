@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { INITIAL_PRODUCTS } from "@/data/mockData";
+import { isFreeProduct } from "@/lib/freeProducts";
 import { getPublishedProducts } from "@/data/publishedCatalog";
 import { getPublishedSiteConfig } from "@/data/publishedSiteConfig";
 import { productImageAlt } from "@/lib/productImageAlt";
@@ -11,7 +11,7 @@ import ProductSelectionNote from "@/components/ProductSelectionNote";
 
 export async function generateStaticParams() {
   const published = await getPublishedProducts();
-  return [...new Set([...INITIAL_PRODUCTS, ...published].map((p) => p.slug))].map((slug) => ({ slug }));
+  return published.map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({
@@ -20,8 +20,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const publishedProduct = (await getPublishedProducts()).find((p) => p.slug === slug);
-  const product = publishedProduct ?? INITIAL_PRODUCTS.find((p) => p.slug === slug);
+  const product = (await getPublishedProducts()).find((p) => p.slug === slug);
   if (!product) return {};
 
   const { title: pageTitle, description: pageDescription } = productSeoMetadata(product);
@@ -30,7 +29,6 @@ export async function generateMetadata({
 
   return {
     title: pageTitle,
-    robots: publishedProduct ? undefined : { index: false, follow: true },
     description: pageDescription,
     keywords: product.tags || [product.category, "فایل DXF", "برش لیزر", "CNC"],
     alternates: {
@@ -60,7 +58,7 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
   const published = await getPublishedProducts();
-  const product = published.find((p) => p.slug === slug) ?? INITIAL_PRODUCTS.find((p) => p.slug === slug);
+  const product = published.find((p) => p.slug === slug);
   if (!product) notFound();
 
   const related = published.filter(
@@ -91,7 +89,7 @@ export default async function ProductPage({
               url: imageUrl,
               contentUrl: imageUrl,
               name: product.title,
-              caption: `${product.title} - فایل آماده DXF ${product.category} (${product.dimensions}) مناسب ${product.machines.join(" و ")}`,
+              caption: `${product.title} - فایل آماده ${product.formats.join(" / ")} ${product.category} (${product.dimensions}) مناسب ${product.machines.join(" و ")}`,
               representativeOfPage: true,
             }
           : undefined,
@@ -104,7 +102,7 @@ export default async function ProductPage({
           "@type": "Offer",
           url: `https://tarhdxf.ir/product/${product.slug}/`,
           priceCurrency: "IRR",
-          price: product.price * 10,
+          price: isFreeProduct(product) ? 0 : product.price * 10,
           availability: "https://schema.org/InStock",
           hasMerchantReturnPolicy: {
             "@type": "MerchantReturnPolicy",

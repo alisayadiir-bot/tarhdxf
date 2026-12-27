@@ -3,8 +3,11 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import CustomerMembership from "@/components/CustomerMembership";
 import { formatToman, useStore } from "@/lib/store";
-import { getSignedDxfDownloadUrl, getSupabaseConfig, verifyBitpayPayment, verifyZarinpalPayment } from "@/lib/db";
+import { useMembership } from "@/lib/membership";
+import { getCustomerClient } from "@/lib/customerAuth";
+import { getCheckoutToken, saveCheckoutToken, readServerCheckout, requestBitpayPayment, getSignedDxfDownloadUrl, getSupabaseConfig, verifyBitpayPayment, verifyZarinpalPayment } from "@/lib/db";
 import { normalizeDigits } from "@/lib/smsParser";
 import { getLoyaltyStatus, LOYALTY_TIERS } from "@/lib/loyalty";
 import { CustomOrderStatus, MachineType, OrderStatus, StoreOrder } from "@/types";
@@ -85,6 +88,8 @@ function CustomerPanelInner() {
   const searchParams = useSearchParams();
   const {
     products,
+    cart,
+    removeFromCart,
     orders,
     paymentSettings,
     applyVerifiedPayment,
@@ -113,8 +118,61 @@ function CustomerPanelInner() {
   const [verifiedAuthority, setVerifiedAuthority] = useState<string | null>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<{ orderId: string; message: string } | null>(null);
+  const plan = useMembership(paymentSettings);
+  const accountId = plan?.accountId;
+  type RemoteOrder = StoreOrder & { accessToken: string; orderKind: string };
+  const [history, setHistory] = useState<{ owner: string; orders: RemoteOrder[] }>();
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const [historyError, setHistoryError] = useState(false);
+  const [retrying, setRetrying] = useState("");
+  const [retryError, setRetryError] = useState("");
+  const remoteOrders = history?.owner === accountId ? history?.orders : undefined;
+  const cartRef = useRef(cart);
+  cartRef.current = cart;
+  useEffect(() => {
+    let current = true;
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!accountId || !cfg) {
+      setHistory(undefined);
+      setHistoryError(false);
+      return;
+    }
+    const client = getCustomerClient(cfg);
+    void client.rpc("customer_order_history").then(({ data, error }) => {
+      if (!current) return;
+      setHistoryError(Boolean(error) || !Array.isArray(data));
+      if (!error && Array.isArray(data)) setHistory({ owner: accountId, orders: data });
+    });
+    return () => { current = false; };
+  }, [accountId, paymentSettings, historyVersion]);
+
+  async function retryPayment(order: StoreOrder) {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg || retrying || order.status !== "pending_verification" || order.paymentMethod !== "bitpay") return;
+    setRetrying(order.id);
+    setRetryError("");
+    try {
+      const remote = remoteOrders?.find(row => row.id === order.id);
+      if (remote) saveCheckoutToken(order.id, remote.accessToken);
+      const callbackUrl = new URL("/panel/", window.location.origin);
+      callbackUrl.searchParams.set("gateway", "bitpay");
+      callbackUrl.searchParams.set("orderId", order.id);
+      const result = await requestBitpayPayment(cfg, { orderId: order.id, callbackUrl: callbackUrl.href });
+      if (!result.ok || !result.paymentUrl) {
+        setRetryError(result.error || "اتصال به بیت‌پی انجام نشد.");
+        setHistoryVersion(value => value + 1);
+        return;
+      }
+      window.location.assign(result.paymentUrl);
+    } catch {
+      setRetryError("اتصال به درگاه یا ذخیره دسترسی سفارش انجام نشد.");
+    } finally {
+      setRetrying("");
+    }
+  }
+
   const ordersRef = useRef(orders);
-  ordersRef.current = orders;
+  ordersRef.current = [...(remoteOrders ?? []), ...orders];
   const productsRef = useRef(products);
   productsRef.current = products;
 
@@ -165,6 +223,7 @@ function CustomerPanelInner() {
       if (verifiedAuthority === key) return;
 
       if (!cfg || !orderId || !transId || !idGet) {
+        setVerifiedAuthority(key);
         setGatewayBanner({
           type: "error",
           orderId,
@@ -183,14 +242,54 @@ function CustomerPanelInner() {
 
       void verifyBitpayPayment(cfg, { orderId, transId, idGet }).then(async (res) => {
         if (res.ok && res.paid) {
-          const paidOrder = ordersRef.current.find((order) => order.id === orderId);
+          window.dispatchEvent(new Event('membership-paid'));
+          let paidOrder: StoreOrder | undefined = ordersRef.current.find((order) => order.id === orderId);
+          const alreadyPaidLocally = paidOrder?.status === "paid";
+          if (!paidOrder) {
+            const token = getCheckoutToken(orderId);
+            if (token) {
+              const checked = await readServerCheckout(cfg, orderId, token);
+              if (checked.ok && checked.data?.order) {
+                const remote = checked.data.order;
+                paidOrder = {
+                  id: remote.id,
+                  customerName: "",
+                  customerPhone: "",
+                  items: remote.items,
+                  total: remote.total,
+                  paymentMethod: remote.paymentMethod,
+                  trackingCode: remote.trackingCode ?? "",
+                  cardLast4: "",
+                  createdAt: remote.createdAt,
+                  status: remote.status,
+                };
+              }
+            }
+          }
+          if (!paidOrder) {
+            const { data: { session } } = await getCustomerClient(cfg).auth.getSession();
+            if (session) {
+              const { data } = await getCustomerClient(cfg).rpc("customer_order_history");
+              if (Array.isArray(data)) {
+                paidOrder = (data as RemoteOrder[]).find((row) => row.id === orderId);
+              }
+            }
+          }
+          if (paidOrder && !alreadyPaidLocally && !res.alreadyPaid) {
+            for (const item of cartRef.current) {
+              if (paidOrder.items.some(line => line.productId === item.product.id && line.license === item.license)) {
+                removeFromCart(item.product.id);
+              }
+            }
+          }
           applyVerifiedPayment(orderId, res.refId);
+          setHistoryVersion(value => value + 1);
           await refreshOrdersFromSupabase();
           setGatewayBanner({
             type: "success",
             orderId,
             refId: res.refId,
-            message: "پرداخت شما با موفقیت در بیت‌پی تایید شد و لینک دانلود فایل‌ها فعال است.",
+            message: paidOrder?.items.length === 0 ? "پرداخت عضویت تأیید شد." : "پرداخت شما با موفقیت در بیت‌پی تایید شد و لینک دانلود فایل‌ها فعال است.",
           });
           if (paidOrder?.items.length === 1) {
             await downloadPurchasedFile(orderId, paidOrder.items[0].productId, paidOrder);
@@ -269,17 +368,28 @@ function CustomerPanelInner() {
     }
   }, [currentUser]);
 
-  // Privacy: strictly show only the logged-in customer's orders
+  // Privacy: strictly show only the logged-in customer's orders and token-tracked local orders
   const userOrders = useMemo(() => {
-    if (!currentUser) return [];
-    const userPhoneNorm = normalizePhone(currentUser.phone);
-    return orders.filter(
-      (o) =>
-        o.userId === currentUser.id ||
-        (userPhoneNorm !== "" &&
-          normalizePhone(o.customerPhone) === userPhoneNorm)
-    );
-  }, [orders, currentUser]);
+    const userPhoneNorm = currentUser ? normalizePhone(currentUser.phone) : "";
+    const localOrders = orders.filter((o) => {
+      if (
+        currentUser &&
+        (o.userId === currentUser.id ||
+          (userPhoneNorm !== "" &&
+            normalizePhone(o.customerPhone) === userPhoneNorm))
+      ) {
+        return true;
+      }
+      return Boolean(getCheckoutToken(o.id));
+    });
+    if (!accountId) return localOrders;
+    const merged = new Map<string, StoreOrder>();
+    for (const order of remoteOrders ?? []) merged.set(order.id, order);
+    for (const order of localOrders) {
+      if (!merged.has(order.id)) merged.set(order.id, order);
+    }
+    return [...merged.values()];
+  }, [orders, currentUser, accountId, remoteOrders]);
 
   const userRequests = useMemo(() => {
     if (!currentUser) return [];
@@ -313,7 +423,7 @@ function CustomerPanelInner() {
     }
 
     setDownloadError(null);
-    if (product.privateFilePath) {
+    if (product.privateFilePath || getCheckoutToken(orderId) || remoteOrders?.some(row => row.id === orderId)) {
       const cfg = getSupabaseConfig(paymentSettings);
       const order = verifiedOrder || ordersRef.current.find((item) => item.id === orderId);
       if (!cfg || !order) {
@@ -325,7 +435,8 @@ function CustomerPanelInner() {
         const result = await getSignedDxfDownloadUrl(cfg, {
           orderId,
           productId,
-          customerPhone: order.customerPhone,
+          customerPhone: order.customerPhone || "",
+          accessToken: remoteOrders?.find(row => row.id === orderId)?.accessToken,
         });
         if (!result.ok || !result.signedUrl) {
           setDownloadError({ orderId, message: result.error || "لینک امن دانلود ساخته نشد." });
@@ -350,7 +461,7 @@ function CustomerPanelInner() {
   );
 
   const gatewayOrder = gatewayBanner?.orderId
-    ? orders.find((order) => order.id === gatewayBanner.orderId)
+    ? userOrders.find((order) => order.id === gatewayBanner.orderId)
     : undefined;
 
   const handleAuthSubmit = (e: React.FormEvent) => {
@@ -392,6 +503,7 @@ function CustomerPanelInner() {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 my-6">
       <div className="rounded-3xl border border-[#e0e0e2] bg-white text-[#0c0c0c] p-5 sm:p-8 shadow-sm space-y-6">
+        <CustomerMembership />
         {gatewayBanner && (
           <div
             className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border p-4 text-xs sm:text-sm font-semibold ${
@@ -786,11 +898,13 @@ function CustomerPanelInner() {
         {/* TAB: ORDERS & DOWNLOADS */}
         {activeTab === "downloads" && (
           <div className="space-y-4">
-            {currentUser && isSupabaseConnected && (
+            {historyError && <p role="alert">خواندن سابقه خرید انجام نشد. دوباره به‌روزرسانی کنید.</p>}
+            {retryError && <p role="alert">{retryError}</p>}
+            {(accountId || (currentUser && isSupabaseConnected)) && (
               <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() => void refreshOrdersFromSupabase()}
+                  onClick={() => { setHistoryVersion(value => value + 1); void refreshOrdersFromSupabase(); }}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3.5 py-2 text-xs font-bold text-[#424750] hover:border-[#ef394e]/40 hover:text-[#ef394e] transition cursor-pointer"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
@@ -799,7 +913,7 @@ function CustomerPanelInner() {
               </div>
             )}
 
-            {!currentUser ? (
+            {!currentUser && !accountId && !userOrders.length ? (
               <div className="rounded-2xl border border-dashed border-[#d0d0d5] bg-[#f5f5f7] p-12 text-center space-y-2">
                 <Lock className="mx-auto h-8 w-8 text-[#81858b]" />
                 <p className="text-sm font-bold text-[#0c0c0c]">
@@ -864,11 +978,19 @@ function CustomerPanelInner() {
                         <span
                           className={`rounded-full border px-3 py-1 text-xs font-bold ${st.badge}`}
                         >
-                          {st.label}
+                          {order.paymentMethod === "bitpay" && order.status === "pending_verification" ? "در انتظار پرداخت" : order.items.length === 0 && order.status === "paid" ? "عضویت پرداخت شد" : st.label}
                         </span>
                       </div>
                     </div>
 
+                    {order.items.length === 0 && <p className="text-sm font-bold">عضویت ۳۰روزه</p>}
+                    {order.status === "pending_verification" && order.paymentMethod === "bitpay" && (
+                      <button type="button" disabled={Boolean(retrying) || gatewayBanner?.type === "verifying"}
+                        className="rounded-xl bg-rose-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+                        onClick={() => void retryPayment(order)}>
+                        {retrying === order.id ? "در حال اتصال…" : "ادامه پرداخت با بیت‌پی"}
+                      </button>
+                    )}
                     {order.status === "pending_verification" && (
                       <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
                         <Lock className="h-4 w-4 shrink-0 text-amber-600" />

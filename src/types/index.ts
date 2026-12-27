@@ -32,6 +32,8 @@ export interface DxfProduct {
   rating: number;
   featured?: boolean;
   isFree?: boolean;
+  pricingTier?: 'standard' | 'manual';
+  competitivePrice?: number;
   cutReady: boolean;
   previewImage?: string;
   /** Optional public, reduced STL used only for interactive previews. */

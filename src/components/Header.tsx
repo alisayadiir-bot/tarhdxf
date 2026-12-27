@@ -1,5 +1,6 @@
 "use client";
 
+import { isFreeProduct } from "@/lib/freeProducts";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -247,7 +248,7 @@ export default function Header() {
                             </p>
                           </div>
                           <span className="shrink-0 text-xs font-black text-[var(--dk-red)] tabular-nums">
-                            {formatToman(item.price)}
+                            {isFreeProduct(item) ? "رایگان" : formatToman(item.price)}
                           </span>
                         </Link>
                       ))}

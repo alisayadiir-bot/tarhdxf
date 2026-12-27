@@ -985,7 +985,7 @@ export default function AdminPanelPage() {
                             const saved = await updateOrderStatus(order.id, "paid");
                             notify(saved
                               ? `پرداخت سفارش ${order.id} تایید شد و دانلود برای مشتری باز شد.`
-                              : "وضعیت در این مرورگر تغییر کرد، اما ذخیره روی سرور انجام نشد. اتصال دیتابیس و دسترسی سفارش را بررسی کنید.");
+                              : "ذخیرهٔ وضعیت انجام نشد. اتصال دیتابیس و دسترسی سفارش را بررسی کنید.");
                           }}
                           className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black hover:bg-emerald-400 cursor-pointer"
                         >
@@ -993,7 +993,7 @@ export default function AdminPanelPage() {
                           تایید پرداخت و آزادسازی دانلود
                         </button>
                       )}
-                      {!showTestOrders && order.status !== "rejected" && (
+                      {!showTestOrders && !showArchivedOrders && order.status === "pending_verification" && (
                         <button
                           type="button"
                           onClick={async () => {
@@ -1004,7 +1004,7 @@ export default function AdminPanelPage() {
                             );
                             notify(saved
                               ? `سفارش ${order.id} رد شد.`
-                              : "وضعیت رد در این مرورگر ثبت شد، اما ذخیره روی سرور ناموفق بود.");
+                              : "رد پرداخت ذخیره نشد. وضعیت سفارش را به‌روز کنید.");
                           }}
                           className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
                         >
@@ -1619,6 +1619,16 @@ export default function AdminPanelPage() {
                   className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
                 />
               </div>
+              <label className="block text-xs text-gray-300">تعرفهٔ بیت‌پی
+                <select
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-[#151a24] px-3 py-2"
+                  value={editingProduct.pricingTier ?? "manual"}
+                  onChange={event => setEditingProduct({ ...editingProduct, pricingTier: event.target.value === "standard" ? "standard" : "manual" })}
+                >
+                  <option value="manual">دستی • قیمت فروش</option>
+                  <option value="standard">استاندارد • تکی ۳۹٬۰۰۰، عضو ۱۸٬۰۰۰ تومان</option>
+                </select>
+              </label>
               <div>
                 <label className="block text-[11px] text-gray-400 mb-1">قیمت فروش (تومان)</label>
                 <input
@@ -2031,6 +2041,7 @@ export default function AdminPanelPage() {
                     slug: editingProduct.slug,
                     tags: editingProduct.tags,
                     price: editingProduct.price,
+                    pricingTier: editingProduct.pricingTier ?? "manual",
                     originalPrice: editingProduct.originalPrice,
                     category: editingProduct.category,
                     catalogName: editingProduct.catalogName,

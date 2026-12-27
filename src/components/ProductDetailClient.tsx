@@ -1,5 +1,8 @@
 "use client";
 
+import { useMembership, memberPrice } from "@/lib/membership";
+import { isFreeProduct } from "@/lib/freeProducts";
+import FreeDownload from "./FreeDownload";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { DxfProduct } from "@/types";
@@ -45,6 +48,7 @@ export default function ProductDetailClient({ product, related }: Props) {
     toggleWishlist,
     productReviews,
     addProductReview,
+    paymentSettings,
     currentUser,
     siteConfig,
   } = useStore();
@@ -105,6 +109,8 @@ export default function ProductDetailClient({ product, related }: Props) {
       ? ratedReviews.reduce((sum, r) => sum + r.rating, 0) / ratedReviews.length
       : null;
 
+  const plan = useMembership(paymentSettings);
+  const bitpayPrice = memberPrice(liveProduct, plan);
   const finalPrice = Math.round(
     liveProduct.price * (license === "commercial" ? 1.8 : 1)
   );
@@ -397,49 +403,52 @@ export default function ProductDetailClient({ product, related }: Props) {
             </div>
 
             {/* License selector */}
-            <div id="purchase-options" className="scroll-mt-40 space-y-2">
-              <span className="text-xs font-bold text-[var(--dk-text)]">
-                انتخاب نوع لایسنس:
-              </span>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  aria-pressed={license === "personal"}
-                  onClick={() => setLicense("personal")}
-                  className={`rounded-xl border p-3 text-right transition cursor-pointer ${
-                    license === "personal"
-                      ? "border-[var(--dk-red)] bg-[var(--dk-red)]/5"
-                      : "border-[var(--dk-border)] hover:border-[var(--dk-red)]/40"
-                  }`}
-                >
-                  <p className="text-xs font-bold text-[var(--dk-text)]">
-                    لایسنس شخصی / تک‌کارگاه
-                  </p>
-                  <p className="text-[10px] text-[var(--dk-muted)] mt-0.5">
-                    استفاده در یک کارگاه (فایل دانلودی آماده برش)
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={license === "commercial"}
-                  onClick={() => setLicense("commercial")}
-                  className={`rounded-xl border p-3 text-right transition cursor-pointer ${
-                    license === "commercial"
-                      ? "border-[var(--dk-red)] bg-[var(--dk-red)]/5"
-                      : "border-[var(--dk-border)] hover:border-[var(--dk-red)]/40"
-                  }`}
-                >
-                  <p className="text-xs font-bold text-[var(--dk-text)]">
-                    لایسنس تجاری و تولید انبوه (۱.۸×)
-                  </p>
-                  <p className="text-[10px] text-[var(--dk-muted)] mt-0.5">
-                    مجوز تولید انبوه و فروش محصول نهایی
-                  </p>
-                </button>
+            {!isFreeProduct(liveProduct) && (
+              <div id="purchase-options" className="scroll-mt-40 space-y-2">
+                <span className="text-xs font-bold text-[var(--dk-text)]">
+                  انتخاب نوع لایسنس:
+                </span>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    aria-pressed={license === "personal"}
+                    onClick={() => setLicense("personal")}
+                    className={`rounded-xl border p-3 text-right transition cursor-pointer ${
+                      license === "personal"
+                        ? "border-[var(--dk-red)] bg-[var(--dk-red)]/5"
+                        : "border-[var(--dk-border)] hover:border-[var(--dk-red)]/40"
+                    }`}
+                  >
+                    <p className="text-xs font-bold text-[var(--dk-text)]">
+                      لایسنس شخصی / تک‌کارگاه
+                    </p>
+                    <p className="text-[10px] text-[var(--dk-muted)] mt-0.5">
+                      استفاده در یک کارگاه (فایل دانلودی آماده برش)
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={license === "commercial"}
+                    onClick={() => setLicense("commercial")}
+                    className={`rounded-xl border p-3 text-right transition cursor-pointer ${
+                      license === "commercial"
+                        ? "border-[var(--dk-red)] bg-[var(--dk-red)]/5"
+                        : "border-[var(--dk-border)] hover:border-[var(--dk-red)]/40"
+                    }`}
+                  >
+                    <p className="text-xs font-bold text-[var(--dk-text)]">
+                      لایسنس تجاری و تولید انبوه (۱.۸×)
+                    </p>
+                    <p className="text-[10px] text-[var(--dk-muted)] mt-0.5">
+                      مجوز تولید انبوه و فروش محصول نهایی
+                    </p>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
+          {isFreeProduct(liveProduct) ? <div id="purchase-options"><FreeDownload id={liveProduct.id} /></div> : (
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--dk-soft)] pt-4">
             <div>
               {liveProduct.originalPrice && license === "personal" && (
@@ -450,6 +459,7 @@ export default function ProductDetailClient({ product, related }: Props) {
               <span className="text-2xl font-black text-[var(--dk-text)] tabular-nums">
                 {formatToman(finalPrice)}
               </span>
+              {license === "personal" && bitpayPrice !== liveProduct.price && <span className="block text-sm font-bold text-emerald-700">بیت‌پی {formatToman(bitpayPrice)}</span>}
             </div>
 
             <button
@@ -470,6 +480,7 @@ export default function ProductDetailClient({ product, related }: Props) {
               )}
             </button>
           </div>
+          )}
         </div>
       </div>
 
@@ -693,7 +704,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                 </p>
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-black text-[var(--dk-red)]">
-                    {formatToman(item.price)}
+                    {isFreeProduct(item) ? "رایگان" : formatToman(item.price)}
                   </span>
                   <span className="text-[11px] text-[var(--dk-muted)]">{item.category}</span>
                 </div>

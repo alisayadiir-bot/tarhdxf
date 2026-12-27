@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { getAdminClient, checkAdminAccess } from "@/lib/adminAuth";
 import {
@@ -39,6 +39,9 @@ import {
   deleteRowFromSupabase,
   getSupabaseConfig,
   createCustomRequestInSupabase,
+  getCheckoutToken,
+  readServerCheckout,
+  serverCheckoutEnabled,
   pullOrdersFromSupabase,
   pullStoreSnapshotFromSupabase,
   pushStateToSupabase,
@@ -48,6 +51,7 @@ import {
   upsertProductToSupabase,
   createProductInSupabase,
   saveExistingProductToSupabase,
+  saveAdminOrderStatus,
   saveAccountingEntryToSupabase,
   upsertSettingToSupabase,
 } from "@/lib/db";
@@ -108,6 +112,7 @@ interface StoreContextValue {
   removeFromCart: (productId: string) => void;
   updateLicense: (productId: string, license: "personal" | "commercial") => void;
   checkoutCardToCard: (payload: CardCheckoutPayload, options?: { preserveCart?: boolean }) => StoreOrder;
+  rememberCheckoutOrder: (order: StoreOrder) => void;
   clearCart: () => void;
   updateOrderStatus: (orderId: string, status: OrderStatus, adminNote?: string) => Promise<boolean>;
   applyVerifiedPayment: (orderId: string, trackingCode?: string | number | null) => void;
@@ -215,6 +220,8 @@ export function StoreProvider({ children, initialSiteConfig }: {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [orders, setOrders] = useState<StoreOrder[]>(INITIAL_ORDERS);
+  const ordersRefForRefresh = useRef(orders);
+  ordersRefForRefresh.current = orders;
   const [customRequests, setCustomRequests] = useState<CustomDesignRequest[]>(
     INITIAL_CUSTOM_REQUESTS
   );
@@ -502,6 +509,10 @@ export function StoreProvider({ children, initialSiteConfig }: {
 
   const clearCart = () => setCart([]);
 
+  const rememberCheckoutOrder = (order: StoreOrder) => {
+    setOrders((prev) => [order, ...prev.filter((entry) => entry.id !== order.id)]);
+  };
+
   // The payment Edge Function has already verified and persisted this order.
   // Mirror that trusted result locally so the customer gets access immediately,
   // even when database read policies prevent the browser from refreshing orders.
@@ -532,8 +543,9 @@ export function StoreProvider({ children, initialSiteConfig }: {
     adminNote?: string
   ): Promise<boolean> => {
     const target = orders.find((o) => o.id === orderId);
-    const shouldIncrementDownloads =
-      Boolean(target) && status === "paid" && target?.status !== "paid";
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg || !target || target.status === "paid" || target.status === status) return false;
+    if (!await saveAdminOrderStatus(cfg, orderId, status, adminNote)) return false;
 
     setOrders((prev) =>
       prev.map((o) =>
@@ -543,7 +555,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
       )
     );
 
-    if (shouldIncrementDownloads && target) {
+    if (status === "paid") {
       setProducts((pPrev) =>
         pPrev.map((p) => {
           const hit = target.items.some((i) => i.productId === p.id);
@@ -552,15 +564,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
       );
     }
 
-    const cfg = getSupabaseConfig(paymentSettings);
-    if (cfg && target) {
-      return await upsertOrderToSupabase(cfg, {
-        ...target,
-        status,
-        adminNote: adminNote ?? target.adminNote,
-      });
-    }
-    return false;
+    return true;
   };
 
   const addProduct = async (
@@ -588,6 +592,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
     return { ok: true };
   };
 
+  const productWrites = useRef(new Map<string, ReturnType<typeof saveExistingProductToSupabase>>());
   const updateProduct = async (
     productId: string,
     patch: Partial<Omit<DxfProduct, "id" | "createdAt">>
@@ -597,7 +602,13 @@ export function StoreProvider({ children, initialSiteConfig }: {
     if (!existing || !cfg) return { ok: false, error: "محصول یا اتصال دیتابیس در دسترس نیست." };
     setSyncStatus("saving");
     setLastSyncError(null);
-    const result = await saveExistingProductToSupabase(cfg, { ...existing, ...patch });
+    const writes = productWrites.current;
+    const pending = writes.get(productId);
+    const save = () => saveExistingProductToSupabase(cfg, productId, patch);
+    const write = pending ? pending.then(save) : save();
+    writes.set(productId, write);
+    const result = await write;
+    if (writes.get(productId) === write) writes.delete(productId);
     if (!result.ok) {
       setSyncStatus("error");
       setLastSyncError(result.error);
@@ -973,6 +984,28 @@ export function StoreProvider({ children, initialSiteConfig }: {
   }> => {
     const cfg = getSupabaseConfig(paymentSettings);
     if (!cfg) return { ok: false, count: 0, error: "اتصال سرور تنظیم نشده است." };
+    if (serverCheckoutEnabled && !isAdminAuthenticated) {
+      const localOrders = ordersRefForRefresh.current;
+      const tracked = localOrders.flatMap((order) => {
+        const token = getCheckoutToken(order.id);
+        return token ? [{ order, token }] : [];
+      });
+      const trackedIds = new Set(tracked.map(({ order }) => order.id));
+      const legacyIds = localOrders.filter((order) => !trackedIds.has(order.id)).map((order) => order.id);
+      const [legacyOrders, results] = await Promise.all([
+        pullOrdersFromSupabase(cfg, legacyIds),
+        Promise.all(tracked.map(async ({ order, token }) => {
+          const result = await readServerCheckout(cfg, order.id, token);
+          if (!result.ok || !result.data?.order) return null;
+          const updated = result.data.order;
+          return { ...order, ...updated, trackingCode: updated.trackingCode ?? "" };
+        })),
+      ]);
+      const updates = new Map(results.flatMap((order) => order ? [[order.id, order] as const] : []));
+      setOrders((prev) => mergeOrdersWithRemote(prev, legacyOrders ?? [])
+        .map((order) => updates.get(order.id) ?? order));
+      return { ok: legacyOrders !== null && updates.size === tracked.length, count: updates.size + (legacyOrders?.length ?? 0) };
+    }
     const remoteOrders = await pullOrdersFromSupabase(cfg);
     if (!remoteOrders) {
       return { ok: false, count: 0, error: "دریافت سفارش‌ها از دیتابیس ناموفق بود." };
@@ -990,8 +1023,8 @@ export function StoreProvider({ children, initialSiteConfig }: {
     if (!cfg) return;
     const snapshot = await pullStoreSnapshotFromSupabase(cfg);
     if (!snapshot) return;
-    if (snapshot.products && snapshot.products.length > 0) {
-      setProducts(addMissingSiteProducts(snapshot.products));
+    if (snapshot.products) {
+      setProducts(snapshot.products);
     }
     if (snapshot.coupons && snapshot.coupons.length > 0) {
       setCoupons(snapshot.coupons);
@@ -1123,6 +1156,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
         removeFromCart,
         updateLicense,
         checkoutCardToCard,
+        rememberCheckoutOrder,
         clearCart,
         updateOrderStatus,
         applyVerifiedPayment,

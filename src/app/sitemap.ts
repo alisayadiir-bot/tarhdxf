@@ -1,5 +1,5 @@
 import { videoSitemap } from "@/data/corelVideoSeo";
-﻿import type { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
 import { getPublishedProducts } from "@/data/publishedCatalog";
 import { getPublishedCorel, getPublishedBlogPosts, getPublishedCustomPages } from "@/data/publishedContent";
 import { CATEGORY_SEO_LIST } from "@/data/categories";

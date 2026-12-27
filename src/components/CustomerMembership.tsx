@@ -1,0 +1,94 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { createServerCheckout, getSupabaseConfig, requestBitpayPayment, saveCheckoutToken } from "@/lib/db";
+import { getCustomerClient, membershipEnabled } from "@/lib/customerAuth";
+import { useMembership } from "@/lib/membership";
+import { formatToman, useStore } from "@/lib/store";
+
+export default function CustomerMembership() {
+  const { paymentSettings, rememberCheckoutOrder } = useStore();
+  const cfg = getSupabaseConfig(paymentSettings);
+  const client = membershipEnabled && cfg ? getCustomerClient(cfg) : null;
+  const [email, setEmail] = useState("");
+  const plan = useMembership(paymentSettings);
+  const account = plan?.email;
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+
+  if (!client || !cfg) return null;
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!client || !cfg || busy) return;
+    setNotice("");
+    setBusy(true);
+    try {
+      if (!account) {
+        if (sent) {
+          const { error } = await client.auth.verifyOtp({ email, token: code.trim(), type: "email" });
+          if (error) throw new Error("کد ورود معتبر نیست یا منقضی شده است.");
+        } else {
+          const { error } = await client.auth.signInWithOtp({ email: email.trim() });
+          if (error) throw new Error("ارسال کد ورود انجام نشد.");
+          setEmail(email.trim());
+          setSent(true);
+          setNotice("کد ورود را از ایمیل بردارید.");
+        }
+        return;
+      }
+      const { data: { session } } = await client.auth.getSession();
+      if (!session) throw new Error("دوباره وارد حساب شوید.");
+      const order = await createServerCheckout(cfg, {
+        items: [], coupon: "", customerName: name.trim(), customerPhone: phone.trim(),
+        paymentMethod: "bitpay", trackingCode: "", cardLast4: "",
+        customerAccessToken: session.access_token,
+      }, "membership");
+      if (!order.ok || !order.data) throw new Error(order.error || "ثبت سفارش عضویت انجام نشد.");
+      const { order: record, accessToken } = order.data;
+      saveCheckoutToken(record.id, accessToken);
+      rememberCheckoutOrder(record);
+      if (plan && record.total !== plan.planPrice && !window.confirm(
+        `مبلغ قطعی عضویت ${formatToman(record.total)} است. به درگاه بیت‌پی برویم؟`
+      )) {
+        setNotice("سفارش ثبت شد. درگاه پرداخت باز نشد.");
+        return;
+      }
+      const callbackUrl = new URL("/panel/", window.location.origin);
+      callbackUrl.searchParams.set("gateway", "bitpay");
+      callbackUrl.searchParams.set("orderId", record.id);
+      const payment = await requestBitpayPayment(cfg, { orderId: record.id, callbackUrl: callbackUrl.href });
+      if (!payment.ok || !payment.paymentUrl) throw new Error(payment.error || "درگاه پرداخت در دسترس نیست.");
+      window.location.assign(payment.paymentUrl);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "عملیات انجام نشد.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-3" aria-label="عضویت فروشگاه">
+    <h2 className="text-lg font-bold">عضویت ۳۰روزه</h2>
+    {plan && <p className="text-sm">عضویت {formatToman(plan.planPrice)} · خرید طرح استاندارد برای عضو {formatToman(plan.memberPrice)}</p>}
+    {plan?.expiresAt && <p className="text-sm">عضویت فعال تا {new Date(plan.expiresAt).toLocaleDateString("fa-IR")}</p>}
+    {plan && <p className="text-sm">{plan.eligibleCount ? plan.eligibleCount.toLocaleString("fa-IR") + " طرح مشمول تخفیف پرداخت با بیت‌پی" : "خرید عضویت تا اضافه شدن طرح‌های مشمول بسته است."}</p>}
+    {account && <p className="text-sm"><bdi>{account}</bdi> <button type="button" onClick={() => { setSent(false); setCode(""); void client.auth.signOut(); }} className="underline ms-2">خروج از حساب عضویت</button></p>}
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+      {!account ? <>
+        <label className="grid gap-1 text-sm">ایمیل <input required disabled={sent || busy} dir="ltr" type="email" value={email} onChange={e => setEmail(e.target.value)} className="rounded-lg border bg-white p-2" /></label>
+        {sent && <label className="grid gap-1 text-sm">کد ایمیل <input required autoComplete="one-time-code" inputMode="numeric" dir="ltr" value={code} onChange={e => setCode(e.target.value)} className="rounded-lg border bg-white p-2" /></label>}
+        {sent && <button type="button" onClick={() => { setSent(false); setCode(""); }} className="underline p-2">تغییر ایمیل</button>}
+      </> : <>
+        <label className="grid gap-1 text-sm">نام <input required maxLength={120} value={name} onChange={e => setName(e.target.value)} className="rounded-lg border bg-white p-2" /></label>
+        <label className="grid gap-1 text-sm">موبایل <input required placeholder="09123456789" inputMode="tel" pattern="09[0-9]{9}" dir="ltr" value={phone} onChange={e => setPhone(e.target.value)} className="rounded-lg border bg-white p-2" /></label>
+      </>}
+      <button disabled={busy || (Boolean(account) && !plan?.eligibleCount)} className="rounded-xl bg-rose-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">{busy ? "در حال انجام…" : account ? "پرداخت عضویت با بیت‌پی" : sent ? "تأیید کد" : "ارسال کد ورود"}</button>
+    </form>
+    {notice && <p role="status" className="text-sm">{notice}</p>}
+  </section>;
+}

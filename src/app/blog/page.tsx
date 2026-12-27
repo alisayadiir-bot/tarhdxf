@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { getPublishedBlogPosts } from "@/data/publishedContent";
 import BlogIndexClient from "@/components/BlogIndexClient";
 import { isAcademyOnly } from "@/data/learningPosts";

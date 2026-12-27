@@ -1,5 +1,8 @@
 "use client";
 
+import { useMembership, memberPrice } from "@/lib/membership";
+import { isFreeProduct } from "@/lib/freeProducts";
+import FreeDownload from "./FreeDownload";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { CategorySeoInfo, CATEGORY_SEO_LIST } from "@/data/categories";
@@ -33,7 +36,8 @@ export default function CategoryLandingClient({
   availableFormats,
   availableMachines,
 }: Props) {
-  const { products, productReviews, addToCart } = useStore();
+  const { products, paymentSettings, productReviews, addToCart } = useStore();
+  const plan = useMembership(paymentSettings);
   const [previewProduct, setPreviewProduct] = useState<DxfProduct | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<"popular" | "price-asc" | "price-desc">(
@@ -132,8 +136,9 @@ export default function CategoryLandingClient({
       {/* Products Grid */}
       <div className="catalog-grid grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         {categoryProducts.map((product) => {
+          const bitpayPrice = memberPrice(product, plan);
           const discountPct =
-            product.originalPrice && product.originalPrice > product.price
+            !isFreeProduct(product) && product.originalPrice && product.originalPrice > product.price
               ? Math.round(
                   ((product.originalPrice - product.price) /
                     product.originalPrice) *
@@ -199,40 +204,47 @@ export default function CategoryLandingClient({
                 </div>
               </div>
 
-              <div className="catalog-card-footer mt-4 flex items-center justify-between border-t border-[var(--dk-soft)] pt-3">
-                <div>
-                  {product.originalPrice && (
-                    <span className="block text-[11px] text-[#a1a3a8] line-through tabular-nums">
-                      {formatToman(product.originalPrice)}
+              {isFreeProduct(product) ? <FreeDownload id={product.id} /> : (
+                <div className="catalog-card-footer mt-4 flex items-center justify-between border-t border-[var(--dk-soft)] pt-3">
+                  <div>
+                    {product.originalPrice && (
+                      <span className="block text-[11px] text-[#a1a3a8] line-through tabular-nums">
+                        {formatToman(product.originalPrice)}
+                      </span>
+                    )}
+                    <span className="text-sm font-black text-[var(--dk-text)] tabular-nums">
+                      {formatToman(product.price)}
                     </span>
-                  )}
-                  <span className="text-sm font-black text-[var(--dk-text)] tabular-nums">
-                    {formatToman(product.price)}
-                  </span>
-                </div>
+                    {bitpayPrice !== product.price && (
+                      <span className="block text-xs font-bold text-emerald-700 tabular-nums">
+                        بیت‌پی {formatToman(bitpayPrice)}
+                      </span>
+                    )}
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleQuickBuy(product)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
-                    addedId === product.id
-                      ? "bg-emerald-600 text-white"
-                      : "bg-[var(--dk-red)]/10 text-[var(--dk-red)] hover:bg-[var(--dk-red)] hover:text-white"
-                  }`}
-                >
-                  {addedId === product.id ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" />
-                      اضافه شد
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingCart className="h-3.5 w-3.5" />
-                      افزودن به سبد
-                    </>
-                  )}
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => handleQuickBuy(product)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                      addedId === product.id
+                        ? "bg-emerald-600 text-white"
+                        : "bg-[var(--dk-red)]/10 text-[var(--dk-red)] hover:bg-[var(--dk-red)] hover:text-white"
+                    }`}
+                  >
+                    {addedId === product.id ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        اضافه شد
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingCart className="h-3.5 w-3.5" />
+                        افزودن به سبد
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
           );
         })}

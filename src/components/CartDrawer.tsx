@@ -1,11 +1,16 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { getCustomerClient, membershipEnabled } from "@/lib/customerAuth";
+import { useMembership, memberPrice } from "@/lib/membership";
 import { useRouter } from "next/navigation";
 import { useStore, formatToman } from "@/lib/store";
 import {
+  createServerCheckout,
   getSupabaseConfig,
   requestBitpayPayment,
+  saveCheckoutToken,
+  serverCheckoutEnabled,
   upsertOrderToSupabase,
 } from "@/lib/db";
 import { normalizeDigits } from "@/lib/smsParser";
@@ -34,16 +39,19 @@ export default function CartDrawer() {
     removeFromCart,
     updateLicense,
     checkoutCardToCard,
+    rememberCheckoutOrder,
     clearCart,
   } = useStore();
 
+  const plan = useMembership(paymentSettings);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("card_to_card");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>(membershipEnabled && paymentSettings.bitpayEnabled ? "bitpay" : "card_to_card");
   const [trackingCode, setTrackingCode] = useState("");
   const [cardLast4, setCardLast4] = useState("");
   const [coupon, setCoupon] = useState("");
   const [appliedPercent, setAppliedPercent] = useState(0);
+  const [appliedCoupon, setAppliedCoupon] = useState("");
   const [couponError, setCouponError] = useState("");
   const [formError, setFormError] = useState("");
   const [isRedirecting, setIsRedirecting] = useState(false);
@@ -77,7 +85,7 @@ export default function CartDrawer() {
 
   const subtotal = cart.reduce((sum, item) => {
     const mult = item.license === "commercial" ? 1.8 : 1;
-    return sum + Math.round(item.product.price * mult);
+    return sum + Math.round((paymentMethod === "bitpay" ? memberPrice(item.product, plan) : item.product.price) * mult);
   }, 0);
 
   const total =
@@ -90,9 +98,11 @@ export default function CartDrawer() {
     const found = coupons.find((c) => c.code === clean && c.active);
     if (found) {
       setAppliedPercent(found.percent);
+      setAppliedCoupon(found.code);
       setCouponError("");
     } else {
       setAppliedPercent(0);
+      setAppliedCoupon("");
       setCouponError("کد تخفیف معتبر یا فعال نیست.");
     }
   };
@@ -121,6 +131,69 @@ export default function CartDrawer() {
       return;
     }
     setFormError("");
+    if (serverCheckoutEnabled) {
+      const cfg = getSupabaseConfig(paymentSettings);
+      if (!cfg || (paymentMethod !== "bitpay" && paymentMethod !== "card_to_card")) {
+        setFormError("روش پرداخت یا اتصال فروشگاه آماده نیست.");
+        return;
+      }
+      setIsRedirecting(true);
+      try {
+        const session = membershipEnabled
+          ? (await getCustomerClient(cfg).auth.getSession()).data.session : null;
+        const result = await createServerCheckout(cfg, {
+          customerAccessToken: session?.access_token,
+          items: cart.map(({ product, license }) => ({ productId: product.id, license })),
+          coupon: appliedCoupon,
+          customerName: customerName.trim(),
+          customerPhone: normalizedPhone,
+          paymentMethod,
+          trackingCode: normalizedTracking,
+          cardLast4: normalizedCardLast4,
+        });
+        if (!result.ok || !result.data?.order || !result.data.accessToken) {
+          setFormError(result.error || "ثبت سفارش ناموفق بود. دوباره تلاش کن.");
+          return;
+        }
+        const order = result.data.order;
+        saveCheckoutToken(order.id, result.data.accessToken);
+        rememberCheckoutOrder(order);
+        if (paymentMethod === "bitpay") {
+          if (order.total !== total && !window.confirm(
+            `مبلغ قطعی سفارش ${formatToman(order.total)} است. به درگاه بیت‌پی برویم؟`
+          )) {
+            setCompletedOrderId(order.id);
+            setCompletionType(paymentMethod);
+            setPaymentFailure("سفارش ثبت شد و پرداخت انجام نشد.");
+            return;
+          }
+          const callbackUrl = `${window.location.origin}/panel?gateway=bitpay&orderId=${encodeURIComponent(order.id)}`;
+          const payment = await requestBitpayPayment(cfg, { orderId: order.id, callbackUrl });
+          if (!payment.ok || !payment.paymentUrl) {
+            setCompletedOrderId(order.id);
+            setCompletionType(paymentMethod);
+            setPaymentFailure(payment.error || "اتصال به درگاه برقرار نشد.");
+            return;
+          }
+          window.location.assign(payment.paymentUrl);
+          return;
+        }
+        clearCart();
+        setAppliedCoupon("");
+        setAppliedPercent(0);
+        setCoupon("");
+        setTrackingCode("");
+        setCardLast4("");
+        setCompletedOrderId(order.id);
+        setCompletionType(paymentMethod);
+        setPaymentFailure("");
+      } catch {
+        setFormError("ثبت یا ذخیرهٔ سفارش در مرورگر ناموفق بود. تنظیمات مرورگر را بررسی کن.");
+      } finally {
+        setIsRedirecting(false);
+      }
+      return;
+    }
     const isOnlinePayment = paymentMethod === "bitpay";
     const order = checkoutCardToCard({
       customerName,
@@ -169,7 +242,6 @@ export default function CartDrawer() {
       const res = await requestBitpayPayment(cfg, { orderId: order.id, callbackUrl });
       setIsRedirecting(false);
       if (res.ok && res.paymentUrl) {
-        clearCart();
         window.location.href = res.paymentUrl;
         return;
       }
@@ -284,7 +356,7 @@ export default function CartDrawer() {
               <div className="space-y-3">
                 {cart.map((item) => {
                   const itemPrice = Math.round(
-                    item.product.price * (item.license === "commercial" ? 1.8 : 1)
+                    (paymentMethod === "bitpay" ? memberPrice(item.product, plan) : item.product.price) * (item.license === "commercial" ? 1.8 : 1)
                   );
                   return (
                     <div

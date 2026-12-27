@@ -1,5 +1,6 @@
 "use client";
 
+import { isFreeProduct } from "@/lib/freeProducts";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
@@ -61,7 +62,7 @@ export function DiscountCarousel({ products, title, color }: { products: DxfProd
 
 export function DiscountCatalog() {
   const { products } = useStore();
-  const offers = products.filter(p => p.originalPrice && p.originalPrice > p.price);
+  const offers = products.filter(p => !isFreeProduct(p) && p.originalPrice && p.originalPrice > p.price);
   return <div className="mx-auto max-w-7xl space-y-5 px-4 py-8">
     <h1 className="text-2xl font-extrabold">همه طرح‌های تخفیف‌دار</h1>
     <p className="text-sm text-[var(--dk-muted)]">{offers.length.toLocaleString("fa-IR")} طرح دارای تخفیف</p>

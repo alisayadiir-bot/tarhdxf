@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+/.import-audit/
+/.next-validation/
+/.release-check-*/
+/.wood-tools/
+/build*.log
+/tsc*.log

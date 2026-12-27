@@ -13,6 +13,7 @@
 
 // @ts-ignore: Deno runtime import
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { parseCheckoutToken } from "../_shared/checkout-access.ts";
 
 declare const Deno: {
   env: { get(key: string): string | undefined };
@@ -71,6 +72,17 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    const { data: checkoutAccess, error: checkoutAccessError } = await supabase.rpc(
+      "check_checkout_order_access",
+      { p_id: orderId, p_token: parseCheckoutToken(body.accessToken) },
+    );
+    if (checkoutAccessError) {
+      return jsonResponse({ ok: false, error: "Order access could not be verified" }, 503);
+    }
+    if (checkoutAccess === false) {
+      return jsonResponse({ ok: false, error: "Order access denied" }, 403);
+    }
+
     // 1. Verify order exists and is PAID
     const { data: order, error: orderErr } = await supabase
       .from("orders")
@@ -88,7 +100,7 @@ Deno.serve(async (req: Request) => {
     // 2. Require the phone saved with the order and verify the caller supplied it.
     // Empty phone values must never skip the ownership check.
     const orderPhone = normalizePhone(String(order.customer_phone || ""));
-    if (!orderPhone || !requestedPhone || orderPhone !== requestedPhone) {
+    if (checkoutAccess !== true && (!orderPhone || !requestedPhone || orderPhone !== requestedPhone)) {
       return jsonResponse({ ok: false, error: "Order phone mismatch" }, 403);
     }
 
