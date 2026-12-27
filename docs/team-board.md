@@ -43,3 +43,15 @@ Windows Chrome SQL Editor reached through Computer Use. Read-only preflight on t
 - GitHub Pages deploy succeeded for commit `2f95dcd` (run `52127822680`); live checks returned HTTP 200 for `/`, `/sitemap.xml`, `/robots.txt`, `/free/`, `/panel/`, and `/blog/lightburn-dxf-import-scale-units/`. `NEXT_PUBLIC_SERVER_CHECKOUT` and `NEXT_PUBLIC_MEMBERSHIP_CHECKOUT` remain unset in GitHub variables.
 - Executed `checkout-server-foundation.sql`, `customer-order-history.sql`, and `checkout-membership.sql` in order on Supabase project `tarhdxf` (`jzzpbmciaqbpqvhvhvzj`). Post-migration verification confirmed all 4 tables, `account_id` column, and all 6 functions exist; `orders_count = 28`, `products_count = 625`, `managed_orders_count = 0`, `eligibleCount = 0`, `planPrice = 29000`, `memberPrice = 18000`, `singlePrice = 39000`.
 - Remaining blockers before enabling server checkout / membership: (1) Edge Functions `checkout-order` not yet deployed, and `bitpay-payment`/`download-dxf` updates not yet redeployed; (2) Supabase custom SMTP is not configured, so Magic Link template is locked to `{{ .ConfirmationURL }}` (cannot add `{{ .Token }}` for OTP yet); (3) secrets `SERVER_CHECKOUT_ENABLED`, `MEMBERSHIP_CHECKOUT_ENABLED`, and `CHECKOUT_STORE_ORIGIN` are not set; (4) `0` products are marked `pricingTier = 'standard'`.
+
+## Magic Link auth and Edge Functions rollout (safe-off state)
+- Switched customer membership sign-in from 6-digit OTP to Magic Link (`src/lib/customerAuth.ts`, `src/components/CustomerMembership.tsx`, `docs/membership-release.md`), verified `npx tsc --noEmit` and `npm run build` (203/203), and pushed commit `820af2a`.
+- Supabase Auth URL Configuration updated: Site URL = `https://tarhdxf.ir`, Redirect URLs includes `https://tarhdxf.ir/panel/`.
+- Added Supabase Edge Function secrets: `CHECKOUT_STORE_ORIGIN=https://tarhdxf.ir`, `SERVER_CHECKOUT_ENABLED=false`, `MEMBERSHIP_CHECKOUT_ENABLED=false` (existing secrets untouched).
+- Deployed Edge Functions with `verify_jwt: false`: `checkout-order` (v1, ACTIVE), `bitpay-payment` (v5, ACTIVE), and `download-dxf` (v12, ACTIVE).
+- Remaining before turning sales on: flip `SERVER_CHECKOUT_ENABLED=true` and GitHub variable `NEXT_PUBLIC_SERVER_CHECKOUT=true` (after verifying one test checkout); for membership, mark reviewed products as `pricingTier = 'standard'` in admin before flipping `MEMBERSHIP_CHECKOUT_ENABLED=true` and `NEXT_PUBLIC_MEMBERSHIP_CHECKOUT=true`.
+
+## Server checkout activation
+- Enabled `SERVER_CHECKOUT_ENABLED=true` in Supabase Edge Function secrets while keeping `MEMBERSHIP_CHECKOUT_ENABLED=false`.
+- Live `checkout-order` smoke tests returned `HTTP 403 {"error":"دسترسی سفارش معتبر نیست."}` for `{"action":"read"}` without a token and `HTTP 503 {"error":"خرید عضویت هنوز فعال نشده است."}` for `{"action":"membership"}`.
+- Set GitHub variable `NEXT_PUBLIC_SERVER_CHECKOUT=true` (`NEXT_PUBLIC_MEMBERSHIP_CHECKOUT` remains unset) and dispatched `deploy.yml` run `52137498084`.

@@ -60,10 +60,17 @@ export default function CartDrawer() {
   const [completionType, setCompletionType] = useState<PaymentMethodType | null>(null);
   const [paymentFailure, setPaymentFailure] = useState("");
 
+  const sanitizeMobile = (value: string) => {
+    let digits = normalizeDigits(value).replace(/\D/g, "");
+    if (digits.startsWith("0098")) digits = "0" + digits.slice(4);
+    else if (digits.startsWith("98") && digits.length >= 12) digits = "0" + digits.slice(2);
+    return digits.slice(0, 11);
+  };
+
   useEffect(() => {
     if (currentUser) {
       setCustomerName((prev) => prev || currentUser.name);
-      setCustomerPhone((prev) => prev || currentUser.phone);
+      setCustomerPhone((prev) => prev || sanitizeMobile(currentUser.phone));
     }
   }, [currentUser]);
 
@@ -116,11 +123,15 @@ export default function CartDrawer() {
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0 || isRedirecting) return;
-    const normalizedPhone = normalizeDigits(customerPhone).trim();
+    const normalizedPhone = sanitizeMobile(customerPhone);
     const normalizedTracking = normalizeDigits(trackingCode).trim();
     const normalizedCardLast4 = normalizeDigits(cardLast4).trim();
     if (!customerName.trim() || !normalizedPhone) {
       setFormError("لطفاً نام و شماره موبایل خود را وارد کنید.");
+      return;
+    }
+    if (!/^09\d{9}$/.test(normalizedPhone)) {
+      setFormError("شماره موبایل معتبر ۱۱ رقمی با شروع 09 وارد کنید.");
       return;
     }
     if (
@@ -556,11 +567,16 @@ export default function CartDrawer() {
               />
               <input
                 type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
+                dir="ltr"
                 required
+                pattern="09[0-9]{9}"
+                title="شماره موبایل ۱۱ رقمی با شروع 09"
                 value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
+                onChange={(e) => setCustomerPhone(sanitizeMobile(e.target.value))}
                 placeholder="شماره موبایل *"
-                className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:border-[#ef394e] focus:outline-none"
+                className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3 py-2 text-xs text-[#0c0c0c] text-left placeholder:text-right focus:bg-white focus:border-[#ef394e] focus:outline-none"
               />
             </div>
 
