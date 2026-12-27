@@ -1,7 +1,7 @@
 # انتشار آزمایشی عضویت ۳۰روزه
 
 1. در پروژهٔ آزمایشی Supabase به ترتیب checkout-server-foundation.sql، سپس customer-order-history.sql و در نهایت checkout-membership.sql را اجرا کنید. وجود تابع بررسی نقش مدیر و سیاست‌های دسترسی سفارش را کنترل کنید.
-2. قالب Magic Link در Auth را برای ارسال کد با {{ .Token }} تنظیم کنید. ورود با ایمیل و بازگشت به پنل را با یک حساب آزمایشی بررسی کنید.
+2. در Auth → URL Configuration آدرس `https://tarhdxf.ir/panel/` را در Redirect URLs اضافه کنید. ورود مشتری از طریق لینک جادویی (Magic Link) پیش‌فرض Supabase انجام می‌شود و نیاز به SMTP اختصاصی ندارد.
 3. نسخه‌های checkout-order، bitpay-payment و download-dxf را با قرارداد توکن سفارش هماهنگ کنید. SERVER_CHECKOUT_ENABLED و MEMBERSHIP_CHECKOUT_ENABLED را برای محیط آزمایشی فعال کنید. در بیلد آزمایشی NEXT_PUBLIC_SERVER_CHECKOUT و NEXT_PUBLIC_MEMBERSHIP_CHECKOUT را فعال کنید. CHECKOUT_STORE_ORIGIN باید مبدا همان محیط باشد.
 4. فقط محصولات استاندارد بررسی‌شده را با pricingTier برابر standard مشخص کنید. competitivePrice را فقط پس از تطبیق طرح و بررسی کف سود ثبت کنید. محصولات دیگر از قیمت ثبت‌شده استفاده می‌کنند. نرخ عضویت در این مرحله برای پرداخت بیت‌پی اعمال می‌شود.
 5. تمدید عضویت، اعمال تخفیف قبل از انقضا، خرید بعد از انقضا، پرداخت تکی و دانلود خرید قدیمی را در محیط آزمایشی بررسی کنید. آزمون شبیه‌سازی فعلی تأیید پرداخت و دسترسی دانلود را پوشش می‌دهد.

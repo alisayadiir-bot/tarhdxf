@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createServerCheckout, getSupabaseConfig, requestBitpayPayment, saveCheckoutToken } from "@/lib/db";
 import { getCustomerClient, membershipEnabled } from "@/lib/customerAuth";
 import { useMembership } from "@/lib/membership";
@@ -13,13 +13,25 @@ export default function CustomerMembership() {
   const [email, setEmail] = useState("");
   const plan = useMembership(paymentSettings);
   const account = plan?.email;
-  const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    if (account) {
+      setSent(false);
+      return;
+    }
+    if (typeof window === "undefined") return;
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const query = new URLSearchParams(window.location.search);
+    if (hash.get("error") || hash.get("error_description") || query.get("error_description")) {
+      setNotice("لینک ورود معتبر نیست یا منقضی شده است. دوباره لینک جدید درخواست کنید.");
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, [account]);
 
   if (!client || !cfg) return null;
 
@@ -30,16 +42,16 @@ export default function CustomerMembership() {
     setBusy(true);
     try {
       if (!account) {
-        if (sent) {
-          const { error } = await client.auth.verifyOtp({ email, token: code.trim(), type: "email" });
-          if (error) throw new Error("کد ورود معتبر نیست یا منقضی شده است.");
-        } else {
-          const { error } = await client.auth.signInWithOtp({ email: email.trim() });
-          if (error) throw new Error("ارسال کد ورود انجام نشد.");
-          setEmail(email.trim());
-          setSent(true);
-          setNotice("کد ورود را از ایمیل بردارید.");
-        }
+        const cleanEmail = email.trim();
+        const emailRedirectTo = new URL("/panel/", window.location.origin).href;
+        const { error } = await client.auth.signInWithOtp({
+          email: cleanEmail,
+          options: { emailRedirectTo },
+        });
+        if (error) throw new Error("ارسال لینک ورود انجام نشد. کمی بعد دوباره تلاش کنید.");
+        setEmail(cleanEmail);
+        setSent(true);
+        setNotice("لینک ورود به ایمیل شما ارسال شد. روی لینک داخل ایمیل (صندوق اصلی یا Spam) بزنید تا وارد شوید.");
         return;
       }
       const { data: { session } } = await client.auth.getSession();
@@ -77,17 +89,16 @@ export default function CustomerMembership() {
     {plan && <p className="text-sm">عضویت {formatToman(plan.planPrice)} · خرید طرح استاندارد برای عضو {formatToman(plan.memberPrice)}</p>}
     {plan?.expiresAt && <p className="text-sm">عضویت فعال تا {new Date(plan.expiresAt).toLocaleDateString("fa-IR")}</p>}
     {plan && <p className="text-sm">{plan.eligibleCount ? plan.eligibleCount.toLocaleString("fa-IR") + " طرح مشمول تخفیف پرداخت با بیت‌پی" : "خرید عضویت تا اضافه شدن طرح‌های مشمول بسته است."}</p>}
-    {account && <p className="text-sm"><bdi>{account}</bdi> <button type="button" onClick={() => { setSent(false); setCode(""); void client.auth.signOut(); }} className="underline ms-2">خروج از حساب عضویت</button></p>}
+    {account && <p className="text-sm"><bdi>{account}</bdi> <button type="button" onClick={() => { setSent(false); setNotice(""); void client.auth.signOut(); }} className="underline ms-2">خروج از حساب عضویت</button></p>}
     <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
       {!account ? <>
-        <label className="grid gap-1 text-sm">ایمیل <input required disabled={sent || busy} dir="ltr" type="email" value={email} onChange={e => setEmail(e.target.value)} className="rounded-lg border bg-white p-2" /></label>
-        {sent && <label className="grid gap-1 text-sm">کد ایمیل <input required autoComplete="one-time-code" inputMode="numeric" dir="ltr" value={code} onChange={e => setCode(e.target.value)} className="rounded-lg border bg-white p-2" /></label>}
-        {sent && <button type="button" onClick={() => { setSent(false); setCode(""); }} className="underline p-2">تغییر ایمیل</button>}
+        <label className="grid gap-1 text-sm">ایمیل <input required disabled={busy} dir="ltr" type="email" value={email} onChange={e => setEmail(e.target.value)} className="rounded-lg border bg-white p-2" /></label>
+        {sent && <button type="button" onClick={() => { setSent(false); setNotice(""); }} className="underline p-2 text-sm">تغییر ایمیل</button>}
       </> : <>
         <label className="grid gap-1 text-sm">نام <input required maxLength={120} value={name} onChange={e => setName(e.target.value)} className="rounded-lg border bg-white p-2" /></label>
         <label className="grid gap-1 text-sm">موبایل <input required placeholder="09123456789" inputMode="tel" pattern="09[0-9]{9}" dir="ltr" value={phone} onChange={e => setPhone(e.target.value)} className="rounded-lg border bg-white p-2" /></label>
       </>}
-      <button disabled={busy || (Boolean(account) && !plan?.eligibleCount)} className="rounded-xl bg-rose-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">{busy ? "در حال انجام…" : account ? "پرداخت عضویت با بیت‌پی" : sent ? "تأیید کد" : "ارسال کد ورود"}</button>
+      <button disabled={busy || (Boolean(account) && !plan?.eligibleCount)} className="rounded-xl bg-rose-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">{busy ? "در حال انجام…" : account ? "پرداخت عضویت با بیت‌پی" : sent ? "ارسال مجدد لینک" : "ارسال لینک ورود"}</button>
     </form>
     {notice && <p role="status" className="text-sm">{notice}</p>}
   </section>;
