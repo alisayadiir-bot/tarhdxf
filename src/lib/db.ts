@@ -521,9 +521,13 @@ export async function pullStoreSnapshotFromSupabase(
     }));
   }
   if (settingsRes.ok && Array.isArray(settingsRes.data)) {
+    let publicPaymentRow: PaymentSettings | null = null;
     for (const row of settingsRes.data) {
       if (row.id === "global" && row.data) {
         snapshot.paymentSettings = row.data as unknown as PaymentSettings;
+      }
+      if (row.id === "payment_public" && row.data) {
+        publicPaymentRow = row.data as unknown as PaymentSettings;
       }
       if (row.id === "site_config" && row.data) {
         snapshot.siteConfig = row.data as unknown as SiteConfig;
@@ -531,6 +535,9 @@ export async function pullStoreSnapshotFromSupabase(
       if (row.id === "custom_pages" && row.data && Array.isArray((row.data as { pages?: unknown }).pages)) {
         snapshot.customPages = (row.data as { pages: CustomPage[] }).pages;
       }
+    }
+    if (!snapshot.paymentSettings && publicPaymentRow) {
+      snapshot.paymentSettings = publicPaymentRow;
     }
   }
   if (blogRes.ok && Array.isArray(blogRes.data) && blogRes.data.length > 0) {
