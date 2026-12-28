@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { getCustomerClient, membershipEnabled } from "@/lib/customerAuth";
 import { useMembership, memberPrice } from "@/lib/membership";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useStore, formatToman } from "@/lib/store";
 import {
   createServerCheckout,
@@ -427,6 +428,19 @@ export default function CartDrawer() {
                   );
                 })}
               </div>
+
+              {membershipEnabled && (!plan?.expiresAt || Date.parse(plan.expiresAt) <= Date.now()) && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-950 flex items-center justify-between gap-2">
+                  <span>با اشتراک ۳۰روزه، هر طرح مشمول را ۵۰٪ ارزان‌تر بخرید.</span>
+                  <Link
+                    href="/panel/#membership"
+                    onClick={() => setIsCartOpen(false)}
+                    className="shrink-0 rounded-lg bg-rose-700 px-2.5 py-1 font-bold text-white hover:bg-rose-800"
+                  >
+                    خرید اشتراک
+                  </Link>
+                </div>
+              )}
 
               {/* Payment Method Switcher */}
               <div className="rounded-2xl border border-[#e0e0e2] bg-white p-3.5 space-y-2.5 text-xs">
