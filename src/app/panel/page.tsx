@@ -503,7 +503,7 @@ function CustomerPanelInner() {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 my-6">
       <div className="rounded-3xl border border-[#e0e0e2] bg-white text-[#0c0c0c] p-5 sm:p-8 shadow-sm space-y-6">
-        <CustomerMembership />
+        <CustomerMembership paidOrders={paidOrders} />
         {gatewayBanner && (
           <div
             className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border p-4 text-xs sm:text-sm font-semibold ${
