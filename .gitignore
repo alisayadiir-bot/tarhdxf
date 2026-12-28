@@ -45,3 +45,4 @@ next-env.d.ts
 /.wood-tools/
 /build*.log
 /tsc*.log
+/supabase/.temp/

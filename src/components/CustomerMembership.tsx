@@ -5,6 +5,14 @@ import { createServerCheckout, getSupabaseConfig, requestBitpayPayment, saveChec
 import { getCustomerClient, membershipEnabled } from "@/lib/customerAuth";
 import { useMembership } from "@/lib/membership";
 import { formatToman, useStore } from "@/lib/store";
+import { normalizeDigits } from "@/lib/smsParser";
+
+function sanitizeMobile(value: string): string {
+  let digits = normalizeDigits(value).replace(/\D/g, "");
+  if (digits.startsWith("0098")) digits = "0" + digits.slice(4);
+  else if (digits.startsWith("98") && digits.length >= 12) digits = "0" + digits.slice(2);
+  return digits.slice(0, 11);
+}
 
 export default function CustomerMembership() {
   const { paymentSettings, rememberCheckoutOrder } = useStore();
@@ -54,10 +62,14 @@ export default function CustomerMembership() {
         setNotice("لینک ورود به ایمیل شما ارسال شد. روی لینک داخل ایمیل (صندوق اصلی یا Spam) بزنید تا وارد شوید.");
         return;
       }
+      const cleanPhone = sanitizeMobile(phone);
+      if (!/^09\d{9}$/.test(cleanPhone)) {
+        throw new Error("شماره موبایل معتبر ۱۱ رقمی با شروع 09 وارد کنید.");
+      }
       const { data: { session } } = await client.auth.getSession();
       if (!session) throw new Error("دوباره وارد حساب شوید.");
       const order = await createServerCheckout(cfg, {
-        items: [], coupon: "", customerName: name.trim(), customerPhone: phone.trim(),
+        items: [], coupon: "", customerName: name.trim(), customerPhone: cleanPhone,
         paymentMethod: "bitpay", trackingCode: "", cardLast4: "",
         customerAccessToken: session.access_token,
       }, "membership");
@@ -96,7 +108,7 @@ export default function CustomerMembership() {
         {sent && <button type="button" onClick={() => { setSent(false); setNotice(""); }} className="underline p-2 text-sm">تغییر ایمیل</button>}
       </> : <>
         <label className="grid gap-1 text-sm">نام <input required maxLength={120} value={name} onChange={e => setName(e.target.value)} className="rounded-lg border bg-white p-2" /></label>
-        <label className="grid gap-1 text-sm">موبایل <input required placeholder="09123456789" inputMode="tel" pattern="09[0-9]{9}" dir="ltr" value={phone} onChange={e => setPhone(e.target.value)} className="rounded-lg border bg-white p-2" /></label>
+        <label className="grid gap-1 text-sm">موبایل <input required placeholder="09123456789" type="tel" inputMode="numeric" autoComplete="tel" pattern="09[0-9]{9}" title="شماره موبایل ۱۱ رقمی با شروع 09" dir="ltr" value={phone} onChange={e => setPhone(sanitizeMobile(e.target.value))} className="rounded-lg border bg-white p-2" /></label>
       </>}
       <button disabled={busy || (Boolean(account) && !plan?.eligibleCount)} className="rounded-xl bg-rose-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">{busy ? "در حال انجام…" : account ? (plan?.expiresAt ? "تمدید ۳۰ روزه با بیت‌پی" : "خرید اشتراک ۳۰روزه با بیت‌پی") : sent ? "ارسال مجدد لینک" : "ارسال لینک ورود"}</button>
     </form>

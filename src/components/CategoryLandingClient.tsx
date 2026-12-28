@@ -136,7 +136,7 @@ export default function CategoryLandingClient({
       {/* Products Grid */}
       <div className="catalog-grid grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         {categoryProducts.map((product) => {
-          const bitpayPrice = memberPrice(product, plan);
+          const subscriptionPrice = memberPrice(product, plan);
           const discountPct =
             !isFreeProduct(product) && product.originalPrice && product.originalPrice > product.price
               ? Math.round(
@@ -215,9 +215,9 @@ export default function CategoryLandingClient({
                     <span className="text-sm font-black text-[var(--dk-text)] tabular-nums">
                       {formatToman(product.price)}
                     </span>
-                    {bitpayPrice !== product.price && (
+                    {subscriptionPrice !== product.price && (
                       <span className="block text-xs font-bold text-emerald-700 tabular-nums">
-                        بیت‌پی {formatToman(bitpayPrice)}
+                        قیمت فعلی {formatToman(subscriptionPrice)}
                       </span>
                     )}
                   </div>

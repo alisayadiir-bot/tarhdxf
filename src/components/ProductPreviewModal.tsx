@@ -46,7 +46,7 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
 
   if (!product) return null;
 
-  const bitpayPrice = memberPrice(product, plan);
+  const subscriptionPrice = memberPrice(product, plan);
   const finalPrice = Math.round(
     product.price * (license === "commercial" ? 1.8 : 1)
   );
@@ -193,9 +193,9 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
                 <span className="text-2xl font-black text-[#0c0c0c] tabular-nums">
                   {formatToman(finalPrice)}
                 </span>
-                {license === "personal" && bitpayPrice !== product.price && (
+                {license === "personal" && subscriptionPrice !== product.price && (
                   <span className="block text-sm font-bold text-emerald-700 tabular-nums">
-                    بیت‌پی {formatToman(bitpayPrice)}
+                    قیمت فعلی {formatToman(subscriptionPrice)}
                   </span>
                 )}
               </div>
