@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import FloatingSupport from "@/components/FloatingSupport";
 import { getPublishedSiteConfig } from "@/data/publishedSiteConfig";
+import { DEFAULT_PAYMENT_SETTINGS } from "@/data/mockData";
 
 const baseMetadata: Metadata = {
   metadataBase: new URL("https://tarhdxf.ir/"),
@@ -125,6 +126,14 @@ export default async function RootLayout({
       lang="fa"
       dir="rtl"
     >
+      <head>
+        {DEFAULT_PAYMENT_SETTINGS.supabaseUrl && (
+          <>
+            <link rel="preconnect" href={DEFAULT_PAYMENT_SETTINGS.supabaseUrl} crossOrigin="anonymous" />
+            <link rel="dns-prefetch" href={DEFAULT_PAYMENT_SETTINGS.supabaseUrl} />
+          </>
+        )}
+      </head>
       <body className="min-h-screen bg-[#f5f5f7] text-[#0c0c0c] font-[family-name:var(--font-vazirmatn)] antialiased selection:bg-[#ef394e]/15 selection:text-[#ef394e] flex flex-col">
         <script
           type="application/ld+json"

@@ -3,7 +3,7 @@
 import { useMembership, memberPrice } from "@/lib/membership";
 import { isFreeProduct } from "@/lib/freeProducts";
 import FreeDownload from "./FreeDownload";
-import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { getResourceNavigation, getCatalogNavigation, getCategoryHref, getCategoryNames } from "@/lib/siteNavigation";
@@ -72,24 +72,37 @@ interface HomeProps {
   heroPreviews: Record<string, string>;
 }
 
-function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
+function SearchParamsSync({
+  onSync,
+}: {
+  onSync: (cat: string, q: string) => void;
+}) {
   const searchParams = useSearchParams();
+  useEffect(() => {
+    onSync(searchParams.get("cat") || "همه طرح‌ها", searchParams.get("q") ?? "");
+  }, [searchParams, onSync]);
+  return null;
+}
+
+function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery }: HomeProps & { initialCat?: string; initialQuery?: string }) {
   const { products: storeProducts, paymentSettings, productReviews, addToCart, siteConfig, wishlistIds, toggleWishlist } = useStore();
+  const [staticCatalog, setStaticCatalog] = useState<DxfProduct[] | null>(null);
   const products = useMemo(() => {
     const hasCurrentCatalog = storeProducts.some((product) => /^(dxf-\d+|tdxf-\d{4})$/.test(product.id));
-    return hasCurrentCatalog ? storeProducts : initialProducts;
-  }, [storeProducts, initialProducts]);
+    if (hasCurrentCatalog) return storeProducts;
+    return staticCatalog && staticCatalog.length > 0 ? staticCatalog : initialProducts;
+  }, [storeProducts, staticCatalog, initialProducts]);
   const categories = useMemo(() => getCatalogNavigation(siteConfig.categoryNavigation), [siteConfig.categoryNavigation]);
   const plan = useMembership(paymentSettings);
   const shownCategories = categories.filter((category) => !category.hidden);
 
-  const [selectedCategory, setSelectedCategory] = useState("همه طرح‌ها");
+  const [selectedCategory, setSelectedCategory] = useState(initialCat || "همه طرح‌ها");
   const [selectedMachine, setSelectedMachine] = useState<MachineType | "همه">("همه");
   const [selectedFormat, setSelectedFormat] = useState<"همه" | "DXF" | "DWG" | "CDR" | "SVG">("همه");
   const [priceRange, setPriceRange] = useState<"همه" | "under150" | "150to300" | "over300">("همه");
   const [onlyDiscounted, setOnlyDiscounted] = useState(false);
   const [sortBy, setSortBy] = useState<"popular" | "newest" | "price-asc" | "price-desc">("popular");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialQuery ?? "");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [previewProduct, setPreviewProduct] = useState<DxfProduct | null>(null);
@@ -118,17 +131,21 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
     };
   }, [categoryMenuOpen]);
 
-  // Sync URL query params from Header search/category clicks
+  // Load full static catalog fallback after hydration so initial HTML stays lightweight
   useEffect(() => {
-    const cat = searchParams.get("cat");
-    const q = searchParams.get("q");
-    setSelectedCategory(cat || "همه طرح‌ها");
-    setSearchQuery(q ?? "");
-    setSelectedMachine("همه");
-    setSelectedFormat("همه");
-    setPriceRange("همه");
-    setOnlyDiscounted(false);
-  }, [searchParams]);
+    let cancelled = false;
+    fetch("/catalog-slim.json")
+      .then((res) => (res.ok ? (res.json() as Promise<DxfProduct[]>) : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data) && data.length > 0) {
+          setStaticCatalog(data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Reset pagination when filters/sort change
   useEffect(() => {
@@ -979,15 +996,37 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
 }
 
 export default function StorefrontHome({ initialProducts, heroPreviews }: HomeProps) {
+  const [urlFilters, setUrlFilters] = useState<{ cat: string; q: string } | null>(null);
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-7xl px-4 py-16 text-center text-sm text-[var(--dk-muted)]">
-          در حال بارگذاری فروشگاه tarhdxf...
-        </div>
-      }
-    >
-      <HomePageInner initialProducts={initialProducts} heroPreviews={heroPreviews} />
-    </Suspense>
+    <>
+      <Suspense fallback={null}>
+        <SearchParamsSync
+          onSync={useCallback((cat: string, q: string) => {
+            setUrlFilters({ cat, q });
+          }, [])}
+        />
+      </Suspense>
+      <HomePageInnerWithUrl
+        initialProducts={initialProducts}
+        heroPreviews={heroPreviews}
+        urlFilters={urlFilters}
+      />
+    </>
+  );
+}
+
+function HomePageInnerWithUrl({
+  initialProducts,
+  heroPreviews,
+  urlFilters,
+}: HomeProps & { urlFilters: { cat: string; q: string } | null }) {
+  return (
+    <HomePageInner
+      initialProducts={initialProducts}
+      heroPreviews={heroPreviews}
+      key={urlFilters ? `${urlFilters.cat}::${urlFilters.q}` : "initial"}
+      initialCat={urlFilters?.cat}
+      initialQuery={urlFilters?.q}
+    />
   );
 }

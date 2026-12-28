@@ -432,8 +432,11 @@ export async function deleteRowFromSupabase(
 }
 
 export async function pullStoreSnapshotFromSupabase(
-  cfg: SupabaseConfig
+  cfg: SupabaseConfig,
+  options?: { includeAdminData?: boolean }
 ): Promise<StoreSnapshot | null> {
+  const includeAdminData = options?.includeAdminData === true;
+  const emptyResult = Promise.resolve({ ok: false, data: null });
   const [productsRes, couponsRes, adsRes, accRes, reqRes, settingsRes, blogRes] =
     await Promise.all([
       supabaseFetch<{ id: string; data: DxfProduct }[]>(
@@ -451,16 +454,20 @@ export async function pullStoreSnapshotFromSupabase(
         "ads?select=id,enabled,clicks,data",
         { method: "GET" }
       ),
-      supabaseFetch<{ id: string; type: string; amount: number; data: AccountingEntry }[]>(
-        cfg,
-        "accounting_entries?select=id,type,amount,data",
-        { method: "GET" }
-      ),
-      supabaseFetch<{ id: string; status: string; data: CustomDesignRequest }[]>(
-        cfg,
-        "custom_requests?select=id,status,data",
-        { method: "GET" }
-      ),
+      includeAdminData
+        ? supabaseFetch<{ id: string; type: string; amount: number; data: AccountingEntry }[]>(
+            cfg,
+            "accounting_entries?select=id,type,amount,data",
+            { method: "GET" }
+          )
+        : emptyResult,
+      includeAdminData
+        ? supabaseFetch<{ id: string; status: string; data: CustomDesignRequest }[]>(
+            cfg,
+            "custom_requests?select=id,status,data",
+            { method: "GET" }
+          )
+        : emptyResult,
       supabaseFetch<{ id: string; data: Record<string, unknown> }[]>(
         cfg,
         "settings?select=id,data",

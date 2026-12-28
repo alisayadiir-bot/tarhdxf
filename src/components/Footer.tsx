@@ -199,7 +199,7 @@ export default function Footer() {
                 className="inline-flex items-center justify-center rounded-xl border border-[#e0e0e2] bg-[#f9f9fa] p-2 hover:border-[#ef394e]/40 transition"
                 dangerouslySetInnerHTML={{
                   __html:
-                    "<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9370245&Code=44OELwh0Ztm5Sz8ylspnz7T5yYXnun1T'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9370245&Code=44OELwh0Ztm5Sz8ylspnz7T5yYXnun1T' alt='نماد اعتماد الکترونیکی' style='cursor:pointer;max-height:80px;width:auto' code='44OELwh0Ztm5Sz8ylspnz7T5yYXnun1T'></a>",
+                    "<a referrerpolicy='origin' target='_blank' rel='noopener noreferrer' href='https://trustseal.enamad.ir/?id=9370245&Code=44OELwh0Ztm5Sz8ylspnz7T5yYXnun1T'><img referrerpolicy='origin' loading='lazy' decoding='async' onerror=\"this.style.display='none'\" src='https://trustseal.enamad.ir/logo.aspx?id=9370245&Code=44OELwh0Ztm5Sz8ylspnz7T5yYXnun1T' alt='نماد اعتماد الکترونیکی' style='cursor:pointer;max-height:80px;width:auto' code='44OELwh0Ztm5Sz8ylspnz7T5yYXnun1T'></a>",
                 }}
               />
             </div>

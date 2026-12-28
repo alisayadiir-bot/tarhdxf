@@ -1021,7 +1021,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
   const refreshSnapshotFromSupabase = async () => {
     const cfg = getSupabaseConfig(paymentSettings);
     if (!cfg) return;
-    const snapshot = await pullStoreSnapshotFromSupabase(cfg);
+    const snapshot = await pullStoreSnapshotFromSupabase(cfg, { includeAdminData: isAdminAuthenticated });
     if (!snapshot) return;
     if (snapshot.products) {
       setProducts(snapshot.products);
