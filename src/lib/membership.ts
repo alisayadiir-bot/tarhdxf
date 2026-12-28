@@ -60,8 +60,7 @@ export function useMembership(settings: PaymentSettings) {
 }
 
 export function memberPrice(product: DxfProduct, plan?: Membership) {
-  if (!plan || product.pricingTier !== "standard" || isFreeProduct(product)) return product.price;
-  const single = product.competitivePrice ?? plan.singlePrice;
+  if (!plan || product.pricingTier === "manual" || isFreeProduct(product)) return product.price;
   return plan.expiresAt && Date.parse(plan.expiresAt) > Date.now()
-    ? Math.min(plan.memberPrice, Math.max(1, single - 1)) : single;
+    ? plan.memberPrice : plan.singlePrice;
 }

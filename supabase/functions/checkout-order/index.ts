@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
     p_tracking: typeof body.trackingCode === "string" ? body.trackingCode : "",
     p_card_last4: typeof body.cardLast4 === "string" ? body.cardLast4 : "",
   };
-  const { data, error } = membershipEnabled && (buyMembership || accountId || checkoutArgs.p_method === "bitpay")
+  const { data, error } = membershipEnabled
     ? await db.rpc("create_membership_checkout_order", {
         ...checkoutArgs,
         p_items: buyMembership ? [] : checkoutArgs.p_items,

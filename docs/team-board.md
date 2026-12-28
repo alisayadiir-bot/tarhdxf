@@ -55,3 +55,8 @@ Windows Chrome SQL Editor reached through Computer Use. Read-only preflight on t
 - Enabled `SERVER_CHECKOUT_ENABLED=true` in Supabase Edge Function secrets while keeping `MEMBERSHIP_CHECKOUT_ENABLED=false`.
 - Live `checkout-order` smoke tests returned `HTTP 403 {"error":"دسترسی سفارش معتبر نیست."}` for `{"action":"read"}` without a token and `HTTP 503 {"error":"خرید عضویت هنوز فعال نشده است."}` for `{"action":"membership"}`.
 - Set GitHub variable `NEXT_PUBLIC_SERVER_CHECKOUT=true` (`NEXT_PUBLIC_MEMBERSHIP_CHECKOUT` remains unset) and dispatched `deploy.yml` run `52137498084`.
+
+## Membership release recheck
+- GitHub Pages run 52138297057 succeeded for ba83e25. GitHub has NEXT_PUBLIC_SERVER_CHECKOUT=true and the membership variable is absent.
+- Chrome returned 403 for both the production project dashboard and the Supabase dashboard root. No SQL, function settings, or catalog records were changed in this recheck.
+- Applied verified Supabase pricing migration. Live status returns 616 eligible designs, 100000 single, 50000 with membership, 50000 for 30 days. Membership activation and end-to-end payment are pending.

@@ -110,7 +110,7 @@ export default function ProductDetailClient({ product, related }: Props) {
       : null;
 
   const plan = useMembership(paymentSettings);
-  const bitpayPrice = memberPrice(liveProduct, plan);
+  const subscriptionPrice = memberPrice(liveProduct, plan);
   const finalPrice = Math.round(
     liveProduct.price * (license === "commercial" ? 1.8 : 1)
   );
@@ -459,7 +459,7 @@ export default function ProductDetailClient({ product, related }: Props) {
               <span className="text-2xl font-black text-[var(--dk-text)] tabular-nums">
                 {formatToman(finalPrice)}
               </span>
-              {license === "personal" && bitpayPrice !== liveProduct.price && <span className="block text-sm font-bold text-emerald-700">بیت‌پی {formatToman(bitpayPrice)}</span>}
+              {license === "personal" && subscriptionPrice !== liveProduct.price && <span className="block text-sm font-bold text-emerald-700">قیمت فعلی {formatToman(subscriptionPrice)}</span>}
             </div>
 
             <button

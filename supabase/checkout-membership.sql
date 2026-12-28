@@ -3,11 +3,13 @@ begin;
 -- Install after checkout-server-foundation.sql. The legacy checkout stays callable.
 create table if not exists checkout_private.membership_pricing (
   singleton boolean primary key default true check (singleton),
-  single_price integer not null default 39000 check (single_price >= 500),
-  plan_price integer not null default 29000 check (plan_price >= 500),
-  member_price integer not null default 18000 check (member_price >= 500 and member_price < single_price)
+  single_price integer not null default 100000 check (single_price >= 500),
+  plan_price integer not null default 50000 check (plan_price >= 500),
+  member_price integer not null default 50000 check (member_price >= 500 and member_price < single_price)
 );
-insert into checkout_private.membership_pricing default values on conflict do nothing;
+insert into checkout_private.membership_pricing (singleton, single_price, member_price, plan_price)
+values (true, 100000, 50000, 50000)
+on conflict (singleton) do update set single_price=excluded.single_price, member_price=excluded.member_price, plan_price=excluded.plan_price;
 
 create table if not exists checkout_private.memberships (
   account_id uuid primary key references auth.users(id) on delete cascade,
@@ -76,9 +78,9 @@ begin
   end if;
 
   select * into strict v_pricing from checkout_private.membership_pricing where singleton;
-  select exists (select 1 from checkout_private.memberships where account_id = p_member and expires_at > now() and p_method = 'bitpay') into v_active;
+  select exists (select 1 from checkout_private.memberships where account_id = p_member and expires_at > now()) into v_active;
   if p_buy_membership and not exists (
-    select 1 from public.products p where p.data->>'pricingTier'='standard' and coalesce((p.data->>'isFree')::boolean, p.id in ('laser-ghab-001','laser-gol-001','laser-panel-001','laser-panel-002')) = false
+    select 1 from public.products p where p.data->>'pricingTier' is distinct from 'manual' and coalesce((p.data->>'isFree')::boolean, p.id in ('laser-ghab-001','laser-gol-001','laser-panel-001','laser-panel-002')) = false
   ) then
     raise exception 'No eligible designs' using errcode = '22023';
   end if;
@@ -95,10 +97,8 @@ begin
     from jsonb_array_elements(p_items) with ordinality as i(item, position)
   ), priced as (
     select r.*, p.data, round((case
-      when p_method <> 'bitpay' then (p.data->>'price')::numeric
-      when p_method = 'bitpay' and p.data->>'pricingTier' = 'standard' and v_active then least(v_pricing.member_price, greatest(1, coalesce((p.data->>'competitivePrice')::numeric, v_pricing.single_price) - 1))
-      when p_method = 'bitpay' and p.data->>'pricingTier' = 'standard' then coalesce((p.data->>'competitivePrice')::numeric, v_pricing.single_price)
-      else (p.data->>'price')::numeric end) *
+      when p.data->>'pricingTier' = 'manual' then (p.data->>'price')::numeric
+      when v_active then v_pricing.member_price else v_pricing.single_price end) *
       case when r.license = 'commercial' then 1.8 else 1 end) as price
     from requested r join public.products p on p.id = r.product_id
     where r.license in ('personal', 'commercial') and jsonb_typeof(p.data->'price') = 'number'
@@ -157,7 +157,7 @@ returns jsonb language sql stable security definer set search_path = ''
 as $$
   select jsonb_build_object(
     'singlePrice', p.single_price,
-    'eligibleCount', (select count(*) from public.products p where p.data->>'pricingTier'='standard' and coalesce((p.data->>'isFree')::boolean, p.id in ('laser-ghab-001','laser-gol-001','laser-panel-001','laser-panel-002')) = false),
+    'eligibleCount', (select count(*) from public.products p where p.data->>'pricingTier' is distinct from 'manual' and coalesce((p.data->>'isFree')::boolean, p.id in ('laser-ghab-001','laser-gol-001','laser-panel-001','laser-panel-002')) = false),
     'planPrice', p.plan_price,
     'memberPrice', p.member_price,
     'expiresAt', (select expires_at from checkout_private.memberships

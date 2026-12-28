@@ -92,7 +92,7 @@ export default function CartDrawer() {
 
   const subtotal = cart.reduce((sum, item) => {
     const mult = item.license === "commercial" ? 1.8 : 1;
-    return sum + Math.round((paymentMethod === "bitpay" ? memberPrice(item.product, plan) : item.product.price) * mult);
+    return sum + Math.round((memberPrice(item.product, plan)) * mult);
   }, 0);
 
   const total =
@@ -367,7 +367,7 @@ export default function CartDrawer() {
               <div className="space-y-3">
                 {cart.map((item) => {
                   const itemPrice = Math.round(
-                    (paymentMethod === "bitpay" ? memberPrice(item.product, plan) : item.product.price) * (item.license === "commercial" ? 1.8 : 1)
+                    (memberPrice(item.product, plan)) * (item.license === "commercial" ? 1.8 : 1)
                   );
                   return (
                     <div

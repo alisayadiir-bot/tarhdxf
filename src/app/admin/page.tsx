@@ -1622,11 +1622,11 @@ export default function AdminPanelPage() {
               <label className="block text-xs text-gray-300">تعرفهٔ بیت‌پی
                 <select
                   className="mt-1 w-full rounded-xl border border-white/10 bg-[#151a24] px-3 py-2"
-                  value={editingProduct.pricingTier ?? "manual"}
+                  value={editingProduct.pricingTier ?? "standard"}
                   onChange={event => setEditingProduct({ ...editingProduct, pricingTier: event.target.value === "standard" ? "standard" : "manual" })}
                 >
                   <option value="manual">دستی • قیمت فروش</option>
-                  <option value="standard">استاندارد • تکی ۳۹٬۰۰۰، عضو ۱۸٬۰۰۰ تومان</option>
+                  <option value="standard">استاندارد • تکی ۱۰۰٬۰۰۰، با اشتراک فعال ۵۰٬۰۰۰ تومان</option>
                 </select>
               </label>
               <div>
@@ -2041,7 +2041,7 @@ export default function AdminPanelPage() {
                     slug: editingProduct.slug,
                     tags: editingProduct.tags,
                     price: editingProduct.price,
-                    pricingTier: editingProduct.pricingTier ?? "manual",
+                    pricingTier: editingProduct.pricingTier ?? "standard",
                     originalPrice: editingProduct.originalPrice,
                     category: editingProduct.category,
                     catalogName: editingProduct.catalogName,

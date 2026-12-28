@@ -392,6 +392,28 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
       <AdBannerSlot position="mid-catalog" />
 
       {/* 4. WOOCOMMERCE / DIGIKALA SHOP ARCHIVE (COLLAPSIBLE FILTER BAR + FULL-WIDTH GRID) */}
+      {plan && plan.eligibleCount > 0 && paymentSettings.bitpayEnabled && (
+        <section aria-labelledby="membership-offer-title" className="mb-6 grid gap-5 rounded-2xl bg-slate-950 p-5 text-white sm:grid-cols-[1.4fr_1fr] sm:items-center sm:p-7">
+          <div className="space-y-3">
+            <h2 id="membership-offer-title" className="text-xl font-black sm:text-2xl">با اشتراک، هر طرح عادی را نصف قیمت بخر</h2>
+            <p className="text-sm leading-7 text-slate-200">
+              اشتراک ۳۰روزه {formatToman(plan.planPrice)} است.
+              {2 * (plan.singlePrice - plan.memberPrice) > plan.planPrice && (
+                <> با خرید دو طرح عادی، {formatToman(2 * (plan.singlePrice - plan.memberPrice) - plan.planPrice)} کمتر می‌پردازی.</>
+              )}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <a href="/panel/#membership" className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-800">خرید اشتراک</a>
+              <a href="#catalog" className="rounded-xl border border-slate-500 px-4 py-2.5 text-sm font-bold">مشاهدهٔ طرح‌ها و خرید تکی</a>
+            </div>
+          </div>
+          <dl className="grid grid-cols-2 gap-3 text-center">
+            <div className="rounded-xl bg-white/10 p-3"><dt className="text-xs text-slate-200">خرید تکی طرح عادی</dt><dd className="mt-1 text-sm font-bold">{formatToman(plan.singlePrice)}</dd></div>
+            <div className="rounded-xl bg-white/10 p-3"><dt className="text-xs text-slate-200">هر طرح با اشتراک فعال</dt><dd className="mt-1 text-sm font-bold text-emerald-300">{formatToman(plan.memberPrice)}</dd></div>
+          </dl>
+        </section>
+      )}
+
       <section id="catalog" className="scroll-mt-40 space-y-4 sm:scroll-mt-32" aria-labelledby="catalog-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
@@ -669,7 +691,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
             <>
             <div className="catalog-grid grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
               {visibleProducts.map((product) => {
-                const bitpayPrice = memberPrice(product, plan);
+                const subscriptionPrice = memberPrice(product, plan);
                 const isWishlisted = wishlistIds.includes(product.id);
                 const discountPct =
                   !isFreeProduct(product) && product.originalPrice && product.originalPrice > product.price
@@ -783,7 +805,7 @@ function HomePageInner({ initialProducts, heroPreviews }: HomeProps) {
                           <span className="text-sm font-black text-[var(--dk-text)] tabular-nums">
                             {formatToman(product.price)}
                           </span>
-                          {bitpayPrice !== product.price && <span className="block text-xs font-bold text-emerald-700">بیت‌پی {formatToman(bitpayPrice)}</span>}
+                          {subscriptionPrice !== product.price && <span className="block text-xs font-bold text-emerald-700">قیمت فعلی {formatToman(subscriptionPrice)}</span>}
                         </div>
 
                         <button
