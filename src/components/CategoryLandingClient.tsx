@@ -36,7 +36,7 @@ export default function CategoryLandingClient({
   availableFormats,
   availableMachines,
 }: Props) {
-  const { products, paymentSettings, productReviews, addToCart } = useStore();
+  const { products, catalogLoaded, paymentSettings, productReviews, addToCart } = useStore();
   const plan = useMembership(paymentSettings);
   const [previewProduct, setPreviewProduct] = useState<DxfProduct | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
@@ -46,19 +46,22 @@ export default function CategoryLandingClient({
 
   const categoryProducts = useMemo(() => {
     const source = new Map(initialProducts.map((product) => [product.id, product]));
-    for (const product of products) if (source.has(product.id)) source.set(product.id, product);
+    if (catalogLoaded) {
+      for (const product of products) if (source.has(product.id)) source.set(product.id, product);
+    }
+    const price = (p: DxfProduct) => isFreeProduct(p) ? 0 : memberPrice(p, plan);
     return [...source.values()]
       .filter((p) => p.category === category.name)
       .sort((a, b) => {
-        if (sortBy === "price-asc") return a.price - b.price;
-        if (sortBy === "price-desc") return b.price - a.price;
+        if (sortBy === "price-asc") return price(a) - price(b);
+        if (sortBy === "price-desc") return price(b) - price(a);
         const ratingFor = (productId: string) => {
           const reviews = productReviews.filter((review) => review.productId === productId && review.kind === "review");
           return reviews.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : 0;
         };
         return ratingFor(b.id) - ratingFor(a.id);
       });
-  }, [products, productReviews, initialProducts, category.name, sortBy]);
+  }, [products, catalogLoaded, plan, productReviews, initialProducts, category.name, sortBy]);
   const handleQuickBuy = (product: DxfProduct) => {
     addToCart(product, "personal");
     setAddedId(product.id);

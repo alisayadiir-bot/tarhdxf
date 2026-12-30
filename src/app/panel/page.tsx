@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import CustomerMembership from "@/components/CustomerMembership";
 import { formatToman, useStore } from "@/lib/store";
-import { useMembership } from "@/lib/membership";
+import { useMembership, memberPrice } from "@/lib/membership";
+import { isFreeProduct } from "@/lib/freeProducts";
+import FreeDownload from "@/components/FreeDownload";
 import { getCustomerClient } from "@/lib/customerAuth";
 import { getCheckoutToken, saveCheckoutToken, readServerCheckout, requestBitpayPayment, getSignedDxfDownloadUrl, getSupabaseConfig, verifyBitpayPayment, verifyZarinpalPayment } from "@/lib/db";
 import { normalizeDigits } from "@/lib/smsParser";
@@ -1123,10 +1125,10 @@ function CustomerPanelInner() {
 
                     <div className="space-y-2 border-t border-[#f0f0f1] pt-3">
                       <p className="text-sm font-black text-[#0c0c0c] tabular-nums">
-                        {formatToman(product.price)}
+                        {isFreeProduct(product) ? "رایگان" : formatToman(memberPrice(product, plan))}
                       </p>
                       <div className="flex items-center gap-2">
-                        <button
+                        {isFreeProduct(product) ? <FreeDownload id={product.id} /> : <button
                           type="button"
                           onClick={() => {
                             addToCart(product, "personal");
@@ -1137,7 +1139,7 @@ function CustomerPanelInner() {
                         >
                           <ShoppingCart className="h-3.5 w-3.5" />
                           افزودن به سبد
-                        </button>
+                        </button>}
                         <button
                           type="button"
                           onClick={() => toggleWishlist(product.id)}

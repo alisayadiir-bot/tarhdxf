@@ -61,7 +61,7 @@ export default function CorelCourseManager() {
         if (!uploaded.ok || !uploaded.path) throw new Error(uploaded.error || "بارگذاری ناموفق بود.");
         productSlug = `corel-course-${id}`;
         const result = await addProduct({ title: draft.title.trim(), slug: productSlug, category: "دوره آموزشی",
-          catalogName: "آموزش کورل‌دراو", price: Number(draft.price), description: draft.description.trim(),
+          catalogName: "آموزش کورل‌دراو", price: Number(draft.price), pricingTier: "manual", isFree: false, description: draft.description.trim(),
           privateFilePath: uploaded.path, dimensions: "دوره دیجیتال", recommendedThickness: "ندارد",
           formats: [file!.name.split(".").pop()!.toUpperCase()], machines: ["CNC روتر"], pattern: "geometric",
           defaultMaterial: "walnut", cutReady: false, seoTitle: draft.title.trim(), seoDescription: draft.description.trim().slice(0, 155) });

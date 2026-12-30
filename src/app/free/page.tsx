@@ -1,40 +1,48 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import FreeProductCatalog from "@/components/FreeProductCatalog";
-import { Download, CheckCircle2, Sparkles, ArrowLeft, Calculator } from "lucide-react";
+import { CheckCircle2, Sparkles, ArrowLeft, Calculator } from "lucide-react";
+import { getPublishedProducts } from "@/data/publishedCatalog";
+import { isFreeProduct } from "@/lib/freeProducts";
 
 export const metadata: Metadata = {
-  title: "دانلود رایگان طرح DXF برای برش لیزر و CNC",
+  title: "دانلود رایگان طرح CNC و فایل DXF و CDR برای برش لیزر",
   description:
-    "طرح‌های رایگان کاتالوگ را با پیش‌نمایش و فایل واقعی برای برش لیزر و CNC دانلود کنید.",
+    "طرح‌های رایگان برش لیزر و سی‌ان‌سی را با پیش‌نمایش و فرمت هر فایل مقایسه کنید. طرح دلخواه را بدون ثبت‌نام دانلود کنید و ابعاد را پیش از برش بررسی کنید.",
   alternates: {
     canonical: "https://tarhdxf.ir/free/",
   },
   openGraph: {
-    title: "دانلود رایگان طرح‌های DXF | tarhdxf",
+    title: "دانلود رایگان طرح‌های CNC و برش لیزر | tarhdxf",
     description:
       "فایل‌های رایگان کاتالوگ فروشگاه برای دانلود مستقیم و بررسی در نرم‌افزار برش.",
     url: "https://tarhdxf.ir/free/",
     type: "website",
   },
+  twitter: {
+    card: "summary",
+    title: "دانلود رایگان طرح‌های CNC و برش لیزر | tarhdxf",
+    description: "مشاهده پیش‌نمایش و دریافت فایل‌های رایگان بدون ثبت‌نام.",
+  },
 };
 
 const TEST_CHECKLIST = [
-  "بستهٔ ZIP را باز کنید و واحد و ابعاد فایل را در نرم‌افزار خود بررسی کنید.",
+  "اگر فایل ZIP است، آن را از حالت فشرده خارج کنید. واحد و ابعاد طرح را در نرم‌افزار خود بررسی کنید.",
   "لایه‌ها و ترتیب برش را با توجه به دستگاه و متریال تنظیم کنید.",
   "پیش از برش روی ورق اصلی، یک‌بار در Preview حرکت هد و نبود پرش‌های اضافی را کنترل نمایید.",
-  "در صورت نیاز به ابعاد بزرگ‌تر یا طرح اختصاصی، بدون افت کیفیت در نرم‌افزار مقیاس را تغییر دهید.",
+  "بعد از تغییر اندازه، عرض شیارها و محل اتصال قطعات را با ضخامت ورق تطبیق دهید.",
 ];
 
-export default function FreeDxfPage() {
+export default async function FreeDxfPage() {
+  const free = (await getPublishedProducts()).filter(isFreeProduct);
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-      <FreeProductCatalog />
+      <FreeProductCatalog initialProducts={free.slice(0, 24)} total={free.length} />
 
       {/* Workshop Test Checklist */}
       <section className="rounded-2xl border border-[#e0e0e2] bg-white p-6 sm:p-8 shadow-sm space-y-4">
         <h2 className="text-lg font-black text-[#0c0c0c]">
-          چک‌لیست تست کارگاهی فایل‌های نمونه
+          پیش از برش فایل رایگان چه چیزهایی را بررسی کنیم؟
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {TEST_CHECKLIST.map((item) => (
@@ -57,7 +65,7 @@ export default function FreeDxfPage() {
               به طرح‌های حرفه‌ای درب، نرده، پارتیشن و ماندالا نیاز دارید؟
             </h2>
             <p className="text-xs text-[#62666d]">
-              کاتالوگ کامل فروشگاه با پیش‌نمایش واقعی JPEG و فایل‌های آماده برش در انتظار شماست.
+              در کاتالوگ می‌توانید طرح‌ها را بر اساس دسته، دستگاه و فرمت فایل پیدا کنید.
             </p>
           </div>
           <Link

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMembership, memberPrice } from "@/lib/membership";
-import { isFreeProduct } from "@/lib/freeProducts";
+import { isFreeProduct, productDescription } from "@/lib/freeProducts";
 import FreeDownload from "./FreeDownload";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -42,6 +42,7 @@ interface Props {
 export default function ProductDetailClient({ product, related }: Props) {
   const {
     products,
+    catalogLoaded,
     addToCart,
     setIsCartOpen,
     wishlistIds,
@@ -92,12 +93,12 @@ export default function ProductDetailClient({ product, related }: Props) {
     }, 2400);
   };
 
-  const liveProduct =
-    products.find((p) => p.id === product.id || p.slug === product.slug) ??
-    product;
-  const liveRelated = related.map(
+  const liveProduct = catalogLoaded
+    ? products.find((p) => p.id === product.id || p.slug === product.slug) ?? product
+    : product;
+  const liveRelated = catalogLoaded ? related.map(
     (item) => products.find((p) => p.id === item.id) ?? item
-  );
+  ) : related;
 
   const isWishlisted = wishlistIds.includes(liveProduct.id);
   const itemReviews = productReviews.filter(
@@ -270,9 +271,9 @@ export default function ProductDetailClient({ product, related }: Props) {
               </button>
             </div>
           </div>
-          <a href="#purchase-options" className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--dk-red)] px-4 text-sm font-bold text-white lg:hidden">
+          {!isFreeProduct(liveProduct) && <a href="#purchase-options" className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--dk-red)] px-4 text-sm font-bold text-white lg:hidden">
             انتخاب لایسنس و مشاهده قیمت
-          </a>
+          </a>}
         </div>
 
         {/* Details & Buy */}
@@ -303,8 +304,13 @@ export default function ProductDetailClient({ product, related }: Props) {
               {liveProduct.title}
             </h1>
 
+            {isFreeProduct(liveProduct) && <div id="purchase-options" className="scroll-mt-40 space-y-2">
+              <FreeDownload id={liveProduct.id} />
+              <p className="text-center text-xs text-emerald-800">دانلود فایل اصلی بدون ثبت‌نام</p>
+            </div>}
+
             <p className="text-xs sm:text-sm text-[var(--dk-secondary)] leading-7">
-              {liveProduct.description}
+              {productDescription(liveProduct)}
             </p>
 
             {/* Upgraded Engineering Specs Table */}
@@ -387,7 +393,7 @@ export default function ProductDetailClient({ product, related }: Props) {
                 </div>
               </div>
 
-              {liveProduct.formats.includes("DXF") && <button
+              {!isFreeProduct(liveProduct) && liveProduct.formats.includes("DXF") && <button
                 type="button"
                 onClick={() =>
                   downloadSampleDxf(
@@ -448,7 +454,7 @@ export default function ProductDetailClient({ product, related }: Props) {
             )}
           </div>
 
-          {isFreeProduct(liveProduct) ? <div id="purchase-options"><FreeDownload id={liveProduct.id} /></div> : (
+          {!isFreeProduct(liveProduct) && (
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--dk-soft)] pt-4">
             <div>
               {liveProduct.originalPrice && license === "personal" && (

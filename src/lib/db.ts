@@ -1,4 +1,5 @@
 import { getAdminAccessToken, getAdminClient } from "./adminAuth";
+import { isCatalogDesign } from "./freeProducts";
 import {
   AccountingEntry,
   AdBanner,
@@ -283,7 +284,8 @@ export async function createProductInSupabase(cfg: SupabaseConfig, product: DxfP
 export async function saveExistingProductToSupabase(
   cfg: SupabaseConfig,
   productId: string,
-  patch: Partial<Omit<DxfProduct, "id" | "createdAt">>
+  patch: Partial<Omit<DxfProduct, "id" | "createdAt">>,
+  verifiedFile?: string
 ) {
   try {
     if (!(await getAdminAccessToken(cfg))) {
@@ -294,6 +296,10 @@ export async function saveExistingProductToSupabase(
     if (row.error || !row.data?.data) {
       return { ok: false as const, error: "خواندن آخرین نسخهٔ محصول ناموفق بود." };
     }
+    if (verifiedFile !== undefined &&
+        (!isCatalogDesign(row.data.data) || row.data.data.privateFilePath !== verifiedFile)) {
+      return { ok: false as const, error: "نوع محصول یا فایل اصلی تغییر کرده است. صفحه را تازه کنید." };
+    }
     const product = { ...row.data.data, ...patch, id: productId };
     const { data, error } = await client
       .from("products")
@@ -302,7 +308,8 @@ export async function saveExistingProductToSupabase(
       .eq("updated_at", row.data.updated_at)
       .select("id,data")
       .single();
-    if (error || data?.id !== product.id || data.data?.price !== product.price) {
+    if (error || data?.id !== product.id || data.data?.price !== product.price ||
+        data.data?.isFree !== product.isFree || data.data?.pricingTier !== product.pricingTier) {
       return { ok: false as const, error: error?.message || "دیتابیس ذخیرهٔ قیمت را تأیید نکرد." };
     }
     return { ok: true as const, product: data.data as DxfProduct };

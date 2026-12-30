@@ -429,7 +429,7 @@ export default function CartDrawer() {
                 })}
               </div>
 
-              {membershipEnabled && (!plan?.expiresAt || Date.parse(plan.expiresAt) <= Date.now()) && (
+              {membershipEnabled && plan && plan.eligibleCount > 0 && cart.some(item => item.product.pricingTier !== "manual") && (!plan.expiresAt || Date.parse(plan.expiresAt) <= Date.now()) && (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-950 flex items-center justify-between gap-2">
                   <span>با اشتراک ۳۰روزه، هر طرح مشمول را ۵۰٪ ارزان‌تر بخرید.</span>
                   <Link

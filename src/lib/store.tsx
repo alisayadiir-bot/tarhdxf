@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { isFreeProduct } from "./freeProducts";
 import { getAdminClient, checkAdminAccess } from "@/lib/adminAuth";
 import {
   AccountingEntry,
@@ -67,6 +68,7 @@ export interface CardCheckoutPayload {
 }
 
 interface StoreContextValue {
+  catalogLoaded: boolean;
   products: DxfProduct[];
   cart: CartItem[];
   isCartOpen: boolean;
@@ -121,7 +123,8 @@ interface StoreContextValue {
   ) => Promise<{ ok: boolean; error?: string }>;
   updateProduct: (
     productId: string,
-    patch: Partial<Omit<DxfProduct, "id" | "createdAt">>
+    patch: Partial<Omit<DxfProduct, "id" | "createdAt">>,
+    verifiedFile?: string
   ) => Promise<{ ok: boolean; error?: string }>;
   deleteProduct: (productId: string) => void;
   updateProductPrice: (productId: string, price: number) => void;
@@ -217,7 +220,18 @@ export function StoreProvider({ children, initialSiteConfig }: {
   const [products, setProducts] = useState<DxfProduct[]>(
     INITIAL_PRODUCTS.filter((product) => NEW_SITE_PRODUCT_IDS.has(product.id))
   );
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
+  // Reconcile saved carts with current offers. Paid order snapshots stay intact.
+  useEffect(() => {
+    if (!catalogLoaded) return;
+    const catalog = new Map(products.map(p => [p.id, p]));
+    setCart(items => items.flatMap(item => {
+      const product = catalog.get(item.product.id);
+      if (!product) return [item];
+      return isFreeProduct(product) ? [] : [{ ...item, product }];
+    }));
+  }, [products, catalogLoaded]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [orders, setOrders] = useState<StoreOrder[]>(INITIAL_ORDERS);
   const ordersRefForRefresh = useRef(orders);
@@ -436,6 +450,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
     product: DxfProduct,
     license: "personal" | "commercial" = "personal"
   ) => {
+    if (isFreeProduct(product)) return;
     setCart((prev) => {
       const exists = prev.find((i) => i.product.id === product.id);
       if (exists) return prev;
@@ -595,7 +610,8 @@ export function StoreProvider({ children, initialSiteConfig }: {
   const productWrites = useRef(new Map<string, ReturnType<typeof saveExistingProductToSupabase>>());
   const updateProduct = async (
     productId: string,
-    patch: Partial<Omit<DxfProduct, "id" | "createdAt">>
+    patch: Partial<Omit<DxfProduct, "id" | "createdAt">>,
+    verifiedFile?: string
   ) => {
     const existing = products.find((p) => p.id === productId);
     const cfg = getSupabaseConfig(paymentSettings);
@@ -604,7 +620,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
     setLastSyncError(null);
     const writes = productWrites.current;
     const pending = writes.get(productId);
-    const save = () => saveExistingProductToSupabase(cfg, productId, patch);
+    const save = () => saveExistingProductToSupabase(cfg, productId, patch, verifiedFile);
     const write = pending ? pending.then(save) : save();
     writes.set(productId, write);
     const result = await write;
@@ -1025,6 +1041,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
     if (!snapshot) return;
     if (snapshot.products) {
       setProducts(snapshot.products);
+      setCatalogLoaded(true);
     }
     if (snapshot.coupons && snapshot.coupons.length > 0) {
       setCoupons(snapshot.coupons);
@@ -1124,6 +1141,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
     <StoreContext.Provider
       value={{
         products,
+        catalogLoaded,
         cart,
         isCartOpen,
         setIsCartOpen,

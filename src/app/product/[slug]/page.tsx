@@ -4,7 +4,7 @@ import { isFreeProduct } from "@/lib/freeProducts";
 import { getPublishedProducts } from "@/data/publishedCatalog";
 import { getPublishedSiteConfig } from "@/data/publishedSiteConfig";
 import { productImageAlt } from "@/lib/productImageAlt";
-import { productSeoMetadata } from "@/lib/productSeo";
+import { catalogProductMetadata } from "@/lib/seoCatalog";
 import { getCategoryByName } from "@/data/categories";
 import ProductDetailClient from "@/components/ProductDetailClient";
 import ProductSelectionNote from "@/components/ProductSelectionNote";
@@ -23,7 +23,7 @@ export async function generateMetadata({
   const product = (await getPublishedProducts()).find((p) => p.slug === slug);
   if (!product) return {};
 
-  const { title: pageTitle, description: pageDescription } = productSeoMetadata(product);
+  const { title: pageTitle, description: pageDescription } = catalogProductMetadata(product);
   const config = await getPublishedSiteConfig();
   const richAlt = productImageAlt(product, config.imageAltTemplate);
 
@@ -38,13 +38,13 @@ export async function generateMetadata({
       type: "website",
       locale: "fa_IR",
       siteName: "tarhdxf",
-      title: `${product.title} | tarhdxf`,
+      title: `${pageTitle} | tarhdxf`,
       description: pageDescription,
       images: product.previewImage ? [{ url: product.previewImage, alt: richAlt }] : undefined,
     },
     twitter: {
       card: "summary_large_image",
-      title: `${product.title} | tarhdxf`,
+      title: `${pageTitle} | tarhdxf`,
       description: pageDescription,
       images: product.previewImage ? [product.previewImage] : undefined,
     },
@@ -82,7 +82,7 @@ export default async function ProductPage({
       {
         "@type": "Product",
         name: product.title,
-        description: product.seoDescription || product.description,
+        description: catalogProductMetadata(product).description,
         image: imageUrl
           ? {
               "@type": "ImageObject",

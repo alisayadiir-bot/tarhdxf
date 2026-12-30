@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
+import { isFreeProduct } from "@/lib/freeProducts";
 import { getSupabaseConfig } from "@/lib/db";
 import SearchConsoleTools from "@/components/admin/SearchConsoleTools";
 import {
@@ -102,7 +103,7 @@ export default function SeoManagerTab({
   const handleDownloadTorobJson = () => {
     const base = "https://tarhdxf.ir";
     const payload = {
-      products: products.map((p) => ({
+      products: products.filter(p => !isFreeProduct(p)).map((p) => ({
         page_url: `${base}/product/${p.slug}/`,
         title: p.title,
         price: Math.round(p.price * 10),
@@ -146,7 +147,7 @@ export default function SeoManagerTab({
       "ابعاد",
       "توضیحات",
     ];
-    const rows = products.map((p) => [
+    const rows = products.filter(p => !isFreeProduct(p)).map((p) => [
       csvCell(p.id),
       csvCell(p.title),
       csvCell(p.category),

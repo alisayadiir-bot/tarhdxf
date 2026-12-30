@@ -2,17 +2,23 @@
 
 import { useState } from "react";
 import { useStore } from "@/lib/store";
+import { getCategoryByName } from "@/data/categories";
+import { getAdminClient } from "@/lib/adminAuth";
+import { getSupabaseConfig } from "@/lib/db";
 import { getCatalogNavigation, getInfoPages, getResourceNavigation } from "@/lib/siteNavigation";
 
 const fieldClass = "min-h-10 rounded-lg border border-white/15 bg-[#151a24] px-3 text-sm text-white";
 
 export default function SiteNavigationManager() {
-  const { siteConfig, customPages, updateSiteConfig } = useStore();
+  const { siteConfig, customPages, updateSiteConfig, products, paymentSettings, syncStatus } = useStore();
+  const [checking, setChecking] = useState("");
   const [newCategory, setNewCategory] = useState("");
   const [editedId, setEditedId] = useState("");
   const [editedLabel, setEditedLabel] = useState("");
   const [message, setMessage] = useState("");
   const categories = getCatalogNavigation(siteConfig.categoryNavigation);
+  const productCounts = new Map<string, number>();
+  for (const { category } of products) productCounts.set(category, (productCounts.get(category) ?? 0) + 1);
   const pages = getInfoPages(customPages, true);
   const parents = siteConfig.pageParents ?? {};
   const resources = getResourceNavigation(siteConfig.resourceNavigation);
@@ -29,8 +35,34 @@ export default function SiteNavigationManager() {
     });
   }
 
+  async function removeCategory(id: string, label: string) {
+    if (checking || syncStatus === "saving" || getCategoryByName(id)) return;
+    if (categories.some(entry => entry.parentId === id) || productCounts.has(id)) return;
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg) { setMessage("ابتدا اتصال به پایگاه داده را بررسی کنید."); return; }
+    if (!window.confirm(`دستهٔ «${label}» حذف شود؟ هیچ محصولی حذف نمی‌شود.`)) return;
+    setChecking(id);
+    setMessage("");
+    try {
+      // The working catalog can be cached or paginated. Verify against the full catalog.
+      const { count, error } = await getAdminClient(cfg).from("products")
+        .select("id", { count: "exact", head: true }).eq("data->>category", id);
+      if (error || count == null) throw new Error();
+      if (count > 0) {
+        setMessage(`دستهٔ «${label}» هنوز محصول دارد. ابتدا محصولاتش را منتقل کنید.`);
+        return;
+      }
+      updateSiteConfig({ categoryNavigation: (siteConfig.categoryNavigation ?? []).filter(entry => entry.id !== id) });
+      setEditedId("");
+    } catch {
+      setMessage("بررسی دسته در پایگاه داده ناموفق بود. دسته حفظ شد.");
+    } finally {
+      setChecking("");
+    }
+  }
+
   return (
-    <div className="space-y-5">
+    <fieldset disabled={Boolean(checking)} className="min-w-0 space-y-5">
       <section className="space-y-4 rounded-2xl border border-white/10 bg-[#0b0e15] p-4 sm:p-5">
         <h2 className="font-bold text-white">صفحه‌های آموزشی و کارگاه در منوی دسته‌بندی</h2>
         <p className="text-sm text-gray-300">نام نمایشی و نمایش هر پیوند را در منوی بالای سایت تنظیم کنید.</p>
@@ -46,6 +78,7 @@ export default function SiteNavigationManager() {
       <section className="space-y-4 rounded-2xl border border-white/10 bg-[#0b0e15] p-4 sm:p-5">
         <h2 className="font-bold text-white">دسته‌های فروشگاه</h2>
         <p className="text-sm text-gray-300">نام نمایشی و دستهٔ مادر را تنظیم کنید. دستهٔ مادر در کاتالوگ طرح‌های زیرمجموعه را هم نشان می‌دهد.</p>
+        <p className="text-xs leading-6 text-gray-400">برای حذف دستهٔ سفارشی، ابتدا محصولات را از بخش «محصولات» گروهی منتقل کنید و زیرمجموعه‌ها را مستقل کنید. دسته‌های اصلی صفحهٔ ثابت دارند و می‌توانید نمایش آن‌ها را خاموش کنید.</p>
         <form className="flex flex-wrap gap-2" onSubmit={(event) => {
           event.preventDefault();
           const label = newCategory.trim();
@@ -65,6 +98,7 @@ export default function SiteNavigationManager() {
         <div className="divide-y divide-white/10">
           {categories.map((category) => {
             const hasChildren = categories.some((entry) => entry.parentId === category.id);
+            const count = productCounts.get(category.id) ?? 0;
             return (
               <div key={category.id} className="flex flex-wrap items-center gap-3 py-3">
                 {editedId === category.id ? (
@@ -72,7 +106,7 @@ export default function SiteNavigationManager() {
                     event.preventDefault();
                     const label = editedLabel.trim();
                     if (!label || label === "همه طرح‌ها") return;
-                    if (categories.some((entry) => entry.id !== category.id && entry.label === label)) {
+                    if (categories.some((entry) => entry.id !== category.id && (entry.label === label || entry.id === label))) {
                       setMessage("این نام قبلاً ثبت شده است.");
                       return;
                     }
@@ -100,6 +134,17 @@ export default function SiteNavigationManager() {
                   <input type="checkbox" checked={!category.hidden} onChange={(event) => saveCategory(category.id, { hidden: !event.target.checked })} />
                   نمایش در منو و فیلتر
                 </label>
+                <div className="flex items-center gap-3 text-xs sm:ms-auto">
+                  <span className="text-gray-400">{count.toLocaleString("fa-IR")} محصول{hasChildren && " · دارای زیردسته"}</span>
+                  {getCategoryByName(category.id)
+                    ? <span className="text-gray-400">دستهٔ اصلی</span>
+                    : <button type="button" aria-label={`حذف دستهٔ ${category.label}`}
+                      disabled={Boolean(count) || hasChildren || syncStatus === "saving" || editedId === category.id}
+                      className="min-h-10 rounded-lg border border-rose-400/30 px-3 text-rose-200 disabled:cursor-not-allowed disabled:opacity-50"
+                      onClick={() => removeCategory(category.id, category.label)}>
+                      {checking === category.id ? "بررسی…" : "حذف دسته"}
+                    </button>}
+                </div>
               </div>
             );
           })}
@@ -125,6 +170,6 @@ export default function SiteNavigationManager() {
           </label>
         ))}
       </section>
-    </div>
+    </fieldset>
   );
 }

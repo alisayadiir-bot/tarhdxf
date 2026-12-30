@@ -2,6 +2,7 @@
 
 import { useMembership, memberPrice } from "@/lib/membership";
 import { isFreeProduct } from "@/lib/freeProducts";
+import { usePublicCatalog } from "@/lib/usePublicCatalog";
 import FreeDownload from "./FreeDownload";
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -11,7 +12,6 @@ import { formatToman, useStore } from "@/lib/store";
 import { normalizeDigits } from "@/lib/smsParser";
 import { createProductSearch } from "@/lib/productSearch";
 import { productImageAlt } from "@/lib/productImageAlt";
-import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import { DxfProduct, MachineType } from "@/types";
 import ProductArtwork from "./ProductArtwork";
 import ProductPreviewModal from "@/components/ProductPreviewModal";
@@ -85,13 +85,10 @@ function SearchParamsSync({
 }
 
 function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery }: HomeProps & { initialCat?: string; initialQuery?: string }) {
-  const { products: storeProducts, paymentSettings, productReviews, addToCart, siteConfig, wishlistIds, toggleWishlist } = useStore();
-  const [staticCatalog, setStaticCatalog] = useState<DxfProduct[] | null>(null);
-  const products = useMemo(() => {
-    const hasCurrentCatalog = storeProducts.some((product) => /^(dxf-\d+|tdxf-\d{4})$/.test(product.id));
-    if (hasCurrentCatalog) return storeProducts;
-    return staticCatalog && staticCatalog.length > 0 ? staticCatalog : initialProducts;
-  }, [storeProducts, staticCatalog, initialProducts]);
+  const { paymentSettings, productReviews, addToCart, siteConfig, wishlistIds, toggleWishlist } = useStore();
+  const { catalog: products } = usePublicCatalog(initialProducts);
+  const hasFree = products.some(isFreeProduct);
+  const hasEligible = products.some(p => !isFreeProduct(p) && p.pricingTier !== "manual");
   const categories = useMemo(() => getCatalogNavigation(siteConfig.categoryNavigation), [siteConfig.categoryNavigation]);
   const plan = useMembership(paymentSettings);
   const shownCategories = categories.filter((category) => !category.hidden);
@@ -99,7 +96,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
   const [selectedCategory, setSelectedCategory] = useState(initialCat || "همه طرح‌ها");
   const [selectedMachine, setSelectedMachine] = useState<MachineType | "همه">("همه");
   const [selectedFormat, setSelectedFormat] = useState<"همه" | "DXF" | "DWG" | "CDR" | "SVG">("همه");
-  const [priceRange, setPriceRange] = useState<"همه" | "under150" | "150to300" | "over300">("همه");
+  const [priceRange, setPriceRange] = useState<"همه" | "free" | "under150" | "150to300" | "over300">("همه");
   const [onlyDiscounted, setOnlyDiscounted] = useState(false);
   const [sortBy, setSortBy] = useState<"popular" | "newest" | "price-asc" | "price-desc">("popular");
   const [searchQuery, setSearchQuery] = useState(initialQuery ?? "");
@@ -130,22 +127,6 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [categoryMenuOpen]);
-
-  // Load full static catalog fallback after hydration so initial HTML stays lightweight
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/catalog-slim.json")
-      .then((res) => (res.ok ? (res.json() as Promise<DxfProduct[]>) : null))
-      .then((data) => {
-        if (!cancelled && Array.isArray(data) && data.length > 0) {
-          setStaticCatalog(data);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // Reset pagination when filters/sort change
   useEffect(() => {
@@ -211,6 +192,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
 
   const filteredProducts = useMemo(() => {
     const matchesSearch = createProductSearch(searchQuery);
+    const displayPrice = (p: DxfProduct) => isFreeProduct(p) ? 0 : memberPrice(p, plan);
     const categoryNames = getCategoryNames(categories, selectedCategory);
     return products
       .filter((p) => {
@@ -221,13 +203,13 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
         const matchFormat =
           selectedFormat === "همه" ||
           p.formats.some((f) => f.toUpperCase() === selectedFormat);
+        const price = displayPrice(p);
         const matchPrice =
           priceRange === "همه" ||
-          (priceRange === "under150" && p.price < 150000) ||
-          (priceRange === "150to300" &&
-            p.price >= 150000 &&
-            p.price <= 300000) ||
-          (priceRange === "over300" && p.price > 300000);
+          (priceRange === "free" && isFreeProduct(p)) ||
+          (priceRange === "under150" && price < 150000) ||
+          (priceRange === "150to300" && price >= 150000 && price <= 300000) ||
+          (priceRange === "over300" && price > 300000);
         const matchDiscount =
           !onlyDiscounted || (!isFreeProduct(p) && p.originalPrice && p.originalPrice > p.price);
         return (
@@ -246,8 +228,8 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
           if (rankDiff !== 0) return rankDiff;
           return b.id.localeCompare(a.id);
         }
-        if (sortBy === "price-asc") return a.price - b.price;
-        if (sortBy === "price-desc") return b.price - a.price;
+        if (sortBy === "price-asc") return displayPrice(a) - displayPrice(b);
+        if (sortBy === "price-desc") return displayPrice(b) - displayPrice(a);
         const ratingFor = (productId: string) => {
           const reviews = productReviews.filter((review) => review.productId === productId && review.kind === "review");
           return reviews.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : 0;
@@ -256,6 +238,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
       });
   }, [
     products,
+    plan,
     categories,
     productReviews,
     selectedCategory,
@@ -281,7 +264,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
                   className="hero-eyebrow inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-white"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  {siteConfig.heroBadge}
+                  {hasFree && siteConfig.heroBadge.includes("پس از پرداخت") ? "پیش‌نمایش طرح‌ها و دانلود رایگان بدون ثبت‌نام" : siteConfig.heroBadge}
                 </span>
                 <h1 className="hero-title max-w-xl text-lg font-extrabold leading-snug sm:text-4xl sm:leading-snug">
                   {siteConfig.heroTitle}
@@ -298,6 +281,9 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
                     {siteConfig.heroCtaText}
                     <ArrowLeft className="h-4 w-4" />
                   </a>
+                  {hasFree && <Link href="/free/" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-4 py-2.5 text-sm font-bold text-white hover:bg-white/20">
+                    <Download className="h-4 w-4" /> دانلود رایگان
+                  </Link>}
                 </div>
               </div>
 
@@ -339,10 +325,11 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
 
       <section className="storefront-benefits grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label="مزیت‌های خرید از طرح دی‌ایکس‌اف">
         {[
-          { icon: Search, title: "پیش‌نمایش هر طرح", detail: "تصویر همان محصول را پیش از خرید ببینید" },
-          { icon: BadgeCheck, title: "مجوز روشن", detail: "پیش از پرداخت، نوع استفاده را انتخاب کنید" },
-          { icon: FileCode2, title: "شناسهٔ یکتای محصول", detail: "کد طرح در سفارش و حساب شما ثبت می‌شود" },
-          { icon: CheckCircle2, title: "دسترسی امن", detail: "لینک فایل در حساب سفارش نگهداری می‌شود" },
+          { icon: Search, title: "پیش‌نمایش هر طرح", detail: "تصویر طرح را پیش از دانلود ببینید" },
+          hasFree ? { icon: Download, title: "دانلود رایگان", detail: "طرح‌های رایگان را بدون ثبت‌نام بگیرید" } :
+            { icon: BadgeCheck, title: "مجوز روشن", detail: "پیش از پرداخت، نوع استفاده را انتخاب کنید" },
+          { icon: FileCode2, title: "جست‌وجو با کد طرح", detail: "با وارد کردن کد، طرح را دوباره پیدا کنید" },
+          { icon: CheckCircle2, title: "مشخصات فایل", detail: "فرمت و دستگاه سازگار را بررسی کنید" },
         ].map((item) => (
           <div
             key={item.title}
@@ -409,13 +396,13 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
       <AdBannerSlot position="mid-catalog" />
 
       {/* 4. WOOCOMMERCE / DIGIKALA SHOP ARCHIVE (COLLAPSIBLE FILTER BAR + FULL-WIDTH GRID) */}
-      {plan && plan.eligibleCount > 0 && paymentSettings.bitpayEnabled && (
+      {hasEligible && plan && plan.eligibleCount > 0 && paymentSettings.bitpayEnabled && (
         <section aria-labelledby="membership-offer-title" className="mb-6 grid gap-5 rounded-2xl bg-slate-950 p-5 text-white sm:grid-cols-[1.4fr_1fr] sm:items-center sm:p-7">
           <div className="space-y-3">
-            <h2 id="membership-offer-title" className="text-xl font-black sm:text-2xl">با اشتراک، هر طرح عادی را نصف قیمت بخر</h2>
+            <h2 id="membership-offer-title" className="text-xl font-black sm:text-2xl">تخفیف خرید طرح‌های مشمول اشتراک</h2>
             <p className="text-sm leading-7 text-slate-200">
               اشتراک ۳۰روزه {formatToman(plan.planPrice)} است.
-              {2 * (plan.singlePrice - plan.memberPrice) > plan.planPrice && (
+              {plan.eligibleCount >= 2 && 2 * (plan.singlePrice - plan.memberPrice) > plan.planPrice && (
                 <> با خرید دو طرح عادی، {formatToman(2 * (plan.singlePrice - plan.memberPrice) - plan.planPrice)} کمتر می‌پردازی.</>
               )}
             </p>
@@ -539,7 +526,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
                 />
               </div>
 
-              <label className="inline-flex items-center gap-2 cursor-pointer">
+              {(amazingOffers.length > 0 || onlyDiscounted) && <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={onlyDiscounted}
@@ -550,7 +537,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
                   <Percent className="h-3.5 w-3.5 text-[var(--dk-red)]" />
                   فقط طرح‌های تخفیف‌دار
                 </span>
-              </label>
+              </label>}
             </div>
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
@@ -641,6 +628,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
                 <div className="space-y-1">
                   {[
                     { id: "همه", label: "همه قیمت‌ها" },
+                    { id: "free", label: "فقط طرح‌های رایگان" },
                     { id: "under150", label: "زیر ۱۵۰ هزار تومان" },
                     { id: "150to300", label: "۱۵۰ تا ۳۰۰ هزار تومان" },
                     { id: "over300", label: "بالای ۳۰۰ هزار تومان" },
@@ -650,7 +638,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
                       type="button"
                       onClick={() =>
                         setPriceRange(
-                          pr.id as "همه" | "under150" | "150to300" | "over300"
+                          pr.id as typeof priceRange
                         )
                       }
                       className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
@@ -934,7 +922,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
                   name: "نحوه خرید و دانلود آنی طرح‌های DXF به چه صورت است؟",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "پس از پرداخت آنلاین موفق، سفارش تایید می‌شود و دانلود فایل خریداری‌شده در دسترس قرار می‌گیرد. سفارش کارت‌به‌کارت پس از بررسی و تایید فعال می‌شود.",
+                    text: "روی «دانلود رایگان» بزنید تا فایل بدون ثبت‌نام دانلود شود. برای طرح‌های پولی، لینک دانلود پس از تأیید پرداخت در پنل مشتری فعال می‌شود.",
                   },
                 },
               ],
@@ -962,7 +950,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
               فرمت‌های مشخص برای هر محصول
             </h3>
             <p className="leading-6 text-[var(--dk-muted)]">
-              فرمت‌های هر محصول را پیش از خرید ببینید و سازگاری آن را با نرم‌افزار
+              فرمت‌های هر محصول را پیش از دانلود ببینید و سازگاری آن را با نرم‌افزار
               و دستگاه کارگاه خود بررسی کنید.
             </p>
           </div>
@@ -977,11 +965,10 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
           </div>
           <div className="rounded-xl border border-[var(--dk-soft)] bg-[#f9f9fa] p-4 space-y-1.5">
             <h3 className="font-extrabold text-[var(--dk-text)]">
-              تحویل سریع و طراحی اختصاصی
+              دانلود فایل طرح
             </h3>
             <p className="leading-6 text-[var(--dk-muted)]">
-              آزادسازی فایل در پنل مشتری بلافاصله پس از تایید پرداخت، و امکان
-              ثبت سفارش طراحی اختصاصی با ابعاد کارگاه.
+              روی «دانلود رایگان» بزنید تا فایل بدون ثبت‌نام دانلود شود. برای طرح‌های پولی، لینک دانلود پس از تأیید پرداخت در پنل مشتری فعال می‌شود.
             </p>
           </div>
         </div>

@@ -8,7 +8,7 @@ const mode = process.argv[2];
 const productFields = [
   "id", "title", "slug", "category", "price", "originalPrice", "dimensions",
   "recommendedThickness", "formats", "machines", "pattern", "defaultMaterial",
-  "featured", "cutReady", "previewImage", "previewStlUrl", "catalogName", "tags", "seoTitle",
+  "featured", "cutReady", "isFree", "pricingTier", "previewImage", "previewStlUrl", "catalogName", "tags", "seoTitle",
   "seoDescription", "description", "createdAt",
 ];
 const siteFields = [
@@ -55,6 +55,18 @@ async function main() {
   const revision = createHash("sha256").update(JSON.stringify(stable(content))).digest("hex");
   if (mode === "snapshot") {
     await mkdir("public", { recursive: true });
+    const baseUrl = "https://tarhdxf.ir";
+    const listings = products.filter(({ id, data }) =>
+      data?.slug && data.title && data.price > 0 &&
+      !(data.isFree ?? ["laser-ghab-001", "laser-gol-001", "laser-panel-001", "laser-panel-002"].includes(id))
+    ).map(({ data: p }) => ({
+      page_url: baseUrl + "/product/" + p.slug + "/", title: p.title,
+      price: Math.round(p.price * 10),
+      ...(p.originalPrice > p.price ? { old_price: Math.round(p.originalPrice * 10) } : {}),
+      availability: "instock", category_name: p.category,
+      image_url: p.previewImage?.startsWith("http") ? p.previewImage : baseUrl + (p.previewImage || "/previews/new-001.jpg"),
+    }));
+    await writeFile("public/torob-products.json", JSON.stringify({ products: listings }));
     await writeFile("public/publication-revision.json", JSON.stringify({ revision }) + "\n");
     const candidates = products.filter((p) => /^(dxf-\d+|tdxf-\d{4})$/.test(p.id) &&
       typeof p.data?.previewImage === "string");

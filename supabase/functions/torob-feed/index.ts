@@ -17,6 +17,7 @@ const CORS_HEADERS = {
 };
 
 interface ProductData {
+  isFree?: boolean;
   slug?: string;
   title?: string;
   price?: number;
@@ -59,6 +60,7 @@ Deno.serve(async (req: Request) => {
     const products = (data || [])
       .map((row: { id: string; data: ProductData }) => {
         const p = row.data || {};
+        if (p.isFree ?? ["laser-ghab-001","laser-gol-001","laser-panel-001","laser-panel-002"].includes(row.id)) return null;
         if (!p.slug || !p.title) return null;
         const priceRial = Math.round(Number(p.price || 0) * 10);
         const oldPriceRial =

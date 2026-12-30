@@ -3,8 +3,9 @@
 import "@/components/admin/admin-design.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CATEGORIES } from "@/data/mockData";
 import { isFreeProduct } from "@/lib/freeProducts";
+import FreeCampaign from "@/components/admin/FreeCampaign";
+import { useMembership } from "@/lib/membership";
 import { normalizeDigits } from "@/lib/smsParser";
 import { getLoyaltyStatus, LOYALTY_TIERS } from "@/lib/loyalty";
 import {
@@ -71,6 +72,40 @@ import {
 } from "lucide-react";
 
 const PRODUCT_PAGE_SIZE = 20;
+
+type SaleMode = "free" | "manual" | "standard";
+const saleLabels: Record<SaleMode, string> = {
+  free: "دانلود رایگان",
+  manual: "فروش تکی با قیمت دستی",
+  standard: "فروش تکی و تخفیف اشتراک",
+};
+function saleMode(product: DxfProduct): SaleMode {
+  return isFreeProduct(product) ? "free" : product.pricingTier ?? "standard";
+}
+
+function SaleModeField({ value, onChange, plan, course }: {
+  value: SaleMode;
+  onChange: (value: SaleMode) => void;
+  plan: ReturnType<typeof useMembership>;
+  course: boolean;
+}) {
+  return <div className="space-y-1 text-xs text-gray-300">
+    <label>روش عرضه
+      <select className="mt-1 w-full rounded-xl border border-white/10 bg-[#151a24] px-3 py-2 text-white"
+        value={value} onChange={event => onChange(event.target.value as SaleMode)}>
+        <option value="manual">{saleLabels.manual}</option>
+        <option value="free">{saleLabels.free}</option>
+        {(!course || value === "standard") && <option value="standard" disabled={!plan}>{saleLabels.standard}</option>}
+      </select>
+    </label>
+    <p aria-live="polite" className="leading-5 text-cyan-200">
+      {value === "free" ? "فایل اصلی بدون پرداخت و ثبت‌نام قابل دانلود می‌شود."
+        : value === "manual" ? "همهٔ مشتریان با قیمت انتخابی شما خرید می‌کنند."
+        : plan ? `تکی ${formatToman(plan.singlePrice)}، با اشتراک فعال ${formatToman(plan.memberPrice)}`
+        : "تعرفهٔ اشتراک از سرور دریافت نشد."}
+    </p>
+  </div>;
+}
 
 function ProductEditorDialog({ children, onClose, busy }: {
   children: React.ReactNode;
@@ -141,6 +176,7 @@ export default function AdminPanelPage() {
     syncWithSupabase,
     refreshOrdersFromSupabase,
   } = useStore();
+  const plan = useMembership(paymentSettings);
 
   const [adminPass, setAdminPass] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
@@ -203,7 +239,8 @@ export default function AdminPanelPage() {
   const [newOriginalPrice, setNewOriginalPrice] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [newFeatured, setNewFeatured] = useState(false);
-  const [newIsFree, setNewIsFree] = useState(false);
+  const [newMode, setNewMode] = useState<SaleMode>("manual");
+  const [modeFilter, setModeFilter] = useState("");
   const [uploadingNewImg, setUploadingNewImg] = useState(false);
   const [uploadingNewDxf, setUploadingNewDxf] = useState(false);
   const [uploadingNewPrivate, setUploadingNewPrivate] = useState(false);
@@ -221,7 +258,7 @@ export default function AdminPanelPage() {
 
   // New Product State
   const [newTitle, setNewTitle] = useState("");
-  const [newCategory, setNewCategory] = useState(CATEGORIES[1]);
+  const [newCategory, setNewCategory] = useState("");
   const [newPrice, setNewPrice] = useState("");
   const [newDimensions, setNewDimensions] = useState("");
   const [newThickness, setNewThickness] = useState("");
@@ -333,8 +370,9 @@ export default function AdminPanelPage() {
       p.title, p.id, p.slug, p.category, p.catalogName,
       "sku" in p && typeof p.sku === "string" ? p.sku : undefined, ...(p.tags ?? []),
     ].some((value) => value && normalizeDigits(value).toLowerCase().includes(productQuery));
-    return matchCat && matchQ && (!missingProductFileOnly || (!p.privateFilePath && !p.dxfFileUrl));
-  }), [products, productCatFilter, productQuery, missingProductFileOnly]);
+    return matchCat && matchQ && (!modeFilter || saleMode(p) === modeFilter)
+      && (!missingProductFileOnly || (!p.privateFilePath && !p.dxfFileUrl));
+  }), [products, productCatFilter, productQuery, missingProductFileOnly, modeFilter]);
   const selectedProducts = useMemo(() => {
     const ids = new Set(selectedProductIds);
     return products.filter((product) => ids.has(product.id));
@@ -590,8 +628,10 @@ export default function AdminPanelPage() {
     e.preventDefault();
     if (savingNewProduct || uploadingNewImg || uploadingNewDxf || uploadingNewPrivate) return;
     if (!newTitle.trim()) { notify("عنوان محصول را وارد کنید."); return; }
-    if (newPrice.trim() === "" || !Number.isFinite(Number(newPrice)) || Number(newPrice) < 0) {
-      notify("قیمت معتبر به تومان وارد کنید.");
+    if (!newCategory || !productCategories.includes(newCategory)) { notify("دستهٔ محصول را انتخاب کنید."); return; }
+    const price = newMode === "free" ? 0 : newMode === "standard" ? plan?.singlePrice : Number(newPrice);
+    if (price == null || !Number.isSafeInteger(price) || (newMode !== "free" && price <= 0)) {
+      notify("قیمت فروش باید به تومان، صحیح و بیشتر از صفر باشد.");
       return;
     }
     if (!newPrivateFilePath.trim()) {
@@ -607,8 +647,8 @@ export default function AdminPanelPage() {
       previewImage: newPreviewImage.trim() || undefined,
       previewStlUrl: newPreviewStlUrl.trim() || undefined,
       dxfFileUrl: newDxfFileUrl.trim() || undefined,
-      price: Number(newPrice),
-      originalPrice: newOriginalPrice ? Number(newOriginalPrice) : undefined,
+      price,
+      originalPrice: newMode === "manual" && newOriginalPrice ? Number(newOriginalPrice) : undefined,
       dimensions: newDimensions,
       recommendedThickness: newThickness,
       formats: newFormats.length ? newFormats : ["DXF"],
@@ -616,7 +656,8 @@ export default function AdminPanelPage() {
       pattern: newPattern,
       defaultMaterial: "brass",
       featured: newFeatured,
-      isFree: newIsFree,
+      isFree: newMode === "free",
+      pricingTier: newMode === "standard" ? "standard" : "manual",
       cutReady: false,
       privateFilePath: newPrivateFilePath.trim() || undefined,
       description:
@@ -638,7 +679,7 @@ export default function AdminPanelPage() {
     setNewFormats(["DXF"]);
     setNewOriginalPrice("");
     setNewFeatured(false);
-    setNewIsFree(false);
+    setNewMode("manual");
     setShowNewProduct(false);
     notify("محصول جدید در دیتابیس ثبت شد.");
   };
@@ -767,7 +808,7 @@ export default function AdminPanelPage() {
               : "مسیر دانلود همه طرح‌ها ثبت شده"}
           </p>
           <button type="button" onClick={() => {
-            setProductSearch(""); setProductCatFilter("همه طرح‌ها"); setProductPage(1);
+            setProductSearch(""); setProductCatFilter("همه طرح‌ها"); setModeFilter(""); setProductPage(1);
             setMissingProductFileOnly(Boolean(productsMissingDownload)); setShowNewProduct(false); setActiveTab("products");
           }}>{productsMissingDownload ? "بررسی موارد ناقص" : "مدیریت محصولات"} ←</button>
         </div>
@@ -1074,10 +1115,15 @@ export default function AdminPanelPage() {
               <span>دسته‌بندی</span>
             <select
               aria-label="دسته‌بندی محصول جدید"
-              value={newCategory}
-              onChange={(e) => setNewCategory(e.target.value)}
+              required
+              value={productCategories.includes(newCategory) ? newCategory : ""}
+              onChange={(e) => {
+                setNewCategory(e.target.value);
+                if (e.target.value === "دوره آموزشی" && newMode === "standard") setNewMode("manual");
+              }}
               className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
             >
+              <option value="" disabled>انتخاب دستهٔ محصول</option>
               {productCategories.filter((c) => c !== "همه طرح‌ها").map((c) => (
                 <option key={c} value={c}>
                   {categoryLabels.get(c) ?? c}
@@ -1085,24 +1131,15 @@ export default function AdminPanelPage() {
               ))}
             </select>
             </label>
-            <label className="flex items-center gap-2 rounded-xl border border-white/10 p-3 text-xs text-gray-200">
-              <input type="checkbox" checked={newIsFree} className="accent-amber-500"
-                onChange={(e) => {
-                  setNewIsFree(e.target.checked);
-                  if (e.target.checked) setNewPrice("0");
-                  else if (newPrice === "0") setNewPrice("");
-                }} />
-              نمایش در صفحه طرح‌های رایگان
-            </label>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <SaleModeField value={newMode} onChange={setNewMode} plan={plan} course={newCategory === "دوره آموزشی"} />
+            {newMode === "manual" && <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <label className="space-y-1 text-xs text-gray-300"><span>قیمت فروش (تومان)</span>
               <input
                 type="number"
-                required min={0} step={1}
+                required min={1} step={1}
                 aria-label="قیمت فروش به تومان"
                 value={newPrice}
                 onChange={(e) => setNewPrice(e.target.value)}
-                readOnly={newIsFree}
                 placeholder="قیمت فروش (تومان)"
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
               />
@@ -1118,7 +1155,7 @@ export default function AdminPanelPage() {
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
               />
               </label>
-            </div>
+            </div>}
             <details className="admin-product-details">
               <summary>توضیحات و مشخصات تکمیلی</summary>
               <div className="space-y-2">
@@ -1322,6 +1359,7 @@ export default function AdminPanelPage() {
           </form>
 
           <div className="space-y-3">
+            <FreeCampaign busy={movingProducts} setBusy={setMovingProducts} />
             <CatalogFileAudit onEdit={(id) => {
               const product = products.find((entry) => entry.id === id);
               if (!product || movingProducts) return;
@@ -1337,7 +1375,7 @@ export default function AdminPanelPage() {
               فقط محصول‌های بدون فایل دانلود
             </label>
             {/* Search & Category Filter for Products */}
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
               <input
                 type="text"
                 value={productSearch}
@@ -1364,13 +1402,21 @@ export default function AdminPanelPage() {
                   </option>
                 ))}
               </select>
+              <select value={modeFilter} aria-label="فیلتر روش عرضه" onChange={event => {
+                setModeFilter(event.target.value);
+                setProductPage(1);
+              }} className="rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white">
+                <option value="">همهٔ روش‌های عرضه</option>
+                {Object.entries(saleLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-300">
               <p aria-live="polite">{filteredProducts.length.toLocaleString("fa-IR")} نتیجه از {products.length.toLocaleString("fa-IR")} محصول</p>
-              {(productSearch || productCatFilter !== "همه طرح‌ها" || missingProductFileOnly) && (
+              {(productSearch || productCatFilter !== "همه طرح‌ها" || missingProductFileOnly || modeFilter) && (
                 <button type="button" className="text-cyan-300 underline" onClick={() => {
                   setProductSearch("");
                   setProductCatFilter("همه طرح‌ها");
+                  setModeFilter("");
                   setMissingProductFileOnly(false);
                   setProductPage(1);
                 }}>پاک کردن فیلترها</button>
@@ -1459,20 +1505,21 @@ export default function AdminPanelPage() {
                   </div>
 
                   <div className="admin-product-actions flex flex-wrap items-center gap-2">
-                    <label className="admin-price-field">
+                    {saleMode(p) === "manual" ? <label className="admin-price-field">
                       <span>قیمت (تومان)</span>
                       <input
                       key={p.price}
                       type="number"
-                      min={0}
+                      min={1}
                       aria-label="قیمت محصول به تومان"
                       disabled={movingProducts}
                       defaultValue={p.price}
                       onBlur={async (event) => {
                         const input = event.currentTarget;
                         const price = input.valueAsNumber;
-                        if (!Number.isFinite(price) || price < 0) {
+                        if (!Number.isSafeInteger(price) || price <= 0) {
                           event.target.value = String(p.price);
+                          notify("قیمت را بیشتر از صفر بگذارید یا از «ویرایش کامل» دانلود رایگان را انتخاب کنید.");
                         } else if (price !== p.price) {
                           const result = await updateProduct(p.id, { price });
                           if (!result.ok) {
@@ -1483,7 +1530,7 @@ export default function AdminPanelPage() {
                       }}
                         className="w-28 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-amber-300 tabular-nums"
                       />
-                    </label>
+                    </label> : <span className="text-xs font-semibold text-emerald-200">{saleLabels[saleMode(p)]}</span>}
                     <button
                       type="button"
                       onClick={() => {
@@ -1619,20 +1666,17 @@ export default function AdminPanelPage() {
                   className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
                 />
               </div>
-              <label className="block text-xs text-gray-300">تعرفهٔ بیت‌پی
-                <select
-                  className="mt-1 w-full rounded-xl border border-white/10 bg-[#151a24] px-3 py-2"
-                  value={editingProduct.pricingTier ?? "standard"}
-                  onChange={event => setEditingProduct({ ...editingProduct, pricingTier: event.target.value === "standard" ? "standard" : "manual" })}
-                >
-                  <option value="manual">دستی • قیمت فروش</option>
-                  <option value="standard">استاندارد • تکی ۱۰۰٬۰۰۰، با اشتراک فعال ۵۰٬۰۰۰ تومان</option>
-                </select>
-              </label>
+              <SaleModeField value={saleMode(editingProduct)} plan={plan} course={editingProduct.category === "دوره آموزشی"}
+                onChange={mode => {
+                  setEditSaveError("");
+                  setEditingProduct({ ...editingProduct, isFree: mode === "free",
+                    pricingTier: mode === "free" ? editingProduct.pricingTier : mode });
+                }} />
+              {saleMode(editingProduct) === "manual" && <>
               <div>
                 <label className="block text-[11px] text-gray-400 mb-1">قیمت فروش (تومان)</label>
                 <input
-                  type="number"
+                  type="number" min={1} step={1} aria-label="قیمت فروش به تومان"
                   value={editingProduct.price}
                   onChange={(e) =>
                     setEditingProduct({
@@ -1657,12 +1701,14 @@ export default function AdminPanelPage() {
                   className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
                 />
               </div>
+              </>}
               <div>
                 <label className="block text-[11px] text-gray-400 mb-1">دسته‌بندی</label>
                 <select
                   value={editingProduct.category}
                   onChange={(e) =>
-                    setEditingProduct({ ...editingProduct, category: e.target.value })
+                    setEditingProduct({ ...editingProduct, category: e.target.value,
+                      pricingTier: e.target.value === "دوره آموزشی" ? "manual" : editingProduct.pricingTier })
                   }
                   className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
                 >
@@ -1879,16 +1925,6 @@ export default function AdminPanelPage() {
                   </select>
                 </div>
 
-                <label className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs text-emerald-100 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isFreeProduct(editingProduct)}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, isFree: e.target.checked })}
-                    className="mt-0.5 accent-emerald-500"
-                  />
-                  <span>نمایش در طرح‌های رایگان و اجازه دانلود عمومی</span>
-                </label>
-
                 <div>
                   <label className="block text-[11px] text-gray-400 mb-1">متریال پیش‌فرض</label>
                   <select
@@ -2032,17 +2068,33 @@ export default function AdminPanelPage() {
               </button>
               <button
                 type="button"
-                disabled={productUploadInProgress || !editingProduct.title.trim() || !Number.isFinite(editingProduct.price) || editingProduct.price < 0}
+                disabled={productUploadInProgress || !editingProduct.title.trim()}
                 onClick={async () => {
+                  const mode = saleMode(editingProduct);
+                  const previous = products.find(p => p.id === editingProduct.id);
+                  const changed = previous && saleMode(previous) !== mode;
+                  if (changed && !editingProduct.privateFilePath?.trim()) {
+                    setEditSaveError("برای تغییر روش عرضه، فایل اصلی را در بخش فایل خصوصی بارگذاری کنید.");
+                    return;
+                  }
+                  if (changed && mode === "standard" && !plan) {
+                    setEditSaveError("تعرفه هنوز دریافت نشده است. دوباره تلاش کنید.");
+                    return;
+                  }
+                  const price = mode === "standard" && plan ? plan.singlePrice : editingProduct.price;
+                  if (!Number.isSafeInteger(price) || price < 0 || (mode !== "free" && price === 0)) {
+                    setEditSaveError("برای فروش، قیمت صحیح و بیشتر از صفر به تومان وارد کنید.");
+                    return;
+                  }
                   setSavingProduct(true);
                   setEditSaveError("");
                   const result = await updateProduct(editingProduct.id, {
                     title: editingProduct.title,
                     slug: editingProduct.slug,
                     tags: editingProduct.tags,
-                    price: editingProduct.price,
+                    price,
                     pricingTier: editingProduct.pricingTier ?? "standard",
-                    originalPrice: editingProduct.originalPrice,
+                    originalPrice: changed && mode === "standard" ? undefined : editingProduct.originalPrice,
                     category: editingProduct.category,
                     catalogName: editingProduct.catalogName,
                     dimensions: editingProduct.dimensions,

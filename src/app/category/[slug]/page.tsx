@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { CATEGORY_SEO_LIST, getCategoryBySlug } from "@/data/categories";
 import { getPublishedProducts } from "@/data/publishedCatalog";
 import CategoryPageContent from "@/components/CategoryPageContent";
-
-
+import { catalogCategoryMetadata } from "@/lib/seoCatalog";
 import { SEO_TOPICS } from "@/data/seoTopics";
 
 export function generateStaticParams() {
@@ -17,14 +16,15 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const category = getCategoryBySlug(slug);
-  if (!category) return {};
+  const source = getCategoryBySlug(slug);
+  if (!source) return {};
+  const { category, populated } = catalogCategoryMetadata(source, await getPublishedProducts());
 
   return {
     title: category.seoTitle,
     description: category.seoDescription,
     keywords: [...category.keywords, ...(SEO_TOPICS.find((topic) => topic.slug === slug)?.keywords ?? [])],
-    robots: category.slug === "3d-printing-stl" || (await getPublishedProducts()).some((product) => product.category === category.name)
+    robots: category.slug === "3d-printing-stl" || populated
       ? undefined
       : { index: false, follow: true },
     alternates: {
@@ -42,7 +42,8 @@ export async function generateMetadata({
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const category = getCategoryBySlug(slug);
-  if (!category) notFound();
+  const source = getCategoryBySlug(slug);
+  if (!source) notFound();
+  const { category } = catalogCategoryMetadata(source, await getPublishedProducts());
   return <CategoryPageContent category={category} />;
 }

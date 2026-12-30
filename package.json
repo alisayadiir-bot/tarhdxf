@@ -6,6 +6,7 @@
     "dev": "next dev",
     "prebuild": "node scripts/publication-revision.mjs snapshot",
     "build": "next build",
+    "postbuild": "node scripts/check-free-export.mjs",
     "start": "next start"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMembership, memberPrice } from "@/lib/membership";
-import { isFreeProduct } from "@/lib/freeProducts";
+import { isFreeProduct, productDescription } from "@/lib/freeProducts";
 import FreeDownload from "./FreeDownload";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -23,8 +23,9 @@ interface Props {
   onClose: () => void;
 }
 
-export default function ProductPreviewModal({ product, onClose }: Props) {
-  const { addToCart, paymentSettings } = useStore();
+export default function ProductPreviewModal({ product: selected, onClose }: Props) {
+  const { addToCart, paymentSettings, products, catalogLoaded } = useStore();
+  const product = selected && catalogLoaded ? products.find(p => p.id === selected.id) ?? selected : selected;
   const plan = useMembership(paymentSettings);
   const [license, setLicense] = useState<"personal" | "commercial">("personal");
 
@@ -104,7 +105,7 @@ export default function ProductPreviewModal({ product, onClose }: Props) {
                 {product.title}
               </h2>
               <p className="text-sm leading-7 text-[#62666d]">
-                {product.description}
+                {productDescription(product)}
               </p>
             </div>
 

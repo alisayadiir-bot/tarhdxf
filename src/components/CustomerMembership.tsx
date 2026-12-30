@@ -161,6 +161,14 @@ export default function CustomerMembership({ paidOrders }: { paidOrders?: StoreO
     }
   }
 
+  if (plan?.eligibleCount === 0) return (
+    <section id="membership" className="scroll-mt-24 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm leading-7 text-emerald-950">
+      <h2 className="font-black">دانلود بدون اشتراک</h2>
+      <p>فعلاً طرحی با تخفیف اشتراک وجود ندارد و خرید و تمدید اشتراک متوقف است.</p>
+      {isActive && plan.expiresAt && <p>اعتبار اشتراک فعلی شما تا {new Date(plan.expiresAt).toLocaleDateString("fa-IR")} است.</p>}
+      <Link className="mt-2 inline-block font-bold underline" href="/free/">مشاهدهٔ طرح‌های رایگان</Link>
+    </section>
+  );
   return (
     <section
       id="membership"
@@ -265,9 +273,6 @@ export default function CustomerMembership({ paidOrders }: { paidOrders?: StoreO
         </p>
       )}
 
-      {plan && !plan.eligibleCount && (
-        <p className="text-sm text-amber-800">خرید عضویت تا اضافه شدن طرح‌های مشمول بسته است.</p>
-      )}
 
       {account && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/80 px-3.5 py-2 text-xs border border-black/10">
