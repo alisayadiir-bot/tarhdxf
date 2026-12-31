@@ -231,7 +231,8 @@ body.min-h-screen { background-color: var(--dk-bg); }
 .vb-footer .vb-footer-columns { border-radius: 1.25rem; background: #f7f9fb; padding: 1.25rem; }
 .vb-footer .vb-trust > div { background: #f3f5f8; }
 @media (min-width: 640px) {
-  .storefront-hero > .grid { min-height: 330px; }
+  .storefront-home .storefront-hero > .grid { min-height: 330px; }
+  .category-hero > .grid { min-height: 0; }
   .hero-showcase { padding-inline: 1.5rem; }
   .hero-showcase .hero-3d-card { max-width: 370px; }
 }

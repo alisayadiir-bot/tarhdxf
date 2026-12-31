@@ -96,11 +96,11 @@ export default function CategoryLandingClient({
           {category.intro}
         </p>
         <div className="grid gap-2 border-t border-white/10 pt-4 sm:grid-cols-2">
-          <p className="text-[11px] leading-6 text-gray-200">
+          <p className="text-xs sm:text-sm leading-6 text-gray-200">
             <strong className="text-white">فرمت‌های موجود: </strong>
             {availableFormats.length ? availableFormats.join("، ") : "در حال آماده‌سازی"}
           </p>
-          <p className="text-[11px] leading-6 text-gray-200">
+          <p className="text-xs sm:text-sm leading-6 text-gray-200">
             <strong className="text-white">دستگاه‌های قابل استفاده: </strong>
             {availableMachines.length ? availableMachines.join("، ") : "جزئیات در صفحه محصول"}
           </p>

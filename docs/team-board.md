@@ -113,5 +113,8 @@ Windows Chrome SQL Editor reached through Computer Use. Read-only preflight on t
 - Fixed 404 prefetch to `/pages/اموزشcoreldraw/` in `src/components/EditorialFeed.tsx` (now links to `/category/training-courses/` with `prefetch={false}`).
 - Restored `decoding="async"` in `src/components/ProductArtwork.tsx`.
 - Removed unused temp file `head-torob.tmp.json` (left `scripts/stage-batch-0810.mjs` untouched).
-- Created `supabase/lock-sync-payment-fn.sql` (`search_path = ''` + `revoke all` from `public, anon, authenticated`) — pending execution on Supabase.
+- Created `supabase/lock-sync-payment-fn.sql` (`search_path = ''` + `revoke all` from `public, anon, authenticated`) and executed on Supabase (`jzzpbmciaqbpqvhvhvzj`). Verified via `pg_proc`: `proconfig = ["search_path=\"\""]`, `anon_exec = false`, `auth_exec = false`.
+- Deleted all 7 orphaned non-image files (`referenced_by = NULL`) from public bucket `dxf-files` via Supabase Storage UI (`dxf-art-004`, `dxf-firepit-01`, `dxf-mot-09`, `test-check.zip`, `products/release-all/__probe__.txt`, `cdr-d-0001.cdr`, `cdr-d-0002.cdr`); verified only auto-generated `products/release-all/.emptyFolderPlaceholder` remains (`dxf-private` untouched).
+- Fixed oversized desktop hero card on `/category/*/` by scoping `.storefront-hero > .grid { min-height: 330px; }` to `.storefront-home` in `src/app/globals.css` and adding `.category-hero > .grid { min-height: 0; }`, plus raising format/machine metadata text to `text-xs sm:text-sm` in `src/components/CategoryLandingClient.tsx`.
 - Local verification passed: `npx tsc --noEmit` (exit 0), `npm run build` (636/636 pages), `check-free-export.mjs` passed, `check-seo-export.mjs out` returned `{ urls: 623, products: 567, images: 567, issues: 0 }`.
+- Live deployed: commit `ee8dae7` (GitHub Pages run `53008955796` succeeded).
