@@ -1,3 +1,4 @@
+import { publicImage } from "@/lib/pageSeo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublishedBlogPosts } from "@/data/publishedContent";
@@ -27,6 +28,7 @@ export async function generateMetadata({
     },
     openGraph: {
       type: "article",
+      url: `/blog/${post.slug}/`,
       locale: "fa_IR",
       title: post.seoTitle,
       description: post.description,
@@ -38,6 +40,12 @@ export async function generateMetadata({
           alt: `${post.title} - راهنمای فایل DXF و برش لیزر`,
         },
       ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.seoTitle,
+      description: post.description,
+      images: [publicImage(post.coverImage) || "https://tarhdxf.ir/tarhdxf-logo.webp"],
     },
   };
 }
@@ -55,9 +63,7 @@ export default async function BlogPostPage({
     post.relatedProductSlugs.includes(p.slug)
   );
 
-  const imageUrl = post.coverImage.startsWith("http")
-    ? post.coverImage
-    : `https://tarhdxf.ir${post.coverImage}`;
+  const imageUrl = publicImage(post.coverImage);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -66,7 +72,7 @@ export default async function BlogPostPage({
         "@type": "Article",
         headline: post.seoTitle,
         description: post.description,
-        image: {
+        image: imageUrl && {
           "@type": "ImageObject",
           url: imageUrl,
           contentUrl: imageUrl,
@@ -77,16 +83,10 @@ export default async function BlogPostPage({
         datePublished: post.publishedAt,
         dateModified: post.updatedAt,
         author: {
-          "@type": "Organization",
-          name: "tarhdxf",
+          "@id": "https://tarhdxf.ir/#organization",
         },
         publisher: {
-          "@type": "Organization",
-          name: "tarhdxf",
-          logo: {
-            "@type": "ImageObject",
-            url: "https://tarhdxf.ir/tarhdxf-logo.webp",
-          },
+          "@id": "https://tarhdxf.ir/#organization",
         },
         mainEntityOfPage: `https://tarhdxf.ir/blog/${post.slug}/`,
       },
@@ -120,7 +120,7 @@ export default async function BlogPostPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <BlogPostClient
         slug={slug}

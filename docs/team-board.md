@@ -65,3 +65,22 @@ Windows Chrome SQL Editor reached through Computer Use. Read-only preflight on t
 - Published checkout-order v3 via Supabase CLI, retaining the existing gateway authentication setting. Enabled the membership backend and frontend flags. GitHub Pages deployment 52329386223 succeeded.
 - Live site showed the half-price offer and opened the membership panel with the 50000 Toman plan and email sign-in. The live endpoints enforced sign-in and order-token checks and rejected an empty single-purchase cart.
 - Live database read-only query found 22 paid orders linked to existing private files. Local SQL and mocked payment/download checks passed. No live payment or customer-authorized file download was performed.
+
+## Telegram export review
+- Read-only inventory of the completed December 29 Telegram export found 568 physical DXF files, 532 unique contents and one content hash absent from the compared local sources. The new candidate is forwarded and has an adjacent preview candidate only. Catalog presence, image pairing and resale rights require separate verification. No live changes.
+
+## Free downloads and sale controls
+- Lead integrates reversible free flags, guarded admin bulk change, cart reconciliation, membership eligibility and commerce feeds.
+- admin_catalog delivered sale modes, filter and guarded custom-category deletion. free_shop delivered catalog actions and paginated search. seo_catalog aligned structured offers, metadata and category copy.
+- Local verification passed. TypeScript, static export (203 pages, 152 catalog fixture), mobile search and pagination with simulated download, PGlite campaign with rollback and exclusions, checkout and renewal regression checks. Remote status tracked separately.
+- Pushed c1c257b to origin/main. Checkout regression verified free items and empty-benefit memberships are rejected, paid history retained and manual/standard paths can reopen. Live data unchanged by this run. Supabase management returned 451. Desktop capture timed out twice, GitHub Actions and public verification timed out. Live rollout and download remain unverified.
+- Revised per-product scope only. Removed the bulk campaign and extra home promotions locally. Local build and isolated mobile UI passed with simulated data. Category choice added one free item to the free page and switched the home CTA. Restoring its original category returned the paid CTA, retaining price and category. No deployment or live changes for this revision.
+- Published per-product free category revision f23f58c. GitHub Pages run 52897987171 succeeded. Public admin HTML and bundle returned HTTP 200 with category and free option present, both bulk labels absent. Free page returned HTTP 200 and nine listings. No live catalog writes.
+
+## Post-ChatGPT audit and targeted upgrades
+- Verified uncommitted SEO refactor passes `npx tsc --noEmit`, `npm run build` (203/203), `check-free-export.mjs`, and `check-seo-export.mjs` (`urls: 190, products: 152, images: 152, issues: 0`).
+- Added `noindex, nofollow` + Persian titles via `src/app/admin/layout.tsx` and `src/app/page-view/layout.tsx` (previously `/admin/` rendered `<title>tarhdxf</title>` without `noindex`).
+- Added Persian RTL `src/app/not-found.tsx` and `src/app/error.tsx` fallback routes.
+- Completed `twitter` card metadata and `#organization` `@id` references in `src/app/blog/[slug]/page.tsx`.
+- Hardened `supabase/functions/bitpay-payment/index.ts` final `paid` transition with `.eq("status", "pending_verification")` and idempotent re-read for concurrent callbacks (local code updated; Edge Function redeploy pending).
+- Not pushed or redeployed yet so the existing uncommitted SEO edits remain under user review.

@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { isFreeProduct } from "@/lib/freeProducts";
+import { imageAltTemplate as resolveAltTemplate } from "@/lib/productImageAlt";
+import { homeSeoText } from "@/lib/pageSeo";
 import { getSupabaseConfig } from "@/lib/db";
 import SearchConsoleTools from "@/components/admin/SearchConsoleTools";
 import {
@@ -31,17 +33,16 @@ export default function SeoManagerTab({
 }) {
   const { products, siteConfig, paymentSettings, updateSiteConfig } = useStore();
 
-  const [seoTitle, setSeoTitle] = useState(siteConfig.seoTitle || "");
+  const [seoTitle, setSeoTitle] = useState(homeSeoText(siteConfig).title);
   const [seoDescription, setSeoDescription] = useState(
-    siteConfig.seoDescription || ""
+    homeSeoText(siteConfig).description
   );
   const [seoKeywordsText, setSeoKeywordsText] = useState(
     (siteConfig.seoKeywords || []).join("، ")
   );
   const [ogImage, setOgImage] = useState(siteConfig.ogImage || "/previews/new-001.jpg");
   const [imageAltTemplate, setImageAltTemplate] = useState(
-    siteConfig.imageAltTemplate ||
-      "{title} - فایل آماده DXF {category} مناسب {machines}"
+    resolveAltTemplate(siteConfig.imageAltTemplate)
   );
   const [clustersText, setClustersText] = useState(
     (siteConfig.keywordClusters || []).join("\n")
@@ -50,13 +51,12 @@ export default function SeoManagerTab({
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    setSeoTitle(siteConfig.seoTitle || "");
-    setSeoDescription(siteConfig.seoDescription || "");
+    setSeoTitle(homeSeoText(siteConfig).title);
+    setSeoDescription(homeSeoText(siteConfig).description);
     setSeoKeywordsText((siteConfig.seoKeywords || []).join("، "));
     setOgImage(siteConfig.ogImage || "/previews/new-001.jpg");
     setImageAltTemplate(
-      siteConfig.imageAltTemplate ||
-        "{title} - فایل آماده DXF {category} مناسب {machines}"
+      resolveAltTemplate(siteConfig.imageAltTemplate)
     );
     setClustersText((siteConfig.keywordClusters || []).join("\n"));
   }, [siteConfig]);
@@ -262,6 +262,9 @@ export default function SeoManagerTab({
               onChange={(e) => setImageAltTemplate(e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
             />
+            <p className="mt-1 text-[11px] text-gray-400">
+              برای نمایش فرمت واقعی هر طرح از <code dir="ltr">{"{formats}"}</code> استفاده کنید.
+            </p>
           </div>
         </div>
 

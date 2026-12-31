@@ -12,12 +12,6 @@ import { DEFAULT_PAYMENT_SETTINGS } from "@/data/mockData";
 
 const baseMetadata: Metadata = {
   metadataBase: new URL("https://tarhdxf.ir/"),
-  title: {
-    default: "خرید فایل آماده DXF، طرح CNC چوب و طراحی اختصاصی | tarhdxf",
-    template: "%s | tarhdxf",
-  },
-  description:
-    "فایل آماده DXF و DWG برای برش لیزر و پلاسما، طرح CNC چوب و MDF برای روتر، و طراحی اختصاصی کارگاهی. پیش‌نمایش محصولات، انتخاب لایسنس و پیگیری سفارش در پنل مشتری.",
   keywords: [
     "طرح DXF",
     "دانلود طرح DXF",
@@ -41,6 +35,7 @@ const baseMetadata: Metadata = {
   robots: {
     index: true,
     follow: true,
+    "max-image-preview": "large",
   },
   verification: {
     google: "XJ4HXS2Nao4aidWk6F9pcrOKjxWxavxh0JyghwY3MlM",
@@ -48,47 +43,14 @@ const baseMetadata: Metadata = {
       "p:domain_verify": "f408218a78771fd510dc74b2bdc8eb47",
     },
   },
-  openGraph: {
-    type: "website",
-    locale: "fa_IR",
-    siteName: "tarhdxf",
-    title: "فایل آماده DXF، طرح CNC چوب و طراحی اختصاصی | tarhdxf",
-    description:
-      "طرح‌های آماده DXF برای لیزر و CNC چوب، پیش‌نمایش محصولات و امکان ثبت درخواست طراحی اختصاصی برای کارگاه.",
-    images: [
-      {
-        url: "/previews/new-001.jpg",
-        width: 1200,
-        height: 630,
-        alt: "فروشگاه تخصصی فایل‌های آماده DXF برش لیزر و CNC tarhdxf",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "tarhdxf | فایل‌های آماده برش لیزر، پلاسما و CNC",
-    description:
-      "پیش‌نمایش واقعی JPEG و دانلود آنی فایل DXF خطوط بسته آماده برش لیزر، پلاسما و CNC.",
-    images: ["/previews/new-001.jpg"],
-  },
 };
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = await getPublishedSiteConfig();
   return {
     ...baseMetadata,
-    title: { default: config.seoTitle || "tarhdxf", template: `%s | ${config.brandName || "tarhdxf"}` },
-    description: config.seoDescription || baseMetadata.description,
+    title: "tarhdxf",
     keywords: config.seoKeywords?.length ? config.seoKeywords : baseMetadata.keywords,
-    openGraph: {
-      type: "website", locale: "fa_IR", siteName: config.brandName,
-      title: config.seoTitle, description: config.seoDescription,
-      images: config.ogImage ? [config.ogImage] : undefined,
-    },
-    twitter: {
-      card: "summary_large_image", title: config.seoTitle,
-      description: config.seoDescription, images: config.ogImage ? [config.ogImage] : undefined,
-    },
   };
 }
 
@@ -103,14 +65,20 @@ export default async function RootLayout({
     "@graph": [
       {
         "@type": "Organization",
-          name: config.brandName,
+        "@id": "https://tarhdxf.ir/#organization",
+        name: "tarhdxf",
+        alternateName: config.brandName,
         url: "https://tarhdxf.ir/",
         logo: "https://tarhdxf.ir/tarhdxf-logo.webp",
         description: "فروشگاه فایل‌های آماده DXF و طرح‌های CNC چوب، همراه با امکان ثبت درخواست طراحی اختصاصی.",
       },
       {
         "@type": "WebSite",
-        name: "tarhdxf | مرجع خرید فایل آماده DXF برش لیزر، پلاسما و CNC",
+        "@id": "https://tarhdxf.ir/#website",
+        name: "tarhdxf",
+        alternateName: "طرح دی ایکس اف",
+        inLanguage: "fa-IR",
+        publisher: { "@id": "https://tarhdxf.ir/#organization" },
         url: "https://tarhdxf.ir/",
         potentialAction: {
           "@type": "SearchAction",
@@ -137,7 +105,7 @@ export default async function RootLayout({
       <body className="min-h-screen bg-[#f5f5f7] text-[#0c0c0c] font-[family-name:var(--font-vazirmatn)] antialiased selection:bg-[#ef394e]/15 selection:text-[#ef394e] flex flex-col">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
         <StoreProvider initialSiteConfig={config}>
           <Header />

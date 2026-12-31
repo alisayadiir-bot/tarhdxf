@@ -16,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: {absolute: cfg.seoTitle}, description: cfg.seoDescription,
     robots: cfg.enabled ? undefined : { index: false, follow: false },
     alternates: { canonical: "/zahedancnc/" },
+    twitter: { card: "summary_large_image", title: cfg.seoTitle, description: cfg.seoDescription, images: [imageUrl(cfg.heroImage)] },
     openGraph: { title: cfg.seoTitle, description: cfg.seoDescription, url: "https://tarhdxf.ir/zahedancnc/", locale: "fa_IR", images: [imageUrl(cfg.heroImage)] } };
 }
 
@@ -24,7 +25,7 @@ export default async function ZahedanPage() {
   const instagram = safeInstagramUrl(cfg.instagram);
   const handle = cfg.telegram?.trim().replace(/^@/, "");
   const sameAs = [instagram, /^[a-zA-Z0-9_]{5,32}$/.test(handle) ? "https://t.me/"+handle : ""].filter(Boolean);
-  const ld = { "@context": "https://schema.org", "@type": "LocalBusiness", name: cfg.title,
+  const ld = { "@context": "https://schema.org", "@type": "LocalBusiness", "@id": "https://tarhdxf.ir/zahedancnc/#workshop", name: cfg.title,
     description: cfg.seoDescription, url: "https://tarhdxf.ir/zahedancnc/",
     address: { "@type": "PostalAddress", streetAddress: cfg.address, addressLocality: "زاهدان", addressCountry: "IR" },
     image: imageUrl(cfg.heroImage), areaServed: "زاهدان",

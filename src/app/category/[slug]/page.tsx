@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/pageSeo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CATEGORY_SEO_LIST, getCategoryBySlug } from "@/data/categories";
@@ -18,25 +19,16 @@ export async function generateMetadata({
   const { slug } = await params;
   const source = getCategoryBySlug(slug);
   if (!source) return {};
-  const { category, populated } = catalogCategoryMetadata(source, await getPublishedProducts());
+  const products = await getPublishedProducts();
+  const { category, populated } = catalogCategoryMetadata(source, products);
+  const preview = products.find(p => p.category === source.name && p.previewImage);
 
   return {
-    title: category.seoTitle,
-    description: category.seoDescription,
+    ...pageMetadata(`/category/${category.slug}/`, category.seoTitle, category.seoDescription, preview?.previewImage),
     keywords: [...category.keywords, ...(SEO_TOPICS.find((topic) => topic.slug === slug)?.keywords ?? [])],
     robots: category.slug === "3d-printing-stl" || populated
       ? undefined
       : { index: false, follow: true },
-    alternates: {
-      canonical: `/category/${category.slug}/`,
-    },
-    openGraph: {
-      type: "website",
-      locale: "fa_IR",
-      siteName: "tarhdxf",
-      title: category.seoTitle,
-      description: category.seoDescription,
-    },
   };
 }
 

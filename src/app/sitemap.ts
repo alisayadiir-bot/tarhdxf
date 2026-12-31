@@ -1,3 +1,4 @@
+import { publicImage } from "@/lib/pageSeo";
 import { videoSitemap } from "@/data/corelVideoSeo";
 import type { MetadataRoute } from "next";
 import { getPublishedProducts } from "@/data/publishedCatalog";
@@ -104,9 +105,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${base}/product/${p.slug}/`,
     changeFrequency: "monthly",
     priority: 0.85,
-    images: p.previewImage
-      ? [p.previewImage.startsWith("http") ? p.previewImage : `${base}${p.previewImage}`]
-      : undefined,
+    images: [publicImage(p.previewImage)].filter((url): url is string => !!url),
   }));
 
   const blogRoutes: MetadataRoute.Sitemap = posts.filter((post) => !isAcademyOnly(post) && (!post.destinations || post.destinations.includes("blog"))).map((post) => ({
@@ -114,9 +113,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: new Date(post.updatedAt),
     changeFrequency: "monthly",
     priority: 0.8,
-    images: post.coverImage
-      ? [post.coverImage.startsWith("http") ? post.coverImage : `${base}${post.coverImage}`]
-      : undefined,
+    images: [publicImage(post.coverImage)].filter((url): url is string => !!url),
   }));
 
   const videos = videoSitemap((await getPublishedCorel()).videos);

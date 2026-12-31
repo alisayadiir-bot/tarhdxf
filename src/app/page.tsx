@@ -1,3 +1,5 @@
+import { getPublishedSiteConfig } from "@/data/publishedSiteConfig";
+import { homeMetadata } from "@/lib/pageSeo";
 import { getPublishedProducts } from "@/data/publishedCatalog";
 import StorefrontHome from "@/components/StorefrontHome";
 import VisualBuilderSlot from "@/components/VisualBuilderSlot";
@@ -8,9 +10,9 @@ import CatalogTopicGuide from "@/components/CatalogTopicGuide";
 import EditorialFeed from "@/components/EditorialFeed";
 import { getPublishedBlogPosts } from "@/data/publishedContent";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "https://tarhdxf.ir/" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return homeMetadata(await getPublishedSiteConfig());
+}
 
 export default async function HomePage() {
   let heroPreviews: Record<string, string> = {};

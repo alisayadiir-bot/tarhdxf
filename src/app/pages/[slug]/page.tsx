@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/pageSeo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -21,16 +22,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const slug = decodeSlug((await params).slug);
   const page = (await getPublishedCustomPages()).find((entry) => entry.slug === slug);
   if (!page) return { robots: { index: false, follow: false } };
-  if (isLearningCenter(slug)) return {
-    title: page.seoTitle || "آموزش کورل‌دراو برای طراحی و برش لیزر | tarhdxf",
-    description: page.seoDescription || "آموزش فارسی کورل‌دراو برای طراحی برداری، تنظیم ابعاد و خروجی DXF در سطح پایه تا حرفه‌ای، همراه با معرفی دوره‌های آموزشی.",
-    alternates: { canonical: `/pages/${encodeURIComponent(page.slug)}/` },
-  };
-  return {
-    title: page.seoTitle || page.title,
-    description: page.seoDescription || page.content.replace(/\s+/g, " ").trim().slice(0, 155),
-    alternates: { canonical: `/pages/${encodeURIComponent(page.slug)}/` },
-  };
+  const corel = isLearningCenter(slug);
+  return pageMetadata(
+    `/pages/${encodeURIComponent(page.slug)}/`,
+    page.seoTitle || (corel ? "آموزش کورل‌دراو برای طراحی و برش لیزر | tarhdxf" : page.title),
+    page.seoDescription || (corel
+      ? "فیلم‌های رایگان و دوره‌های آموزشی کورل‌دراو برای طراحی برداری، تنظیم ابعاد و خروجی DXF مخصوص برش لیزر را ببینید."
+      : page.content.replace(/\s+/g, " ").trim().slice(0, 155) || page.title),
+  );
 }
 
 export default async function CustomPage({ params }: { params: Promise<{ slug: string }> }) {

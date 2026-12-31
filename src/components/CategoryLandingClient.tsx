@@ -36,6 +36,7 @@ export default function CategoryLandingClient({
   availableFormats,
   availableMachines,
 }: Props) {
+  const Heading = category.slug === "3d-printing-stl" && pageNumber === 1 ? "h2" : "h1";
   const { products, catalogLoaded, paymentSettings, productReviews, addToCart } = useStore();
   const plan = useMembership(paymentSettings);
   const [previewProduct, setPreviewProduct] = useState<DxfProduct | null>(null);
@@ -87,10 +88,10 @@ export default function CategoryLandingClient({
           <Tag className="h-3.5 w-3.5" />
           دسته‌بندی تخصصی: {category.name}
         </span>
-        <h1 className="text-2xl sm:text-3xl font-black leading-snug">
+        <Heading className="text-2xl sm:text-3xl font-black leading-snug">
           {category.h1}
           {pageNumber > 1 && <span>، صفحه {pageNumber.toLocaleString("fa")}</span>}
-        </h1>
+        </Heading>
         <p className="max-w-3xl text-xs sm:text-sm text-gray-300 leading-7">
           {category.intro}
         </p>

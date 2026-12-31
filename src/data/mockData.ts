@@ -1,3 +1,4 @@
+import { DEFAULT_IMAGE_ALT } from "@/lib/productImageAlt";
 import {
   AccountingEntry,
   AdBanner,
@@ -1700,7 +1701,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     "tarhdxf",
   ],
   ogImage: "/previews/new-001.jpg",
-  imageAltTemplate: "{title} - فایل آماده DXF {category} مناسب {machines}",
+  imageAltTemplate: DEFAULT_IMAGE_ALT,
   keywordClusters: [
     "فایل آماده برش لیزر فایبر فلزات",
     "طرح DXF درب حیاط تک‌لت و ماشین‌رو",

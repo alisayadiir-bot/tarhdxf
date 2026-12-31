@@ -8,11 +8,12 @@ export function productSeoMetadata(product: DxfProduct) {
   const base = description.length >= 65
     ? description
     : `${title} از دستهٔ ${product.category}. پیش‌نمایش و مشخصات فایل ${formats || "برداری"} را پیش از خرید بررسی کنید.`;
-  const extra = dimensions && dimensions !== "مطابق فایل DXF" ? ` ابعاد ${dimensions}.` : "";
+  const extra = /[0-9۰-۹٠-٩]/.test(dimensions) && !base.includes(dimensions) && !product.seoDescription?.trim()
+    ? ` ابعاد ${dimensions}.` : "";
   const customTitle = product.seoTitle?.trim();
   return {
     title: customTitle && customTitle.length >= 20 && /[\u0600-\u06ff]/.test(customTitle)
       ? customTitle : `${title} | دانلود فایل آماده ${formats || "برداری"}`,
-    description: base.replace(/ابعاد\s+ابعاد\s*/g, "ابعاد ") + (base.includes(dimensions) ? "" : extra),
+    description: base.replace(/ابعاد\s+ابعاد\s*/g, "ابعاد ") + extra,
   };
 }

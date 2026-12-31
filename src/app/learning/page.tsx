@@ -1,17 +1,14 @@
+import { pageMetadata } from "@/lib/pageSeo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import LearningCenter from "@/components/LearningCenter";
 import { getPublishedBlogPosts, getPublishedCustomPages } from "@/data/publishedContent";
 import { getPublishedProducts } from "@/data/publishedCatalog";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const page = (await getPublishedCustomPages()).find((entry) => entry.slug === "اموزشcoreldraw");
-  return {
-    title: page?.seoTitle || "مرکز آموزش کورل‌دراو، اتوکد و CNC چوب | tarhdxf",
-    description: page?.seoDescription || "آموزش فارسی کورل‌دراو، اتوکد و CNC چوب در سطح پایه، متوسط و حرفه‌ای. درس‌ها و دوره‌های کارگاهی طراحی و آماده‌سازی DXF را ببینید.",
-    alternates: { canonical: "/learning/" },
-  };
-}
+export const metadata: Metadata = pageMetadata(
+  "/learning/", "مرکز آموزش طراحی CNC، اتوکد و کورل‌دراو | tarhdxf",
+  "از ترسیم نقشه در اتوکد و آماده‌سازی طرح برش لیزر در کورل‌دراو تا کار با CNC چوب، آموزش‌های فارسی را بر اساس موضوع و سطح مهارت انتخاب کنید."
+);
 
 export default async function LearningPage() {
   const [posts, pages, products] = await Promise.all([

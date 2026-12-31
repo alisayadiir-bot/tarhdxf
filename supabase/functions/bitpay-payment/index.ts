@@ -268,13 +268,14 @@ Deno.serve(async (req: Request) => {
           updated_at: new Date().toISOString(),
         })
         .eq("id", order.id)
+        .eq("status", "pending_verification")
         .select("id")
         .maybeSingle();
 
-      if (updateError || !updatedOrder) {
+      if (updateError) {
         console.error("BitPay payment verified but order update failed", {
           orderId: order.id,
-          message: updateError?.message || "Order row was not updated",
+          message: updateError.message,
         });
         return jsonResponse(
           {
@@ -283,6 +284,32 @@ Deno.serve(async (req: Request) => {
             error: "پرداخت تایید شد، اما ثبت وضعیت سفارش انجام نشد. دوباره از پنل مشتری تلاش کنید.",
           },
           500
+        );
+      }
+
+      if (!updatedOrder) {
+        const { data: currentOrder } = await supabase
+          .from("orders")
+          .select("status, data")
+          .eq("id", order.id)
+          .maybeSingle();
+        if (currentOrder?.status === "paid") {
+          const currentData = (currentOrder.data || {}) as Record<string, unknown>;
+          return jsonResponse({
+            ok: true,
+            paid: true,
+            alreadyPaid: true,
+            refId: currentData.bitpayTransId || transId,
+            orderId: order.id,
+          });
+        }
+        return jsonResponse(
+          {
+            ok: false,
+            paid: false,
+            error: "وضعیت سفارش تغییر کرده است. لطفاً وضعیت پرداخت را از پنل مشتری بررسی کنید.",
+          },
+          409
         );
       }
 

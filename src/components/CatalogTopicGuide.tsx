@@ -13,13 +13,12 @@ export default function CatalogTopicGuide({ products }: { products: DxfProduct[]
       <div className="space-y-5 rounded-2xl border border-[#e0e0e2] bg-white p-5 sm:p-8">
         <h2 id="catalog-topics" className="text-xl font-black text-[#111827]">راهنمای انتخاب فایل آماده DXF و CNC</h2>
         <p className="text-sm leading-7 text-[#424750]">
-          برای خرید فایل DXF یا دانلود طرح CNC از tarhdxf، دستهٔ متناسب با پروژه را انتخاب کنید.
-          فرمت‌های DWG و CorelDRAW، سازگاری با لیزر فایبر، CO2 یا پلاسما و وضعیت آماده‌برش را در مشخصات هر محصول بررسی کنید.
-          برای ابعاد یا طرح ویژه می‌توانید سفارش طراحی اختصاصی ثبت کنید.
+          برای انتخاب طرح CNC، اول ابعاد قطعه و جنس ورق را مشخص کنید. در پیش‌نمایش طرح به فاصلهٔ برش‌ها و باریک‌ترین قسمت نقش دقت کنید.
+          هنگام کوچک‌کردن طرح، پل‌های باریک بین قسمت‌های خالی هم کوچک می‌شوند.
         </p>
         <p className="text-sm leading-7 text-[#424750]">
-          برای طرح CNC فلز، فایل آماده برش لیزر فایبر فلزات یا فایل پلاسما، پیش از خرید ابعاد و مسیرهای برش را بررسی کنید.
-          اگر با اتوکد یا CorelDRAW کار می‌کنید، فرمت DXF، نقشه DWG و سازگاری فایل برش لیزر CO2 را در صفحه محصول کنترل کنید.
+          اگر با کورل‌دراو کار می‌کنید، فرمت CDR را بررسی کنید. برای اتوکد یا نرم‌افزار برش لیزر، فرمت‌های قابل ورود و واحد فایل DXF را کنترل کنید.
+          برای آزمایش قبل از خرید، یک <Link className="font-bold underline" href="/free/">طرح رایگان برش لیزر</Link> را در نرم‌افزار کارگاه باز کنید.
         </p>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {topics.map((topic) => (

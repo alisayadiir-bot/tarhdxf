@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/pageSeo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import FreeProductCatalog from "@/components/FreeProductCatalog";
@@ -5,26 +6,13 @@ import { CheckCircle2, Sparkles, ArrowLeft, Calculator } from "lucide-react";
 import { getPublishedProducts } from "@/data/publishedCatalog";
 import { isFreeProduct } from "@/lib/freeProducts";
 
-export const metadata: Metadata = {
-  title: "دانلود رایگان طرح CNC و فایل DXF و CDR برای برش لیزر",
-  description:
-    "طرح‌های رایگان برش لیزر و سی‌ان‌سی را با پیش‌نمایش و فرمت هر فایل مقایسه کنید. طرح دلخواه را بدون ثبت‌نام دانلود کنید و ابعاد را پیش از برش بررسی کنید.",
-  alternates: {
-    canonical: "https://tarhdxf.ir/free/",
-  },
-  openGraph: {
-    title: "دانلود رایگان طرح‌های CNC و برش لیزر | tarhdxf",
-    description:
-      "فایل‌های رایگان کاتالوگ فروشگاه برای دانلود مستقیم و بررسی در نرم‌افزار برش.",
-    url: "https://tarhdxf.ir/free/",
-    type: "website",
-  },
-  twitter: {
-    card: "summary",
-    title: "دانلود رایگان طرح‌های CNC و برش لیزر | tarhdxf",
-    description: "مشاهده پیش‌نمایش و دریافت فایل‌های رایگان بدون ثبت‌نام.",
-  },
-};
+const freeTitle = "دانلود رایگان طرح CNC و فایل برش لیزر DXF و CDR";
+const freeDescription = "طرح‌های رایگان برش لیزر و سی‌ان‌سی را بر اساس دسته و فرمت فیلتر کنید. پیش‌نمایش هر طرح را ببینید و فایل را بدون ثبت‌نام دانلود کنید.";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const preview = (await getPublishedProducts()).find(p => isFreeProduct(p) && p.previewImage);
+  return pageMetadata("/free/", freeTitle, freeDescription, preview?.previewImage);
+}
 
 const TEST_CHECKLIST = [
   "اگر فایل ZIP است، آن را از حالت فشرده خارج کنید. واحد و ابعاد طرح را در نرم‌افزار خود بررسی کنید.",
@@ -35,9 +23,30 @@ const TEST_CHECKLIST = [
 
 export default async function FreeDxfPage() {
   const free = (await getPublishedProducts()).filter(isFreeProduct);
+  const initial = free.slice(0, 24);
+  const url = "https://tarhdxf.ir/free/";
+  const schema = {
+    "@context": "https://schema.org", "@type": "CollectionPage", url,
+    name: freeTitle, description: freeDescription, isAccessibleForFree: true,
+    isPartOf: { "@id": "https://tarhdxf.ir/#website" },
+    breadcrumb: {
+      "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: "فروشگاه", item: "https://tarhdxf.ir/" },
+        { "@type": "ListItem", position: 2, name: "طرح‌های رایگان", item: url },
+      ],
+    },
+    mainEntity: initial.length ? {
+      "@type": "ItemList",
+      itemListElement: initial.map((p, index) => ({
+        "@type": "ListItem", position: index + 1, name: p.title,
+        url: "https://tarhdxf.ir/product/" + p.slug + "/",
+      })),
+    } : undefined,
+  };
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-      <FreeProductCatalog initialProducts={free.slice(0, 24)} total={free.length} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
+      <FreeProductCatalog initialProducts={initial} total={free.length} />
 
       {/* Workshop Test Checklist */}
       <section className="rounded-2xl border border-[#e0e0e2] bg-white p-6 sm:p-8 shadow-sm space-y-4">

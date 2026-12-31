@@ -30,21 +30,22 @@ export async function generateMetadata({
   return {
     title: pageTitle,
     description: pageDescription,
-    keywords: product.tags || [product.category, "فایل DXF", "برش لیزر", "CNC"],
+    keywords: product.tags || [product.category, ...product.formats, "برش لیزر", "CNC"],
     alternates: {
       canonical: `/product/${product.slug}/`,
     },
     openGraph: {
       type: "website",
+      url: `/product/${product.slug}/`,
       locale: "fa_IR",
       siteName: "tarhdxf",
-      title: `${pageTitle} | tarhdxf`,
+      title: pageTitle,
       description: pageDescription,
       images: product.previewImage ? [{ url: product.previewImage, alt: richAlt }] : undefined,
     },
     twitter: {
       card: "summary_large_image",
-      title: `${pageTitle} | tarhdxf`,
+      title: pageTitle,
       description: pageDescription,
       images: product.previewImage ? [product.previewImage] : undefined,
     },
@@ -81,6 +82,8 @@ export default async function ProductPage({
     "@graph": [
       {
         "@type": "Product",
+        category: product.category,
+        mainEntityOfPage: `https://tarhdxf.ir/product/${product.slug}/`,
         name: product.title,
         description: catalogProductMetadata(product).description,
         image: imageUrl
@@ -89,7 +92,7 @@ export default async function ProductPage({
               url: imageUrl,
               contentUrl: imageUrl,
               name: product.title,
-              caption: `${product.title} - فایل آماده ${product.formats.join(" / ")} ${product.category} (${product.dimensions}) مناسب ${product.machines.join(" و ")}`,
+              caption: productImageAlt(product),
               representativeOfPage: true,
             }
           : undefined,

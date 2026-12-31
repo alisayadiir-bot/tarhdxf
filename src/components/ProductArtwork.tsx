@@ -1,4 +1,5 @@
 import type { DxfProduct } from "@/types";
+import { productImageAlt } from "@/lib/productImageAlt";
 import DxfSvgThumb from "./DxfSvgThumb";
 import styles from "./ProductArtwork.module.css";
 
@@ -14,7 +15,7 @@ export default function ProductArtwork({ product, alt, priority }: Props) {
     <span className={styles.frame} data-artwork={product.id}>
       <span className={styles.window}>
         {product.previewImage ? (
-          <img src={product.previewImage} alt={alt || product.title}
+          <img src={product.previewImage} alt={alt || productImageAlt(product)}
             width={800} height={530} loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : undefined} decoding="async" />
         ) : <DxfSvgThumb pattern={product.pattern} />}
