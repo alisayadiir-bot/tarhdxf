@@ -28,9 +28,7 @@ import {
 export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
-  const { products, catalogLoaded, cart, setIsCartOpen, currentUser, siteConfig, customPages } = useStore();
-  const showFreePromo = catalogLoaded && products.length > 0 && products.every(isFreeProduct)
-    && /\bTARH10\b/i.test(siteConfig.promoText);
+  const { products, cart, setIsCartOpen, currentUser, siteConfig, customPages } = useStore();
   const builder = getVisualBuilder(siteConfig);
   const desktopChrome = getChrome(builder, "desktop"), mobileChrome = getChrome(builder, "mobile");
   const categoryGroups = groupNavigation(
@@ -137,9 +135,7 @@ export default function Header() {
         className="vb-promo text-white text-[11px] sm:text-xs py-1.5 px-4 text-center font-medium"
         style={{ backgroundColor: siteConfig.primaryColor || "#ef394e" }}
       >
-        {showFreePromo ? <Link href="/free/" className="inline-flex items-center gap-2 hover:underline">
-          <Download className="size-3.5" aria-hidden="true" /> دانلود رایگان طرح‌های CNC و برش لیزر بدون ثبت‌نام
-        </Link> : <span>{siteConfig.promoText}</span>}
+        <span>{siteConfig.promoText}</span>
       </div>
 
       {/* Main Header Row */}

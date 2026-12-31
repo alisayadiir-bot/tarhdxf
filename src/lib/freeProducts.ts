@@ -12,12 +12,6 @@ export function isFreeProduct(product: Pick<DxfProduct, "id" | "isFree">) {
   return product.isFree ?? Object.prototype.hasOwnProperty.call(LEGACY_FREE_FILES, product.id);
 }
 
-export function isCatalogDesign(p: DxfProduct) {
-  return /^(?:tdxf-\d{4}|dxf-\d+|laser-(?:ghab|panel|gol)-\d+|dxf-(?:art|m|mot|new)-[a-z0-9]+)$/.test(p.id)
-    && !!p.category && !/دوره|آموزش/.test(p.category) && !p.slug?.startsWith("corel-course-")
-    && p.formats?.some(f => /^(?:dxf|cdr|dwg|svg|stl|ai|eps|pdf|obj|art|3mf)$/i.test(f));
-}
-
 export function productDescription(product: DxfProduct) {
   if (!isFreeProduct(product)) return product.description;
   return product.description

@@ -21,7 +21,6 @@ import {
   Sparkles,
   Search,
   ShoppingCart,
-  Download,
   Star,
   CheckCircle2,
   Check,
@@ -87,7 +86,6 @@ function SearchParamsSync({
 function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery }: HomeProps & { initialCat?: string; initialQuery?: string }) {
   const { paymentSettings, productReviews, addToCart, siteConfig, wishlistIds, toggleWishlist } = useStore();
   const { catalog: products } = usePublicCatalog(initialProducts);
-  const hasFree = products.some(isFreeProduct);
   const hasEligible = products.some(p => !isFreeProduct(p) && p.pricingTier !== "manual");
   const categories = useMemo(() => getCatalogNavigation(siteConfig.categoryNavigation), [siteConfig.categoryNavigation]);
   const plan = useMembership(paymentSettings);
@@ -264,7 +262,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
                   className="hero-eyebrow inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-white"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  {hasFree && siteConfig.heroBadge.includes("پس از پرداخت") ? "پیش‌نمایش طرح‌ها و دانلود رایگان بدون ثبت‌نام" : siteConfig.heroBadge}
+                  {siteConfig.heroBadge}
                 </span>
                 <h1 className="hero-title max-w-xl text-lg font-extrabold leading-snug sm:text-4xl sm:leading-snug">
                   {siteConfig.heroTitle}
@@ -281,9 +279,6 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
                     {siteConfig.heroCtaText}
                     <ArrowLeft className="h-4 w-4" />
                   </a>
-                  {hasFree && <Link href="/free/" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-4 py-2.5 text-sm font-bold text-white hover:bg-white/20">
-                    <Download className="h-4 w-4" /> دانلود رایگان
-                  </Link>}
                 </div>
               </div>
 
@@ -325,11 +320,10 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
 
       <section className="storefront-benefits grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label="مزیت‌های خرید از طرح دی‌ایکس‌اف">
         {[
-          { icon: Search, title: "پیش‌نمایش هر طرح", detail: "تصویر طرح را پیش از دانلود ببینید" },
-          hasFree ? { icon: Download, title: "دانلود رایگان", detail: "طرح‌های رایگان را بدون ثبت‌نام بگیرید" } :
-            { icon: BadgeCheck, title: "مجوز روشن", detail: "پیش از پرداخت، نوع استفاده را انتخاب کنید" },
-          { icon: FileCode2, title: "جست‌وجو با کد طرح", detail: "با وارد کردن کد، طرح را دوباره پیدا کنید" },
-          { icon: CheckCircle2, title: "مشخصات فایل", detail: "فرمت و دستگاه سازگار را بررسی کنید" },
+          { icon: Search, title: "پیش‌نمایش هر طرح", detail: "تصویر همان محصول را پیش از خرید ببینید" },
+          { icon: BadgeCheck, title: "مجوز روشن", detail: "پیش از پرداخت، نوع استفاده را انتخاب کنید" },
+          { icon: FileCode2, title: "شناسهٔ یکتای محصول", detail: "کد طرح در سفارش و حساب شما ثبت می‌شود" },
+          { icon: CheckCircle2, title: "دسترسی امن", detail: "لینک فایل در حساب سفارش نگهداری می‌شود" },
         ].map((item) => (
           <div
             key={item.title}

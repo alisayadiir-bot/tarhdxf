@@ -123,8 +123,7 @@ interface StoreContextValue {
   ) => Promise<{ ok: boolean; error?: string }>;
   updateProduct: (
     productId: string,
-    patch: Partial<Omit<DxfProduct, "id" | "createdAt">>,
-    verifiedFile?: string
+    patch: Partial<Omit<DxfProduct, "id" | "createdAt">>
   ) => Promise<{ ok: boolean; error?: string }>;
   deleteProduct: (productId: string) => void;
   updateProductPrice: (productId: string, price: number) => void;
@@ -610,8 +609,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
   const productWrites = useRef(new Map<string, ReturnType<typeof saveExistingProductToSupabase>>());
   const updateProduct = async (
     productId: string,
-    patch: Partial<Omit<DxfProduct, "id" | "createdAt">>,
-    verifiedFile?: string
+    patch: Partial<Omit<DxfProduct, "id" | "createdAt">>
   ) => {
     const existing = products.find((p) => p.id === productId);
     const cfg = getSupabaseConfig(paymentSettings);
@@ -620,7 +618,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
     setLastSyncError(null);
     const writes = productWrites.current;
     const pending = writes.get(productId);
-    const save = () => saveExistingProductToSupabase(cfg, productId, patch, verifiedFile);
+    const save = () => saveExistingProductToSupabase(cfg, productId, patch);
     const write = pending ? pending.then(save) : save();
     writes.set(productId, write);
     const result = await write;

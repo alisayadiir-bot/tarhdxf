@@ -4,7 +4,6 @@ import "@/components/admin/admin-design.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { isFreeProduct } from "@/lib/freeProducts";
-import FreeCampaign from "@/components/admin/FreeCampaign";
 import { useMembership } from "@/lib/membership";
 import { normalizeDigits } from "@/lib/smsParser";
 import { getLoyaltyStatus, LOYALTY_TIERS } from "@/lib/loyalty";
@@ -1359,7 +1358,6 @@ export default function AdminPanelPage() {
           </form>
 
           <div className="space-y-3">
-            <FreeCampaign busy={movingProducts} setBusy={setMovingProducts} />
             <CatalogFileAudit onEdit={(id) => {
               const product = products.find((entry) => entry.id === id);
               if (!product || movingProducts) return;
@@ -1703,21 +1701,34 @@ export default function AdminPanelPage() {
               </div>
               </>}
               <div>
-                <label className="block text-[11px] text-gray-400 mb-1">دسته‌بندی</label>
+                <label htmlFor="edit-product-category" className="block text-[11px] text-gray-400 mb-1">دسته‌بندی</label>
                 <select
-                  value={editingProduct.category}
-                  onChange={(e) =>
-                    setEditingProduct({ ...editingProduct, category: e.target.value,
-                      pricingTier: e.target.value === "دوره آموزشی" ? "manual" : editingProduct.pricingTier })
-                  }
+                  id="edit-product-category"
+                  value={isFreeProduct(editingProduct) ? "__free__" : editingProduct.category}
+                  onChange={(e) => {
+                    const category = e.target.value;
+                    setEditSaveError("");
+                    if (category === "__free__") {
+                      setEditingProduct({ ...editingProduct, isFree: true });
+                      return;
+                    }
+                    setEditingProduct({ ...editingProduct, category, isFree: false,
+                      pricingTier: category === "دوره آموزشی" ? "manual" : editingProduct.pricingTier });
+                  }}
                   className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
                 >
-                  {productCategories.filter((c) => c !== "همه طرح‌ها").map((c) => (
-                    <option key={c} value={c}>
-                      {categoryLabels.get(c) ?? c}
-                    </option>
-                  ))}
+                  {(editingProduct.category !== "دوره آموزشی" || isFreeProduct(editingProduct)) &&
+                    <option value="__free__">طرح رایگان</option>}
+                  <optgroup label={isFreeProduct(editingProduct) ? "بازگشت به فروش در دستهٔ انتخابی" : "دسته‌های طرح"}>
+                    {productCategories.filter((c) => c !== "همه طرح‌ها").map((c) => (
+                      <option key={c} value={c}>{categoryLabels.get(c) ?? c}</option>
+                    ))}
+                  </optgroup>
                 </select>
+                {isFreeProduct(editingProduct) && <p className="mt-1 text-xs leading-6 text-emerald-200">
+                  پس از ذخیره، این طرح در <a href="/free/" target="_blank" rel="noopener noreferrer" className="underline">طرح رایگان</a> و
+                  دستهٔ «{categoryLabels.get(editingProduct.category) ?? editingProduct.category}» با دانلود رایگان نمایش داده می‌شود.
+                </p>}
               </div>
               <div>
                 <label className="block text-[11px] text-gray-400 mb-1">نام کاتالوگ</label>
