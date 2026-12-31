@@ -425,36 +425,28 @@ function CustomerPanelInner() {
     }
 
     setDownloadError(null);
-    if (product.privateFilePath || getCheckoutToken(orderId) || remoteOrders?.some(row => row.id === orderId)) {
-      const cfg = getSupabaseConfig(paymentSettings);
-      const order = verifiedOrder || ordersRef.current.find((item) => item.id === orderId);
-      if (!cfg || !order) {
-        setDownloadError({ orderId, message: "برای دریافت امن فایل، اتصال سفارش به سرور کامل نیست." });
-        return;
-      }
-      setDownloadingKey(key);
-      try {
-        const result = await getSignedDxfDownloadUrl(cfg, {
-          orderId,
-          productId,
-          customerPhone: order.customerPhone || "",
-          accessToken: remoteOrders?.find(row => row.id === orderId)?.accessToken,
-        });
-        if (!result.ok || !result.signedUrl) {
-          setDownloadError({ orderId, message: result.error || "لینک امن دانلود ساخته نشد." });
-          return;
-        }
-        window.location.assign(result.signedUrl);
-      } finally {
-        setDownloadingKey(null);
-      }
+    const cfg = getSupabaseConfig(paymentSettings);
+    const order = verifiedOrder || ordersRef.current.find((item) => item.id === orderId);
+    if (!cfg || !order) {
+      setDownloadError({ orderId, message: "برای دریافت امن فایل، اتصال سفارش به سرور کامل نیست." });
       return;
     }
-
-    setDownloadError({
-      orderId,
-      message: `فایل اصلی طرح «${product.title}» هنوز در پنل مدیریت بارگذاری نشده است. سفارش پرداخت‌شده است؛ لطفاً فایل محصول را در پنل مدیریت اضافه کنید.`,
-    });
+    setDownloadingKey(key);
+    try {
+      const result = await getSignedDxfDownloadUrl(cfg, {
+        orderId,
+        productId,
+        customerPhone: order.customerPhone || "",
+        accessToken: remoteOrders?.find(row => row.id === orderId)?.accessToken,
+      });
+      if (!result.ok || !result.signedUrl) {
+        setDownloadError({ orderId, message: result.error || "لینک امن دانلود ساخته نشد." });
+        return;
+      }
+      window.location.assign(result.signedUrl);
+    } finally {
+      setDownloadingKey(null);
+    }
   };
 
   const wishlistProducts = useMemo(

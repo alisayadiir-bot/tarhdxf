@@ -84,3 +84,10 @@ Windows Chrome SQL Editor reached through Computer Use. Read-only preflight on t
 - Completed `twitter` card metadata and `#organization` `@id` references in `src/app/blog/[slug]/page.tsx`.
 - Hardened `supabase/functions/bitpay-payment/index.ts` final `paid` transition with `.eq("status", "pending_verification")` and idempotent re-read for concurrent callbacks (local code updated; Edge Function redeploy pending).
 - Not pushed or redeployed yet so the existing uncommitted SEO edits remain under user review.
+
+## Live deploy, torob-feed, and public products view
+- Pushed `80354dd` (GitHub Pages run `52902574510` succeeded); verified live HTTP 200 and `noindex=True` on `/admin/` and `/page-view/`, plus `twitter=True` on blog articles.
+- Redeployed `bitpay-payment` v8 (`ACTIVE`, `verify_jwt: false`) with atomic `pending_verification -> paid` guard.
+- Verified Storage buckets: `dxf-private` is Private (`public: false`) and `dxf-files` is Public (`public: true`).
+- Redeployed `torob-feed` v12 (`ACTIVE`, `verify_jwt: false`); live smoke test returned HTTP 200, 605 paid products, 0 zero-price, 0 legacy free items.
+- Created `public.products_public` view (`security_invoker = false`, stripping `privateFilePath` and `dxfFileUrl`); verified 614/614 rows and `leaked_count = 0`. Switched public reads (`src/lib/db.ts`, `src/data/publishedCatalog.ts`, `scripts/publication-revision.mjs`) and legacy download flow (`src/app/panel/page.tsx`); full live-backed build exported 636/636 pages with `check-seo-export.mjs` returning `{ urls: 623, products: 567, images: 567, issues: 0 }`.

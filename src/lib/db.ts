@@ -442,7 +442,7 @@ export async function pullStoreSnapshotFromSupabase(
     await Promise.all([
       supabaseFetch<{ id: string; data: DxfProduct }[]>(
         cfg,
-        "products?select=id,data",
+        includeAdminData ? "products?select=id,data" : "products_public?select=id,data",
         { method: "GET" }
       ),
       supabaseFetch<Coupon[]>(

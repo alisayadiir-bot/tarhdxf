@@ -48,7 +48,7 @@ async function loadPublishedProducts(): Promise<DxfProduct[]> {
   try {
     if (!base || !key) throw new Error("Missing public catalog configuration");
     for (let offset = 0; ; offset += pageSize) {
-      const url = new URL("/rest/v1/products", base);
+      const url = new URL("/rest/v1/products_public", base);
       url.search = new URLSearchParams({
         select: "id,data",
         order: "id.asc",
