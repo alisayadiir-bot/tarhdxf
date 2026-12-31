@@ -10,12 +10,9 @@ import { getLoyaltyStatus, LOYALTY_TIERS } from "@/lib/loyalty";
 import {
   formatToman,
   ORDER_STATUS_LABELS,
-  STATUS_LABELS,
   useStore,
 } from "@/lib/store";
 import {
-  AccountingEntryType,
-  CustomOrderStatus,
   CustomPage,
   DxfProduct,
   MachineType,
@@ -37,6 +34,12 @@ import DatabaseBackupCard from "@/components/admin/DatabaseBackupCard";
 import StlPreviewField from "@/components/admin/StlPreviewField";
 import ZahedanManager from "@/components/admin/ZahedanManager";
 import CorelCourseManager from "@/components/admin/CorelCourseManager";
+import OrdersManagerTab from "@/components/admin/OrdersManagerTab";
+import CustomRequestsTab from "@/components/admin/CustomRequestsTab";
+import CouponsTab from "@/components/admin/CouponsTab";
+import AccountingTab from "@/components/admin/AccountingTab";
+import SmsEngineTab from "@/components/admin/SmsEngineTab";
+import { isArchivedOrderFlag, isTestOrderFlag } from "@/components/admin/orderUtils";
 import { getAdminClient } from "@/lib/adminAuth";
 import { getCatalogNavigation } from "@/lib/siteNavigation";
 import {
@@ -51,14 +54,10 @@ import {
   Package,
   Plus,
   Trash2,
-  CheckCircle2,
-  XCircle,
   CreditCard,
   Lock,
   LogOut,
   Users,
-  MessageSquareCode,
-  Download,
   Database,
   RefreshCw,
   Palette,
@@ -155,6 +154,7 @@ export default function AdminPanelPage() {
     loginAdmin,
     logoutAdmin,
     updateOrderStatus,
+    updateOrderNote,
     addProduct,
     updateProduct,
     deleteProduct,
@@ -212,13 +212,10 @@ export default function AdminPanelPage() {
     return () => window.removeEventListener("popstate", restore);
   }, []);
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
-  const [orderSearch, setOrderSearch] = useState("");
   const [showTestOrders, setShowTestOrders] = useState(false);
   const [showArchivedOrders, setShowArchivedOrders] = useState(false);
   const [archiveOverrides, setArchiveOverrides] = useState<Record<string, boolean>>({});
   const [changingArchive, setChangingArchive] = useState<string | null>(null);
-  const [showTestAccounting, setShowTestAccounting] = useState(false);
-  const [changingAccounting, setChangingAccounting] = useState<string | null>(null);
   const [testOverrides, setTestOverrides] = useState<Record<string, boolean>>({});
   const [changingTestOrder, setChangingTestOrder] = useState<string | null>(null);
   const [productSearch, setProductSearch] = useState("");
@@ -252,7 +249,6 @@ export default function AdminPanelPage() {
   const [savingProduct, setSavingProduct] = useState(false);
   const [savingNewProduct, setSavingNewProduct] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [refreshingOrders, setRefreshingOrders] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   // New Product State
@@ -266,10 +262,6 @@ export default function AdminPanelPage() {
   const [newPreviewStlUrl, setNewPreviewStlUrl] = useState("");
   const [newPattern, setNewPattern] = useState<ShapePattern>("islamic");
   const [newMachine, setNewMachine] = useState<MachineType>("لیزر فایبر");
-
-  // New Coupon State
-  const [couponCode, setCouponCode] = useState("");
-  const [couponPercent, setCouponPercent] = useState("15");
 
   // Payment Settings State
   const [cardNumber, setCardNumber] = useState(paymentSettings.cardNumber);
@@ -343,19 +335,6 @@ export default function AdminPanelPage() {
     setSupabaseAnonKey(paymentSettings.supabaseAnonKey || "");
     setSmsWebhookSecret(paymentSettings.smsWebhookSecret || "tarh-sms-2026-secret");
   }, [paymentSettings]);
-
-  // Accounting Form State
-  const [accType, setAccType] = useState<AccountingEntryType>("expense");
-  const [accCategory, setAccCategory] = useState("هزینه طراحی و تولید");
-  const [accTitle, setAccTitle] = useState("");
-  const [accAmount, setAccAmount] = useState("");
-  const [accNote, setAccNote] = useState("");
-
-  // SMS Tester State
-  const [smsTestText, setSmsTestText] = useState(
-    "بانک پاسارگاد\nواریز به حساب 5022****5012\nمبلغ: 2,100,000 ریال\nشماره پیگیری: 592041"
-  );
-  const [smsTestResult, setSmsTestResult] = useState<string | null>(null);
 
   const notify = (msg: string) => {
     setNotice(msg);
@@ -438,13 +417,10 @@ export default function AdminPanelPage() {
     );
   }
 
-  const isTestOrder = (order: (typeof allOrders)[number]) =>
-    testOverrides[order.id] ?? (order as typeof order & { isTest?: boolean }).isTest === true;
-  const orders = allOrders.filter((order) => !isTestOrder(order));
-  const testOrders = allOrders.filter(isTestOrder);
-  const isArchivedOrder = (order: (typeof allOrders)[number]) => archiveOverrides[order.id] ?? order.isArchived === true;
-  const activeOrders = orders.filter((order) => !isArchivedOrder(order));
-  const archivedOrders = orders.filter(isArchivedOrder);
+  const orders = allOrders.filter((order) => !isTestOrderFlag(order, testOverrides));
+  const testOrders = allOrders.filter((order) => isTestOrderFlag(order, testOverrides));
+  const activeOrders = orders.filter((order) => !isArchivedOrderFlag(order, archiveOverrides));
+  const archivedOrders = orders.filter((order) => isArchivedOrderFlag(order, archiveOverrides));
   const changeOrderArchive = async (id: string, archived: boolean) => {
     const cfg = getSupabaseConfig(paymentSettings);
     if (!cfg || changingArchive) return;
@@ -499,17 +475,9 @@ export default function AdminPanelPage() {
   const productsMissingDownload = products.filter(
     (product) => !product.privateFilePath && !product.dxfFileUrl
   ).length;
-  const filteredOrders = (showTestOrders ? testOrders : showArchivedOrders ? archivedOrders : activeOrders).filter((o) => {
-    const matchStatus = orderFilter === "all" || o.status === orderFilter;
-    const q = orderSearch.trim().toLowerCase();
-    const matchQ =
-      !q ||
-      o.id.toLowerCase().includes(q) ||
-      o.customerName.toLowerCase().includes(q) ||
-      o.customerPhone.toLowerCase().includes(q) ||
-      (o.trackingCode && o.trackingCode.toLowerCase().includes(q));
-    return matchStatus && matchQ;
-  });
+  const pendingCustomRequestsCount = customRequests.filter(
+    (req) => req.status === "pending"
+  ).length;
 
   const managedCategories = getCatalogNavigation(siteConfig.categoryNavigation);
   const categoryLabels = new Map(managedCategories.map(({ id, label }) => [id, label]));
@@ -623,6 +591,32 @@ export default function AdminPanelPage() {
     }
   };
 
+  const handleUploadPrivateAsset = async (
+    file: File,
+    setBusy: (b: boolean) => void,
+    onSuccess: (path: string) => void,
+    onError: (msg: string) => void
+  ) => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg) {
+      onError("اتصال ابری پنل تنظیم نشده است.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await uploadPrivateProductFile(cfg, file);
+      if (result.ok && result.path) {
+        onSuccess(result.path);
+      } else {
+        onError(result.error || "بارگذاری فایل خصوصی ناموفق بود.");
+      }
+    } catch {
+      onError("بارگذاری فایل خصوصی ناموفق بود.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingNewProduct || uploadingNewImg || uploadingNewDxf || uploadingNewPrivate) return;
@@ -689,7 +683,7 @@ export default function AdminPanelPage() {
       <aside className="min-w-0 lg:sticky lg:top-36">
         <AdminNavigation active={activeTab} onSelect={setActiveTab} counts={{
           products: products.length, orders: pendingOrdersCount, customers: customerList.length,
-          blog: blogPosts.length, pages: customPages.length,
+          "custom-orders": pendingCustomRequestsCount, blog: blogPosts.length, pages: customPages.length,
         }} />
       </aside>
       <div className="admin-content min-w-0 rounded-3xl bg-[#090c12] text-gray-100 p-4 sm:p-6 shadow-xl space-y-7">
@@ -746,6 +740,12 @@ export default function AdminPanelPage() {
             {syncing ? "در حال همگام‌سازی..." : "همگام‌سازی"}
           </button>
           <Link
+            href="/panel/"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-400/20"
+          >
+            پنل مشتری
+          </Link>
+          <Link
             href="/"
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-amber-300 hover:bg-white/10"
           >
@@ -788,7 +788,7 @@ export default function AdminPanelPage() {
             کارت‌به‌کارت: {pendingCardOrdersCount.toLocaleString("fa-IR")} • آنلاین: {pendingOnlineOrdersCount.toLocaleString("fa-IR")}
           </p>
           <button type="button" onClick={() => {
-            setShowTestOrders(false); setShowArchivedOrders(false); setOrderSearch("");
+            setShowTestOrders(false); setShowArchivedOrders(false);
             setOrderFilter(pendingOrdersCount ? "pending_verification" : "all"); setActiveTab("orders");
           }}>{pendingOrdersCount ? "بررسی پرداخت‌ها" : "همه سفارش‌ها"} ←</button>
         </div>
@@ -887,179 +887,26 @@ export default function AdminPanelPage() {
 
       {/* TAB: ORDERS & CARD-TO-CARD VERIFICATION */}
       {activeTab === "orders" && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-[#0b0e15] p-3">
-            <button type="button" onClick={() => { setShowTestOrders(!showTestOrders); setShowArchivedOrders(false); }}
-              className="rounded-xl border border-cyan-400/30 px-3 py-2 text-xs font-bold text-cyan-200">
-              {showTestOrders ? "بازگشت به سفارش‌های اصلی" : `آرشیو آزمایشی (${testOrders.length.toLocaleString("fa-IR")})`}
-            </button>
-            <button type="button" onClick={() => { setShowArchivedOrders(!showArchivedOrders); setShowTestOrders(false); }}
-              className="rounded-xl border border-amber-400/30 px-3 py-2 text-xs font-bold text-amber-200">
-              {showArchivedOrders ? "بازگشت به سفارش‌های فعال" : `آرشیو سفارش و پرداخت (${archivedOrders.length.toLocaleString("fa-IR")})`}
-            </button>
-            <span className="text-xs text-gray-400">آرشیو عادی سابقه مالی و دانلود را حفظ می‌کند. سفارش آزمایشی از آمار مالی جداست.</span>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              {[
-                { id: "all", label: "همه سفارش‌ها" },
-                { id: "pending_verification", label: "در انتظار تایید" },
-                { id: "paid", label: "تاییدشده" },
-                { id: "rejected", label: "ردشده" },
-              ].map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setOrderFilter(f.id as "all" | OrderStatus)}
-                  className={`rounded-lg px-3 py-1.5 font-semibold cursor-pointer ${
-                    orderFilter === f.id
-                      ? "bg-cyan-400 text-black"
-                      : "border border-white/10 bg-white/5 text-gray-300"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={orderSearch}
-                onChange={(e) => setOrderSearch(e.target.value)}
-                placeholder="جستجوی کد سفارش، نام، موبایل یا پیگیری..."
-                className="w-full sm:w-64 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-cyan-400 focus:outline-none"
-              />
-              <button
-                type="button"
-                disabled={refreshingOrders || !isSupabaseConnected}
-                onClick={async () => {
-                  setRefreshingOrders(true);
-                  try {
-                    const result = await refreshOrdersFromSupabase();
-                    notify(result.ok
-                      ? `${result.count.toLocaleString("fa-IR")} سفارش از سرور دریافت شد.`
-                      : `بروزرسانی ناموفق بود: ${result.error || "خطای ناشناخته"}`);
-                  } finally {
-                    setRefreshingOrders(false);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3 py-2 font-bold text-cyan-200 hover:bg-cyan-400/20 disabled:opacity-50 cursor-pointer"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${refreshingOrders ? "animate-spin" : ""}`} />
-                بروزرسانی سفارش‌ها
-              </button>
-            </div>
-          </div>
-
-          {filteredOrders.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.03] p-10 text-center text-sm text-gray-400">
-              {isSupabaseConnected
-                ? "سفارشی با این فیلتر پیدا نشد. فهرست را از سرور بروزرسانی کنید."
-                : "اتصال سرور برقرار نیست؛ سفارش‌های ذخیره‌شده فقط در همین مرورگر دیده می‌شوند."}
-            </div>
-          ) : (
-          <div className="space-y-3">
-            {filteredOrders.map((order) => {
-              const st = ORDER_STATUS_LABELS[order.status];
-              return (
-                <div
-                  key={order.id}
-                  className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5 space-y-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="font-[family-name:var(--font-mono)] text-sm font-bold text-amber-300">
-                          {order.id}
-                        </span>
-                        <span className="text-sm font-bold text-white">
-                          {order.customerName}
-                        </span>
-                        <span className="text-xs text-gray-400">
-                          ({order.customerPhone})
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-400">
-                        پرداخت: <strong className="text-cyan-200">
-                          {order.paymentMethod === "bitpay" ? "بیت‌پی آنلاین" : order.paymentMethod === "zarinpal" ? "زرین‌پال آنلاین" : order.paymentMethod === "card_to_card" ? "کارت‌به‌کارت" : order.paymentMethod}
-                        </strong>
-                        {order.trackingCode && <> • کد پیگیری: <strong className="font-[family-name:var(--font-mono)] text-cyan-300">{order.trackingCode}</strong></>}
-                        {order.paymentMethod === "card_to_card" && order.cardLast4 && <> • کارت *<strong className="font-[family-name:var(--font-mono)] text-white">{order.cardLast4}</strong></>}
-                        {order.adminNote && <> • {order.adminNote}</>}
-                        {" • تاریخ: "}{order.createdAt}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-base font-black text-amber-400 tabular-nums">
-                        {formatToman(order.total)}
-                      </span>
-                      <span
-                        className={`rounded-full border px-3 py-1 text-xs font-semibold ${st.badge}`}
-                      >
-                        {st.label}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="text-xs text-gray-300">
-                      اقلام: {order.items.map((i) => i.title).join("، ")}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      {!showTestOrders && <button type="button" disabled={changingArchive !== null}
-                        onClick={() => void changeOrderArchive(order.id, !showArchivedOrders)}
-                        className="rounded-xl border border-amber-400/30 px-3 py-2 text-xs font-bold text-amber-200 disabled:opacity-50">
-                        {showArchivedOrders ? "بازگردانی از آرشیو" : "آرشیو سفارش / درخواست پرداخت"}
-                      </button>}
-                      <button type="button" disabled={changingTestOrder !== null}
-                        onClick={() => void changeTestFlag(order.id, !showTestOrders)}
-                        className="rounded-xl border border-white/20 px-3 py-2 text-xs font-bold text-gray-200 disabled:opacity-50">
-                        {showTestOrders ? "بازگردانی به سفارش‌ها" : "آرشیو به‌عنوان آزمایشی"}
-                      </button>
-                      {!showTestOrders && !showArchivedOrders && order.status !== "paid" && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const saved = await updateOrderStatus(order.id, "paid");
-                            notify(saved
-                              ? `پرداخت سفارش ${order.id} تایید شد و دانلود برای مشتری باز شد.`
-                              : "ذخیرهٔ وضعیت انجام نشد. اتصال دیتابیس و دسترسی سفارش را بررسی کنید.");
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black hover:bg-emerald-400 cursor-pointer"
-                        >
-                          <CheckCircle2 className="h-4 w-4" />
-                          تایید پرداخت و آزادسازی دانلود
-                        </button>
-                      )}
-                      {!showTestOrders && !showArchivedOrders && order.status === "pending_verification" && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const saved = await updateOrderStatus(
-                              order.id,
-                              "rejected",
-                              "فیش واریزی در حساب یافت نشد."
-                            );
-                            notify(saved
-                              ? `سفارش ${order.id} رد شد.`
-                              : "رد پرداخت ذخیره نشد. وضعیت سفارش را به‌روز کنید.");
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
-                        >
-                          <XCircle className="h-4 w-4" />
-                          رد پرداخت
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          )}
-        </div>
+        <OrdersManagerTab
+          activeOrders={activeOrders}
+          archivedOrders={archivedOrders}
+          testOrders={testOrders}
+          showTestOrders={showTestOrders}
+          showArchivedOrders={showArchivedOrders}
+          orderFilter={orderFilter}
+          isSupabaseConnected={isSupabaseConnected}
+          changingArchive={changingArchive}
+          changingTestOrder={changingTestOrder}
+          onToggleTestView={() => { setShowTestOrders(!showTestOrders); setShowArchivedOrders(false); }}
+          onToggleArchivedView={() => { setShowArchivedOrders(!showArchivedOrders); setShowTestOrders(false); }}
+          onOrderFilterChange={setOrderFilter}
+          onChangeArchive={changeOrderArchive}
+          onChangeTestFlag={changeTestFlag}
+          onUpdateStatus={updateOrderStatus}
+          onUpdateNote={updateOrderNote}
+          onRefresh={refreshOrdersFromSupabase}
+          onNotify={notify}
+        />
       )}
 
       {/* TAB 2: PRODUCTS (WOOCOMMERCE STYLE) */}
@@ -1264,27 +1111,19 @@ export default function AdminPanelPage() {
                     accept=".zip,.dxf,.cdr,.dwg,.svg,.stl,.mp4,.webm"
                     className="hidden"
                     disabled={uploadingNewPrivate}
-                    onChange={async (event) => {
+                    onChange={(event) => {
                       const file = event.target.files?.[0];
                       event.target.value = "";
                       if (!file) return;
-                      const cfg = getSupabaseConfig(paymentSettings);
-                      if (!cfg) {
-                        notify("اتصال ابری پنل تنظیم نشده است.");
-                        return;
-                      }
-                      setUploadingNewPrivate(true);
-                      try {
-                        const result = await uploadPrivateProductFile(cfg, file);
-                        if (result.ok && result.path) {
-                          setNewPrivateFilePath(result.path);
+                      void handleUploadPrivateAsset(
+                        file,
+                        setUploadingNewPrivate,
+                        (path) => {
+                          setNewPrivateFilePath(path);
                           notify("فایل اصلی به‌صورت خصوصی بارگذاری شد.");
-                        } else {
-                          notify(`بارگذاری فایل ناموفق بود: ${result.error || "خطای نامشخص"}`);
-                        }
-                      } finally {
-                        setUploadingNewPrivate(false);
-                      }
+                        },
+                        (msg) => notify(`بارگذاری فایل ناموفق بود: ${msg}`)
+                      );
                     }}
                   />
                 </label>
@@ -1967,30 +1806,18 @@ export default function AdminPanelPage() {
                         accept=".zip,.dxf,.cdr,.dwg,.svg,.stl,.mp4,.webm"
                         className="sr-only"
                         disabled={productUploadInProgress}
-                        onChange={async (event) => {
+                        onChange={(event) => {
                           const file = event.target.files?.[0];
                           event.target.value = "";
-                          const cfg = getSupabaseConfig(paymentSettings);
                           if (!file) return;
                           setEditPrivateError("");
-                          if (!cfg) {
-                            setEditPrivateError("اتصال ابری پنل تنظیم نشده است.");
-                            return;
-                          }
-                          setUploadingEditPrivate(true);
-                          try {
-                            const result = await uploadPrivateProductFile(cfg, file);
-                            const privateFilePath = result.path;
-                            if (result.ok && privateFilePath) {
-                              setEditingProduct((current) => current && { ...current, privateFilePath });
-                            } else {
-                              setEditPrivateError(result.error || "بارگذاری فایل خصوصی ناموفق بود.");
-                            }
-                          } catch {
-                            setEditPrivateError("بارگذاری فایل خصوصی ناموفق بود.");
-                          } finally {
-                            setUploadingEditPrivate(false);
-                          }
+                          void handleUploadPrivateAsset(
+                            file,
+                            setUploadingEditPrivate,
+                            (privateFilePath) =>
+                              setEditingProduct((current) => current && { ...current, privateFilePath }),
+                            (msg) => setEditPrivateError(msg)
+                          );
                         }}
                       />
                     </label>
@@ -2705,588 +2532,48 @@ export default function AdminPanelPage() {
 
       {/* TAB 3: COUPONS */}
       {activeTab === "coupons" && (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              addCoupon(couponCode, Number(couponPercent) || 10);
-              setCouponCode("");
-              notify("کد تخفیف اضافه شد.");
-            }}
-            className="md:col-span-4 rounded-2xl border border-white/10 bg-[#0b0e15] p-5 space-y-3 h-fit"
-          >
-            <h2 className="text-base font-bold text-white">ساخت کد تخفیف</h2>
-            <input
-              type="text"
-              required
-              value={couponCode}
-              onChange={(e) => setCouponCode(e.target.value)}
-              placeholder="کد (مثلاً EID20)"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-              dir="ltr"
-            />
-            <input
-              type="number"
-              min={1}
-              max={90}
-              value={couponPercent}
-              onChange={(e) => setCouponPercent(e.target.value)}
-              placeholder="درصد تخفیف"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-            />
-            <button
-              type="submit"
-              className="w-full rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-black cursor-pointer"
-            >
-              ذخیره کد تخفیف
-            </button>
-          </form>
-
-          <div className="md:col-span-8 space-y-2.5">
-            {coupons.map((c) => (
-              <div
-                key={c.code}
-                className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#0b0e15] p-4"
-              >
-                <div>
-                  <span className="font-[family-name:var(--font-mono)] text-sm font-bold text-cyan-300">
-                    {c.code}
-                  </span>
-                  <span className="mr-3 text-xs text-gray-400">
-                    {c.percent}٪ تخفیف
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => toggleCoupon(c.code)}
-                    className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
-                      c.active
-                        ? "bg-emerald-500/20 text-emerald-300"
-                        : "bg-white/5 text-gray-400"
-                    }`}
-                  >
-                    {c.active ? "فعال" : "غیرفعال"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteCoupon(c.code)}
-                    className="rounded-lg p-1.5 text-gray-400 hover:text-rose-400 cursor-pointer"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <CouponsTab
+          coupons={coupons}
+          onAdd={addCoupon}
+          onToggle={toggleCoupon}
+          onDelete={deleteCoupon}
+          onNotify={notify}
+        />
       )}
 
       {/* TAB 4: CUSTOM DESIGN REQUESTS */}
       {activeTab === "custom-orders" && (
-        <div className="space-y-3">
-          {customRequests.map((req) => {
-            const st = STATUS_LABELS[req.status];
-            return (
-              <div
-                key={req.id}
-                className="rounded-2xl border border-white/10 bg-[#0b0e15] p-5 space-y-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="font-[family-name:var(--font-mono)] text-xs text-cyan-300">
-                      {req.id}
-                    </span>
-                    <h3 className="text-sm font-bold text-white">{req.title}</h3>
-                    <p className="text-xs text-gray-400">
-                      {req.customerName} ({req.customerPhone}) • {req.machine} • {req.dimensions}
-                    </p>
-                  </div>
-                  <span className={`rounded-full border px-3 py-1 text-xs ${st.badge}`}>
-                    {st.label}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={req.status}
-                    onChange={(e) => {
-                      updateCustomRequest(req.id, {
-                        status: e.target.value as CustomOrderStatus,
-                      });
-                      notify("وضعیت سفارش اختصاصی بروزرسانی شد.");
-                    }}
-                    className="rounded-xl border border-white/10 bg-[#0d1118] px-3 py-1.5 text-xs text-white"
-                  >
-                    <option value="pending">در انتظار بررسی</option>
-                    <option value="designing">در حال طراحی</option>
-                    <option value="review">آماده تایید مشتری</option>
-                    <option value="completed">تکمیل‌شده</option>
-                  </select>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <CustomRequestsTab
+          requests={customRequests}
+          onUpdate={updateCustomRequest}
+          onNotify={notify}
+        />
       )}
 
-      {/* TAB: ACCOUNTING (دفتر مالی و گردش درآمد/هزینه) */}
-      {activeTab === "accounting" && (() => {
-        const orderIncomeEntries = orders
-          .filter((o) => o.status === "paid")
-          .map((o) => ({
-            id: `ORD-${o.id}`,
-            type: "income" as const,
-            category: "فروش فایل DXF",
-            title: `سفارش ${o.id} — ${o.customerName}`,
-            amount: o.total,
-            date: o.createdAt,
-            paymentMethod: o.paymentMethod,
-            orderId: o.id,
-            isAuto: true,
-          }));
-
-        const testAccountingCount = accountingEntries.filter((e) => e.isTest).length;
-        const changeAccountingTest = async (id: string, isTest: boolean) => {
-          setChangingAccounting(id);
-          try {
-            const result = await setAccountingTestFlag(id, isTest);
-            notify(result.ok ? "وضعیت سند ذخیره شد." : "ذخیره انجام نشد. اتصال مدیریت را بررسی کنید.");
-          } finally { setChangingAccounting(null); }
-        };
-        const manualRows = accountingEntries.filter((e) => !e.isTest).map((e) => ({ ...e, isAuto: false }));
-        const allRows = [...orderIncomeEntries, ...manualRows];
-
-        const totalIncome = allRows
-          .filter((r) => r.type === "income")
-          .reduce((s, r) => s + r.amount, 0);
-        const totalExpense = allRows
-          .filter((r) => r.type === "expense")
-          .reduce((s, r) => s + r.amount, 0);
-        const netProfit = totalIncome - totalExpense;
-        const pendingReceivables = orders
-          .filter((o) => o.status === "pending_verification")
-          .reduce((s, o) => s + o.total, 0);
-
-        const methodTotals = orders
-          .filter((o) => o.status === "paid")
-          .reduce<Record<string, number>>((acc, o) => {
-            acc[o.paymentMethod] = (acc[o.paymentMethod] || 0) + o.total;
-            return acc;
-          }, {});
-
-        const csvCell = (val: string) => `"${val.replace(/"/g, '""')}"`;
-
-        const exportCsv = () => {
-          const header = ["شناسه", "نوع", "دسته‌بندی", "شرح", "مبلغ (تومان)", "تاریخ", "روش پرداخت"];
-          const rows = allRows.map((r) => [
-            csvCell(r.id),
-            csvCell(r.type === "income" ? "درآمد" : "هزینه"),
-            csvCell(r.category),
-            csvCell(r.title),
-            csvCell(String(r.amount)),
-            csvCell(r.date),
-            csvCell(r.paymentMethod || "-"),
-          ]);
-          const csvContent =
-            "\uFEFF" +
-            [header.map(csvCell).join(","), ...rows.map((row) => row.join(","))].join("\n");
-          const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `tarhdxf-accounting-${new Date().toISOString().slice(0, 10)}.csv`;
-          a.click();
-          URL.revokeObjectURL(url);
-          notify("فایل اکسل حسابداری (CSV UTF-8) دانلود شد.");
-        };
-
-        return (
-          <div className="space-y-6">
-            <section className="rounded-2xl border border-white/10 bg-[#0b0e15] p-4">
-              <button type="button" onClick={() => setShowTestAccounting(!showTestAccounting)}
-                className="rounded-xl border border-cyan-400/30 px-3 py-2 text-xs font-bold text-cyan-200">
-                {showTestAccounting ? "بستن آرشیو آزمایشی" : `آرشیو اسناد آزمایشی (${testAccountingCount.toLocaleString("fa-IR")})`}
-              </button>
-              <p className="mt-2 text-xs text-gray-400">اسناد آرشیوشده در درآمد، هزینه و خروجی حسابداری محاسبه نمی‌شوند.</p>
-              {showTestAccounting && <div className="mt-3 space-y-2">
-                {accountingEntries.filter((e) => e.isTest).map((e) => <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 p-3 text-xs">
-                  <span>{e.title} · {formatToman(e.amount)}</span>
-                  <button type="button" disabled={changingAccounting !== null} onClick={() => void changeAccountingTest(e.id, false)}
-                    className="text-cyan-300">بازگردانی</button>
-                </div>)}
-                {!testAccountingCount && <p className="text-xs text-gray-400">سند آزمایشی آرشیوشده‌ای وجود ندارد.</p>}
-              </div>}
-            </section>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
-                <p className="text-xs text-emerald-200">کل درآمدهای ثبت‌شده</p>
-                <p className="mt-2 text-xl font-black text-emerald-400 tabular-nums">
-                  {formatToman(totalIncome)}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-5">
-                <p className="text-xs text-rose-200">کل هزینه‌های ثبت‌شده</p>
-                <p className="mt-2 text-xl font-black text-rose-400 tabular-nums">
-                  {formatToman(totalExpense)}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-5">
-                <p className="text-xs text-cyan-200">مانده پس از هزینه‌های ثبت‌شده</p>
-                <p className="mt-2 text-xl font-black text-cyan-300 tabular-nums">
-                  {formatToman(netProfit)}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5">
-                <p className="text-xs text-amber-200">مطالبات در انتظار تایید</p>
-                <p className="mt-2 text-xl font-black text-amber-300 tabular-nums">
-                  {formatToman(pendingReceivables)}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const amt = Number(normalizeDigits(accAmount).replace(/[^\d]/g, ""));
-                  if (!accTitle.trim() || !amt || amt <= 0) return;
-                  addAccountingEntry({
-                    type: accType,
-                    category: accCategory,
-                    title: accTitle.trim(),
-                    amount: amt,
-                    date: "امروز",
-                    paymentMethod: "bank_transfer",
-                    note: accNote.trim() || undefined,
-                  });
-                  setAccTitle("");
-                  setAccAmount("");
-                  setAccNote("");
-                  notify("سند حسابداری جدید ثبت شد.");
-                }}
-                className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#0b0e15] p-5 space-y-3 h-fit"
-              >
-                <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Plus className="h-4 w-4 text-amber-400" />
-                  ثبت سند درآمد یا هزینه دستی
-                </h2>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAccType("income")}
-                    className={`rounded-xl py-2 text-xs font-bold cursor-pointer ${
-                      accType === "income"
-                        ? "bg-emerald-500 text-black"
-                        : "bg-white/5 text-gray-300"
-                    }`}
-                  >
-                    درآمد (+)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAccType("expense")}
-                    className={`rounded-xl py-2 text-xs font-bold cursor-pointer ${
-                      accType === "expense"
-                        ? "bg-rose-500 text-white"
-                        : "bg-white/5 text-gray-300"
-                    }`}
-                  >
-                    هزینه (-)
-                  </button>
-                </div>
-
-                <select
-                  value={accCategory}
-                  onChange={(e) => setAccCategory(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#0d1118] px-3 py-2 text-xs text-white"
-                >
-                  <option value="تبلیغات و اسپانسرینگ">تبلیغات و اسپانسرینگ</option>
-                  <option value="طراحی اختصاصی">طراحی اختصاصی</option>
-                  <option value="هزینه طراحی و تولید">هزینه طراحی و تولید</option>
-                  <option value="سرور و زیرساخت">سرور و زیرساخت</option>
-                  <option value="بازاریابی و سئو">بازاریابی و سئو</option>
-                </select>
-
-                <input
-                  type="text"
-                  required
-                  value={accTitle}
-                  onChange={(e) => setAccTitle(e.target.value)}
-                  placeholder="شرح سند (مثلاً: درآمد بنر تبلیغاتی)"
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-                />
-
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  required
-                  value={accAmount}
-                  onChange={(e) => setAccAmount(e.target.value)}
-                  placeholder="مبلغ به تومان"
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-                />
-
-                <input
-                  type="text"
-                  value={accNote}
-                  onChange={(e) => setAccNote(e.target.value)}
-                  placeholder="توضیحات اختیاری"
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
-                />
-
-                <button
-                  type="submit"
-                  className="w-full rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-black hover:bg-amber-400 cursor-pointer"
-                >
-                  ثبت در دفتر کل حسابداری
-                </button>
-
-                <div className="border-t border-white/10 pt-3 space-y-1.5 text-[11px] text-gray-400">
-                  <p className="font-bold text-gray-300">تفکیک فروش تاییدشده بر اساس روش پرداخت:</p>
-                  {([
-                    ["کارت‌به‌کارت", "card_to_card"],
-                    ["بیت‌پی", "bitpay"],
-                    ["زرین‌پال", "zarinpal"],
-                    ["اسنپ‌پی", "snapp_pay"],
-                    ["دیجی‌پی", "digipay"],
-                  ] as const).map(([label, method]) => (
-                    <div key={method} className="flex justify-between gap-2">
-                      <span>{label}:</span>
-                      <span className="text-white tabular-nums">{formatToman(methodTotals[method] || 0)}</span>
-                    </div>
-                  ))}
-                </div>
-              </form>
-
-              <div className="lg:col-span-8 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold text-white">دفتر کل تراکنش‌ها ({allRows.length})</h2>
-                  <button
-                    type="button"
-                    onClick={exportCsv}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black hover:bg-emerald-400 cursor-pointer"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    خروجی اکسل (CSV)
-                  </button>
-                </div>
-
-                <div className="space-y-2">
-                  {allRows.map((row) => (
-                    <div
-                      key={row.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0b0e15] p-3.5"
-                    >
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                              row.type === "income"
-                                ? "bg-emerald-500/20 text-emerald-300"
-                                : "bg-rose-500/20 text-rose-300"
-                            }`}
-                          >
-                            {row.type === "income" ? "درآمد" : "هزینه"}
-                          </span>
-                          <span className="text-[11px] text-cyan-300">{row.category}</span>
-                          <span className="text-[10px] text-gray-500">{row.date}</span>
-                        </div>
-                        <p className="text-xs font-bold text-white">{row.title}</p>
-                      </div>
-
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span
-                          className={`text-sm font-black tabular-nums ${
-                            row.type === "income" ? "text-emerald-400" : "text-rose-400"
-                          }`}
-                        >
-                          {row.type === "income" ? "+" : "-"}
-                          {formatToman(row.amount)}
-                        </span>
-                        {!row.isAuto && (
-                          <button type="button" disabled={changingAccounting !== null}
-                            onClick={() => void changeAccountingTest(row.id, true)}
-                            className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-gray-300">
-                            آرشیو آزمایشی
-                          </button>
-                        )}
-                        {!row.isAuto && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              deleteAccountingEntry(row.id);
-                              notify("سند دستی حذف شد.");
-                            }}
-                            className="rounded-lg p-1.5 text-gray-400 hover:text-rose-400 cursor-pointer"
-                            title="حذف سند"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {/* TAB: ACCOUNTING */}
+      {activeTab === "accounting" && (
+        <AccountingTab
+          orders={orders}
+          accountingEntries={accountingEntries}
+          onAddEntry={addAccountingEntry}
+          onDeleteEntry={deleteAccountingEntry}
+          onSetTestFlag={setAccountingTestFlag}
+          onNotify={notify}
+        />
+      )}
 
       {activeTab === "ad-requests" && <AdRequestManager />}
       {activeTab === "ads" && <AdCampaignManager />}
 
       {/* TAB: BANK SMS AUTO-UNLOCK ENGINE */}
       {activeTab === "sms" && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-6 rounded-2xl border border-white/10 bg-[#0b0e15] p-6 space-y-4">
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <MessageSquareCode className="h-5 w-5 text-emerald-400" />
-              تست زنده موتور آزادسازی خودکار با پیامک بانکی
-            </h2>
-            <p className="text-xs text-gray-400 leading-6">
-              متن پیامک واریز بانک (پاسارگاد، ملت، ملی، صادرات و...) را وارد کنید تا سیستم به صورت خودکار مبلغ و کد پیگیری را استخراج کرده و سفارش در انتظار تایید منطبق را به وضعیت <strong className="text-emerald-300">تایید شده (آزادسازی دانلود)</strong> تغییر دهد.
-            </p>
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setSmsTestText(
-                    "بانک پاسارگاد\nواریز به حساب 5022****5012\nمبلغ: 2,100,000 ریال\nشماره پیگیری: 592041"
-                  )
-                }
-                className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-amber-300 cursor-pointer"
-              >
-                نمونه پیامک پاسارگاد (سفارش ORD-8894)
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setSmsTestText(
-                    "بانک ملت\nواریز مبلغ 210,000 تومان از کارت ****6319\nمانده: 14,500,000 تومان"
-                  )
-                }
-                className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-cyan-300 cursor-pointer"
-              >
-                نمونه پیامک ملت (تومان + ۴ رقم کارت)
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setSmsTestText("بانک ملی\nبرداشت: 500,000 ریال\nبابت خرید")
-                }
-                className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-rose-300 cursor-pointer"
-              >
-                نمونه برداشت (باید نادیده گرفته شود)
-              </button>
-            </div>
-
-            <textarea
-              rows={4}
-              value={smsTestText}
-              onChange={(e) => setSmsTestText(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-black/40 p-3 text-xs text-white leading-6"
-              placeholder="متن پیامک بانکی را اینجا وارد کنید..."
-            />
-
-            <button
-              type="button"
-              onClick={() => {
-                const res = processIncomingBankSms(smsTestText);
-                setSmsTestResult(res.reason);
-                notify(
-                  res.matched
-                    ? `فایل سفارش ${res.order?.id} برای مشتری آزاد شد!`
-                    : res.reason
-                );
-              }}
-              className="w-full rounded-xl bg-emerald-500 py-3 text-xs font-extrabold text-black hover:bg-emerald-400 cursor-pointer"
-            >
-              پردازش پیامک و آزادسازی خودکار فایل مشتری
-            </button>
-
-            {smsTestResult && (
-              <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3 text-xs text-cyan-200">
-                {smsTestResult}
-              </div>
-            )}
-          </div>
-
-          {/* Android SMS Forwarder Setup Guide */}
-          <div className="lg:col-span-6 rounded-2xl border border-white/10 bg-[#0b0e15] p-6 space-y-4">
-            <h2 className="text-base font-bold text-amber-300">
-              اتصال گوشی اندروید به وب‌هوک Supabase (۲۴ ساعته خودکار)
-            </h2>
-            <ol className="list-decimal list-inside space-y-2 text-xs text-gray-300 leading-6">
-              <li>
-                فایل <code className="text-cyan-300">supabase/schema.sql</code> و Edge Function{" "}
-                <code className="text-cyan-300">supabase/functions/bank-sms-webhook/index.ts</code> را در پروژه Supabase خود دیپلوی کنید.
-              </li>
-              <li>
-                اپلیکیشن رایگان <strong>SMS Forwarder</strong> (یا MacroDroid) را روی گوشی اندروید خود نصب کنید و فیلتر فرستنده را روی سرشماره بانک (مثلاً <span dir="ltr">Pasargad</span>) بگذارید.
-              </li>
-              <li>
-                یک Webhook با متد <strong>POST</strong> به آدرس زیر بسازید:
-              </li>
-            </ol>
-
-            <div
-              dir="ltr"
-              className="rounded-xl border border-white/10 bg-black/50 p-3 font-[family-name:var(--font-mono)] text-[11px] text-emerald-300 break-all"
-            >
-              {supabaseUrl
-                ? `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/bank-sms-webhook`
-                : "https://<YOUR-PROJECT-REF>.supabase.co/functions/v1/bank-sms-webhook"}
-            </div>
-
-            <div
-              dir="ltr"
-              className="rounded-xl border border-white/10 bg-black/50 p-3 font-[family-name:var(--font-mono)] text-[11px] text-amber-200 whitespace-pre-wrap"
-            >{`{
-  "text": "%msg%",
-  "secret": "${smsWebhookSecret}"
-}`}</div>
-
-            {smsLogs.length > 0 && (
-              <div className="space-y-2 pt-2 border-t border-white/10">
-                <p className="text-xs font-bold text-white">آخرین پیامک‌های پردازش‌شده ({smsLogs.length})</p>
-                <div className="max-h-48 overflow-y-auto space-y-2">
-                  {smsLogs.map((log) => (
-                    <div
-                      key={log.id}
-                      className="rounded-xl border border-white/10 bg-black/30 p-2.5 text-[11px] space-y-1"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-cyan-300">{log.bankName}</span>
-                        <span
-                          className={
-                            log.status === "matched_unlocked"
-                              ? "text-emerald-400 font-bold"
-                              : "text-amber-300"
-                          }
-                        >
-                          {log.status === "matched_unlocked"
-                            ? `آزادشد: ${log.matchedOrderId}`
-                            : log.status === "ambiguous"
-                              ? "مبهم (نیازمند بررسی دستی)"
-                              : log.status === "ignored_withdrawal"
-                                ? "نادیده گرفته شد (برداشت)"
-                                : log.status === "unmatched"
-                                  ? "عدم تطابق"
-                                  : "نامعتبر"}
-                        </span>
-                      </div>
-                      <p className="text-gray-400">{log.message}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        <SmsEngineTab
+          smsLogs={smsLogs}
+          supabaseUrl={supabaseUrl}
+          smsWebhookSecret={smsWebhookSecret}
+          onProcessSms={processIncomingBankSms}
+          onNotify={notify}
+        />
       )}
 
       {/* TAB 5: PAYMENT, BNPL, SUPABASE & TOROB SETTINGS */}

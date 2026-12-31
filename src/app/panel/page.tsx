@@ -33,6 +33,11 @@ import {
   Award,
   Sparkles,
   ArrowLeft,
+  Search,
+  Copy,
+  Check,
+  FolderDown,
+  ReceiptText,
 } from "lucide-react";
 
 type PanelTab = "overview" | "downloads" | "loyalty" | "wishlist" | "new-request" | "requests";
@@ -102,6 +107,7 @@ function CustomerPanelInner() {
     loginUser,
     logoutUser,
     isSupabaseConnected,
+    isAdminAuthenticated,
     refreshOrdersFromSupabase,
     wishlistIds,
     toggleWishlist,
@@ -120,6 +126,10 @@ function CustomerPanelInner() {
   const [verifiedAuthority, setVerifiedAuthority] = useState<string | null>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<{ orderId: string; message: string } | null>(null);
+  const [ordersView, setOrdersView] = useState<"orders" | "library">("orders");
+  const [orderSearch, setOrderSearch] = useState("");
+  const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus | "membership">("all");
+  const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
   const plan = useMembership(paymentSettings);
   const accountId = plan?.accountId;
   type RemoteOrder = StoreOrder & { accessToken: string; orderKind: string };
@@ -407,10 +417,105 @@ function CustomerPanelInner() {
     () => userOrders.filter((order) => order.status === "paid"),
     [userOrders]
   );
+  const pendingOrders = useMemo(
+    () => userOrders.filter((order) => order.status === "pending_verification"),
+    [userOrders]
+  );
+  const rejectedOrders = useMemo(
+    () => userOrders.filter((order) => order.status === "rejected"),
+    [userOrders]
+  );
+  const membershipOrders = useMemo(
+    () => userOrders.filter((order) => order.items.length === 0),
+    [userOrders]
+  );
+  const hasPanelAccess = Boolean(currentUser || accountId || userOrders.length);
   const totalPaidToman = paidOrders.reduce((sum, order) => sum + order.total, 0);
   const customerTier = getLoyaltyStatus(totalPaidToman);
   const loyaltyPoints = customerTier.points;
-  const unlockedDownloads = paidOrders.reduce((sum, order) => sum + order.items.length, 0);
+
+  const ownedFiles = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        orderId: string;
+        productId: string;
+        title: string;
+        license: "personal" | "commercial";
+        createdAt: string;
+        slug?: string;
+        previewImage?: string;
+        pattern?: StoreOrder["items"][number]["pattern"];
+        formats: string[];
+        category?: string;
+      }
+    >();
+    for (const order of paidOrders) {
+      for (const item of order.items) {
+        const existing = map.get(item.productId);
+        if (existing && existing.license === "commercial") continue;
+        const catalogProduct = products.find((p) => p.id === item.productId);
+        map.set(item.productId, {
+          orderId: order.id,
+          productId: item.productId,
+          title: catalogProduct?.title || item.title,
+          license: item.license,
+          createdAt: order.createdAt,
+          slug: catalogProduct?.slug,
+          previewImage: catalogProduct?.previewImage,
+          pattern: catalogProduct?.pattern || item.pattern,
+          formats: catalogProduct?.formats || [],
+          category: catalogProduct?.category,
+        });
+      }
+    }
+    return [...map.values()];
+  }, [paidOrders, products]);
+
+  const filteredOrders = useMemo(() => {
+    const q = normalizeDigits(orderSearch).trim().toLowerCase();
+    return userOrders.filter((order) => {
+      if (orderFilter === "membership") {
+        if (order.items.length !== 0) return false;
+      } else if (orderFilter !== "all" && order.status !== orderFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        order.id.toLowerCase().includes(q) ||
+        normalizeDigits(order.trackingCode || "").toLowerCase().includes(q) ||
+        order.items.some((item) => item.title.toLowerCase().includes(q))
+      );
+    });
+  }, [userOrders, orderFilter, orderSearch]);
+
+  const filteredOwnedFiles = useMemo(() => {
+    const q = normalizeDigits(orderSearch).trim().toLowerCase();
+    if (!q) return ownedFiles;
+    return ownedFiles.filter(
+      (f) =>
+        f.title.toLowerCase().includes(q) ||
+        f.productId.toLowerCase().includes(q) ||
+        f.orderId.toLowerCase().includes(q) ||
+        f.formats.some((fmt) => fmt.toLowerCase().includes(q)) ||
+        (f.category || "").toLowerCase().includes(q)
+    );
+  }, [ownedFiles, orderSearch]);
+
+  const copyOrderId = (orderId: string) => {
+    void navigator.clipboard?.writeText(orderId).catch(() => {});
+    setCopiedOrderId(orderId);
+    window.setTimeout(() => {
+      setCopiedOrderId((prev) => (prev === orderId ? null : prev));
+    }, 1800);
+  };
+
+  const sanitizePanelPhone = (value: string) => {
+    let digits = normalizeDigits(value).replace(/\D/g, "");
+    if (digits.startsWith("0098")) digits = "0" + digits.slice(4);
+    else if (digits.startsWith("98") && digits.length >= 12) digits = "0" + digits.slice(2);
+    return digits.slice(0, 11);
+  };
 
   const downloadPurchasedFile = async (
     orderId: string,
@@ -461,10 +566,15 @@ function CustomerPanelInner() {
   const handleAuthSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError("");
+    const cleanPhone = sanitizePanelPhone(authPhone);
+    if (!/^09\d{9}$/.test(cleanPhone)) {
+      setAuthError("شماره موبایل معتبر ۱۱ رقمی با شروع 09 وارد کنید.");
+      return;
+    }
     const res =
       authMode === "register"
-        ? registerUser(authName, authPhone, authPassword)
-        : loginUser(authPhone, authPassword);
+        ? registerUser(authName, cleanPhone, authPassword)
+        : loginUser(cleanPhone, authPassword);
     if (!res.ok && res.error) {
       setAuthError(res.error);
     } else {
@@ -475,9 +585,13 @@ function CustomerPanelInner() {
   const handleSubmitRequest = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !customerName.trim()) return;
+    const cleanPhone = sanitizePanelPhone(customerPhone);
+    if (!/^09\d{9}$/.test(cleanPhone)) {
+      return;
+    }
     const created = submitCustomRequest({
       customerName,
-      customerPhone: customerPhone || "ثبت نشده",
+      customerPhone: cleanPhone,
       title,
       machine,
       material,
@@ -551,18 +665,29 @@ function CustomerPanelInner() {
         {/* Header + Navigation Tabs */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-[#f0f0f1] pb-5">
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-[#0c0c0c]">
-              پنل کاربری و{" "}
-              <span style={{ color: "var(--dk-red, #ef394e)" }}>
-                سفارش‌های من
-              </span>
-            </h1>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-black text-[#0c0c0c]">
+                پنل کاربری و{" "}
+                <span style={{ color: "var(--dk-red, #ef394e)" }}>
+                  سفارش‌های من
+                </span>
+              </h1>
+              {isAdminAuthenticated && (
+                <Link
+                  href="/admin/"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-900 px-3 py-1 text-[11px] font-bold text-amber-300 hover:bg-slate-800 transition"
+                >
+                  بازگشت به پنل مدیریت
+                  <ArrowLeft className="h-3 w-3" />
+                </Link>
+              )}
+            </div>
             <p className="text-xs sm:text-sm text-[#62666d] mt-1">
               پیگیری تایید پرداخت، دانلود فایل‌های DXF تاییدشده، مدیریت علاقه‌مندی‌ها و سفارش طراحی اختصاصی
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-nowrap overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible gap-2">
             {[
               {
                 id: "overview",
@@ -571,7 +696,9 @@ function CustomerPanelInner() {
               },
               {
                 id: "downloads",
-                label: "سفارش‌ها و دانلودها",
+                label: userOrders.length
+                  ? `سفارش‌ها و دانلودها (${userOrders.length.toLocaleString("fa-IR")})`
+                  : "سفارش‌ها و دانلودها",
                 icon: Download,
               },
               {
@@ -591,7 +718,9 @@ function CustomerPanelInner() {
               },
               {
                 id: "requests",
-                label: "پیگیری طراحی اختصاصی",
+                label: (currentUser ? userRequests.length : submittedId ? 1 : 0)
+                  ? `پیگیری طراحی اختصاصی (${(currentUser ? userRequests.length : 1).toLocaleString("fa-IR")})`
+                  : "پیگیری طراحی اختصاصی",
                 icon: Clock,
               },
             ].map((t) => {
@@ -600,8 +729,9 @@ function CustomerPanelInner() {
                 <button
                   key={t.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setActiveTab(t.id as PanelTab)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                  className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                     active
                       ? "text-white shadow-xs"
                       : "border border-[#e0e0e2] bg-[#f5f5f7] text-[#424750] hover:border-[#ef394e]/40 hover:text-[#ef394e]"
@@ -722,11 +852,16 @@ function CustomerPanelInner() {
                 )}
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  dir="ltr"
+                  pattern="09[0-9]{9}"
+                  title="شماره موبایل ۱۱ رقمی با شروع 09"
                   required
                   value={authPhone}
-                  onChange={(e) => setAuthPhone(e.target.value)}
+                  onChange={(e) => setAuthPhone(sanitizePanelPhone(e.target.value))}
                   placeholder="شماره موبایل"
-                  className="rounded-xl border border-[#e0e0e2] bg-white px-3 py-2 text-xs text-[#0c0c0c] placeholder:text-[#81858b] focus:border-[#ef394e] focus:outline-none"
+                  className="rounded-xl border border-[#e0e0e2] bg-white px-3 py-2 text-xs text-[#0c0c0c] text-left placeholder:text-right placeholder:text-[#81858b] focus:border-[#ef394e] focus:outline-none"
                 />
                 <input
                   type="password"
@@ -770,8 +905,8 @@ function CustomerPanelInner() {
               <div className="relative flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p className="text-xs font-bold text-rose-200">داشبورد کارگاه</p>
-                  <h2 className="mt-2 text-2xl font-black">{currentUser ? `خوش آمدی، ${currentUser.name}` : "به پنل مشتری tarhdxf خوش آمدید"}</h2>
-                  <p className="mt-2 text-xs leading-6 text-slate-300">سفارش‌ها، فایل‌های خریداری‌شده، علاقه‌مندی‌ها و درخواست‌های طراحی را یکجا ببین.</p>
+                  <h2 className="mt-2 text-2xl font-black">{currentUser ? `خوش آمدی، ${currentUser.name}` : plan?.email ? `خوش آمدی` : "به پنل مشتری tarhdxf خوش آمدید"}</h2>
+                  <p className="mt-2 text-xs leading-6 text-slate-300">{plan?.email && !currentUser ? <bdi>{plan.email}</bdi> : "سفارش‌ها، فایل‌های خریداری‌شده، علاقه‌مندی‌ها و درخواست‌های طراحی را یکجا ببین."}</p>
                 </div>
                 <Link href="/#catalog" className="inline-flex items-center gap-2 rounded-xl bg-[#ef394e] px-4 py-2.5 text-xs font-black text-white shadow-lg shadow-rose-950/30 hover:bg-[#db2640]">
                   دیدن طرح‌های جدید <ShoppingCart className="h-4 w-4" />
@@ -779,13 +914,35 @@ function CustomerPanelInner() {
               </div>
             </div>
 
-            {currentUser ? (
+            {pendingOrders.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">
+                <div className="flex items-center gap-2 font-bold">
+                  <Clock className="h-4 w-4 shrink-0 text-amber-600" />
+                  <span>
+                    {pendingOrders.length.toLocaleString("fa-IR")} سفارش در انتظار پرداخت یا تأیید دارید.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderFilter("pending_verification");
+                    setOrdersView("orders");
+                    setActiveTab("downloads");
+                  }}
+                  className="rounded-xl bg-amber-600 px-3.5 py-2 font-bold text-white hover:bg-amber-700 transition cursor-pointer"
+                >
+                  مشاهده و تکمیل پرداخت
+                </button>
+              </div>
+            )}
+
+            {hasPanelAccess ? (
               <>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   {[
                     { label: "سفارش‌های پرداخت‌شده", value: paidOrders.length.toLocaleString("fa-IR"), icon: ShoppingCart, color: "text-rose-600 bg-rose-50" },
                     { label: "مجموع خرید", value: formatToman(totalPaidToman), icon: Award, color: "text-amber-700 bg-amber-50" },
-                    { label: "فایل آماده دانلود", value: unlockedDownloads.toLocaleString("fa-IR"), icon: Download, color: "text-emerald-700 bg-emerald-50" },
+                    { label: "فایل آماده دانلود", value: ownedFiles.length.toLocaleString("fa-IR"), icon: Download, color: "text-emerald-700 bg-emerald-50" },
                     { label: "امتیاز باشگاه", value: loyaltyPoints.toLocaleString("fa-IR"), icon: Sparkles, color: "text-violet-700 bg-violet-50" },
                   ].map((metric) => (
                     <article key={metric.label} className="rounded-2xl border border-[#e0e0e2] bg-white p-4 shadow-sm">
@@ -828,8 +985,8 @@ function CustomerPanelInner() {
 
         {activeTab === "loyalty" && (
           <section className="space-y-4" aria-label="باشگاه مشتریان">
-            {!currentUser ? (
-              <div className="rounded-2xl border border-dashed border-[#d0d0d5] bg-[#f7f8fa] p-8 text-center text-sm text-[#62666d]">برای مشاهده امتیازها وارد حساب کاربری شو.</div>
+            {!hasPanelAccess ? (
+              <div className="rounded-2xl border border-dashed border-[#d0d0d5] bg-[#f7f8fa] p-8 text-center text-sm text-[#62666d]">برای مشاهده امتیازها وارد حساب کاربری یا حساب عضویت ایمیل شوید.</div>
             ) : (
               <>
                 <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-l ${customerTier.color} p-6 text-white shadow-lg sm:p-8`}>
@@ -892,22 +1049,90 @@ function CustomerPanelInner() {
         {/* TAB: ORDERS & DOWNLOADS */}
         {activeTab === "downloads" && (
           <div className="space-y-4">
-            {historyError && <p role="alert">خواندن سابقه خرید انجام نشد. دوباره به‌روزرسانی کنید.</p>}
-            {retryError && <p role="alert">{retryError}</p>}
-            {(accountId || (currentUser && isSupabaseConnected)) && (
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => { setHistoryVersion(value => value + 1); void refreshOrdersFromSupabase(); }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3.5 py-2 text-xs font-bold text-[#424750] hover:border-[#ef394e]/40 hover:text-[#ef394e] transition cursor-pointer"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  بروزرسانی وضعیت پرداخت از سرور
-                </button>
+            {historyError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">خواندن سابقه خرید انجام نشد. دوباره به‌روزرسانی کنید.</p>}
+            {retryError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">{retryError}</p>}
+
+            {hasPanelAccess && (
+              <div className="flex flex-col gap-3 rounded-2xl border border-[#e0e0e2] bg-[#f7f8fa] p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex rounded-xl border border-[#e0e0e2] bg-white p-1 text-xs">
+                    <button
+                      type="button"
+                      aria-pressed={ordersView === "orders"}
+                      onClick={() => setOrdersView("orders")}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition cursor-pointer ${
+                        ordersView === "orders" ? "bg-[#0c0c0c] text-white" : "text-[#62666d] hover:text-[#0c0c0c]"
+                      }`}
+                    >
+                      <ReceiptText className="h-3.5 w-3.5" />
+                      سفارش‌ها ({userOrders.length.toLocaleString("fa-IR")})
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={ordersView === "library"}
+                      onClick={() => setOrdersView("library")}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition cursor-pointer ${
+                        ordersView === "library" ? "bg-emerald-700 text-white" : "text-[#62666d] hover:text-[#0c0c0c]"
+                      }`}
+                    >
+                      <FolderDown className="h-3.5 w-3.5" />
+                      فایل‌های من ({ownedFiles.length.toLocaleString("fa-IR")})
+                    </button>
+                  </div>
+
+                  {(accountId || (currentUser && isSupabaseConnected)) && (
+                    <button
+                      type="button"
+                      onClick={() => { setHistoryVersion(value => value + 1); void refreshOrdersFromSupabase(); }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#e0e0e2] bg-white px-3.5 py-2 text-xs font-bold text-[#424750] hover:border-[#ef394e]/40 hover:text-[#ef394e] transition cursor-pointer"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      بروزرسانی از سرور
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                  <div className="relative flex-1">
+                    <Search className="pointer-events-none absolute right-3 top-2.5 h-3.5 w-3.5 text-[#81858b]" />
+                    <input
+                      type="search"
+                      value={orderSearch}
+                      onChange={(e) => setOrderSearch(e.target.value)}
+                      placeholder={ordersView === "library" ? "جستجو در نام طرح، کد یا فرمت..." : "جستجو با شماره سفارش، کد پیگیری یا نام طرح..."}
+                      className="w-full rounded-xl border border-[#e0e0e2] bg-white pr-9 pl-3 py-2 text-xs text-[#0c0c0c] focus:border-[#ef394e] focus:outline-none"
+                    />
+                  </div>
+                  {ordersView === "orders" && (
+                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                      {[
+                        { id: "all" as const, label: `همه (${userOrders.length.toLocaleString("fa-IR")})` },
+                        { id: "paid" as const, label: `پرداخت‌شده (${paidOrders.length.toLocaleString("fa-IR")})` },
+                        { id: "pending_verification" as const, label: `در انتظار (${pendingOrders.length.toLocaleString("fa-IR")})` },
+                        ...(rejectedOrders.length ? [{ id: "rejected" as const, label: `رد شده (${rejectedOrders.length.toLocaleString("fa-IR")})` }] : []),
+                        ...(membershipOrders.length ? [{ id: "membership" as const, label: `اشتراک (${membershipOrders.length.toLocaleString("fa-IR")})` }] : []),
+                      ].map((chip) => (
+                        <button
+                          key={chip.id}
+                          type="button"
+                          aria-pressed={orderFilter === chip.id}
+                          onClick={() => setOrderFilter(chip.id)}
+                          className={`rounded-lg border px-2.5 py-1.5 font-bold transition cursor-pointer ${
+                            orderFilter === chip.id
+                              ? "border-[#ef394e] bg-[#ef394e]/10 text-[#ef394e]"
+                              : "border-[#e0e0e2] bg-white text-[#62666d] hover:text-[#0c0c0c]"
+                          }`}
+                        >
+                          {chip.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
-            {!currentUser && !accountId && !userOrders.length ? (
+            {!hasPanelAccess ? (
               <div className="rounded-2xl border border-dashed border-[#d0d0d5] bg-[#f5f5f7] p-12 text-center space-y-2">
                 <Lock className="mx-auto h-8 w-8 text-[#81858b]" />
                 <p className="text-sm font-bold text-[#0c0c0c]">
@@ -917,6 +1142,68 @@ function CustomerPanelInner() {
                   اطلاعات خرید و لینک دانلود هر مشتری فقط در حساب کاربری خودش نمایش داده می‌شود.
                 </p>
               </div>
+            ) : ordersView === "library" ? (
+              filteredOwnedFiles.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#d0d0d5] bg-[#f5f5f7] p-10 text-center space-y-2">
+                  <FolderDown className="mx-auto h-8 w-8 text-[#81858b]" />
+                  <p className="text-sm font-bold text-[#424750]">
+                    {ownedFiles.length === 0 ? "هنوز فایل پرداخت‌شده‌ای برای دانلود ندارید." : "فایلی با این جستجو پیدا نشد."}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {filteredOwnedFiles.map((file) => (
+                    <article
+                      key={`${file.orderId}:${file.productId}`}
+                      className="flex flex-col justify-between gap-3 rounded-2xl border border-[#e0e0e2] bg-white p-4 shadow-xs"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="aspect-[4/3] overflow-hidden rounded-xl border border-[#f0f0f1] bg-[#f5f5f7]">
+                          {file.previewImage ? (
+                            <img src={file.previewImage} alt={file.title} className="h-full w-full object-contain bg-white" loading="lazy" />
+                          ) : (
+                            <DxfSvgThumb pattern={file.pattern || "geometric"} />
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                          {file.category && (
+                            <span className="rounded-full bg-[#f5f5f7] px-2 py-0.5 font-bold text-[#62666d]">
+                              {file.category}
+                            </span>
+                          )}
+                          {file.formats.map((fmt) => (
+                            <span key={fmt} className="rounded bg-emerald-50 px-1.5 py-0.5 font-[family-name:var(--font-mono)] font-bold text-emerald-700">
+                              {fmt}
+                            </span>
+                          ))}
+                        </div>
+                        {file.slug ? (
+                          <Link href={`/product/${file.slug}/`} className="block text-sm font-extrabold text-[#0c0c0c] hover:text-[#ef394e] line-clamp-2 leading-6">
+                            {file.title}
+                          </Link>
+                        ) : (
+                          <p className="text-sm font-extrabold text-[#0c0c0c] line-clamp-2 leading-6">{file.title}</p>
+                        )}
+                        <p className="text-[11px] text-[#62666d]">
+                          لایسنس: {file.license === "commercial" ? "تجاری کارگاهی" : "شخصی"} · خرید: {file.createdAt}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={downloadingKey === `${file.orderId}:${file.productId}`}
+                        onClick={() => void downloadPurchasedFile(file.orderId, file.productId)}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer disabled:opacity-60"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        {downloadingKey === `${file.orderId}:${file.productId}` ? "آماده‌سازی دانلود..." : "دانلود فایل"}
+                      </button>
+                      {downloadError?.orderId === file.orderId && (
+                        <p className="text-[11px] font-semibold text-rose-700">{downloadError.message}</p>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )
             ) : userOrders.length === 0 ? (
               <div className="rounded-2xl border border-[#e0e0e2] bg-[#f5f5f7] p-12 text-center space-y-3">
                 <p className="text-sm font-bold text-[#424750]">
@@ -930,8 +1217,12 @@ function CustomerPanelInner() {
                   مشاهده طرح‌های آماده DXF
                 </Link>
               </div>
+            ) : filteredOrders.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[#d0d0d5] bg-[#f5f5f7] p-10 text-center text-xs font-bold text-[#62666d]">
+                سفارشی مطابق فیلتر یا جستجوی فعلی پیدا نشد.
+              </div>
             ) : (
-              userOrders.map((order) => {
+              filteredOrders.map((order) => {
                 const st = LIGHT_ORDER_STATUS_LABELS[order.status];
                 return (
                   <div
@@ -940,11 +1231,21 @@ function CustomerPanelInner() {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e0e0e2] pb-3">
                       <div className="flex flex-wrap items-center gap-3 text-xs">
-                        <span
-                          className="font-[family-name:var(--font-mono)] font-bold"
-                          style={{ color: "var(--dk-red, #ef394e)" }}
-                        >
-                          {order.id}
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            className="font-[family-name:var(--font-mono)] font-bold"
+                            style={{ color: "var(--dk-red, #ef394e)" }}
+                          >
+                            {order.id}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => copyOrderId(order.id)}
+                            aria-label={`کپی کد سفارش ${order.id}`}
+                            className="rounded-md border border-[#e0e0e2] bg-white p-1 text-[#62666d] hover:text-[#0c0c0c] transition cursor-pointer"
+                          >
+                            {copiedOrderId === order.id ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                          </button>
                         </span>
                         <span className="text-[#62666d]">
                           تاریخ: {order.createdAt}
@@ -1004,6 +1305,16 @@ function CustomerPanelInner() {
                           {order.adminNote
                             ? `توضیح مدیر: ${order.adminNote}`
                             : "لطفاً با پشتیبانی تماس بگیرید."}
+                        </span>
+                      </div>
+                    )}
+
+                    {order.status !== "rejected" && order.adminNote && (
+                      <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs leading-6 text-sky-900">
+                        <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
+                        <span>
+                          <strong className="font-bold">پیام پشتیبانی برای این سفارش:</strong>{" "}
+                          {order.adminNote}
                         </span>
                       </div>
                     )}
@@ -1174,12 +1485,17 @@ function CustomerPanelInner() {
                   شماره تماس / تلگرام *
                 </label>
                 <input
-                  type="text"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  dir="ltr"
+                  pattern="09[0-9]{9}"
+                  title="شماره موبایل ۱۱ رقمی با شروع 09"
                   required
                   value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  onChange={(e) => setCustomerPhone(sanitizePanelPhone(e.target.value))}
                   placeholder="0912..."
-                  className="w-full rounded-xl border border-[#e0e0e2] bg-white px-4 py-2.5 text-sm text-[#0c0c0c] focus:border-[#ef394e] focus:outline-none"
+                  className="w-full rounded-xl border border-[#e0e0e2] bg-white px-4 py-2.5 text-sm text-[#0c0c0c] text-left placeholder:text-right focus:border-[#ef394e] focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">

@@ -369,6 +369,28 @@ export async function saveAdminOrderStatus(
   }
 }
 
+export async function saveAdminOrderNote(
+  cfg: SupabaseConfig, orderId: string, adminNote: string
+): Promise<boolean> {
+  try {
+    const client = getAdminClient(cfg);
+    const row = await client.from("orders").select("status,data,updated_at").eq("id", orderId).single();
+    if (row.error || !row.data || row.data.data?.isTest) return false;
+    const clean = adminNote.trim().slice(0, 600);
+    const result = await client.from("orders")
+      .update({
+        data: { ...row.data.data, adminNote: clean },
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", orderId)
+      .eq("updated_at", row.data.updated_at)
+      .select("id").single();
+    return !result.error && result.data?.id === orderId;
+  } catch {
+    return false;
+  }
+}
+
 export async function upsertOrderToSupabase(
   cfg: SupabaseConfig,
   order: StoreOrder
@@ -735,7 +757,7 @@ export function getCheckoutToken(orderId: string): string | undefined {
 }
 
 export async function readServerCheckout(cfg: SupabaseConfig, orderId: string, accessToken: string) {
-  return callEdgeFunction<{ order: Pick<StoreOrder, "id" | "status" | "total" | "items" | "paymentMethod" | "createdAt"> & { trackingCode: string | null } }>(
+  return callEdgeFunction<{ order: Pick<StoreOrder, "id" | "status" | "total" | "items" | "paymentMethod" | "createdAt"> & { trackingCode: string | null; adminNote?: string | null } }>(
     cfg, "checkout-order", { action: "read", orderId, accessToken },
   );
 }

@@ -53,6 +53,7 @@ import {
   createProductInSupabase,
   saveExistingProductToSupabase,
   saveAdminOrderStatus,
+  saveAdminOrderNote,
   saveAccountingEntryToSupabase,
   upsertSettingToSupabase,
 } from "@/lib/db";
@@ -117,6 +118,7 @@ interface StoreContextValue {
   rememberCheckoutOrder: (order: StoreOrder) => void;
   clearCart: () => void;
   updateOrderStatus: (orderId: string, status: OrderStatus, adminNote?: string) => Promise<boolean>;
+  updateOrderNote: (orderId: string, adminNote: string) => Promise<boolean>;
   applyVerifiedPayment: (orderId: string, trackingCode?: string | number | null) => void;
   addProduct: (
     product: Omit<DxfProduct, "id" | "downloads" | "rating" | "createdAt">
@@ -581,6 +583,17 @@ export function StoreProvider({ children, initialSiteConfig }: {
     return true;
   };
 
+  const updateOrderNote = async (orderId: string, adminNote: string): Promise<boolean> => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg || !isAdminAuthenticated) return false;
+    const clean = adminNote.trim().slice(0, 600);
+    if (!await saveAdminOrderNote(cfg, orderId, clean)) return false;
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, adminNote: clean } : o))
+    );
+    return true;
+  };
+
   const addProduct = async (
     product: Omit<DxfProduct, "id" | "downloads" | "rating" | "createdAt">
   ) => {
@@ -1012,7 +1025,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
           const result = await readServerCheckout(cfg, order.id, token);
           if (!result.ok || !result.data?.order) return null;
           const updated = result.data.order;
-          return { ...order, ...updated, trackingCode: updated.trackingCode ?? "" };
+          return { ...order, ...updated, trackingCode: updated.trackingCode ?? "", adminNote: updated.adminNote ?? order.adminNote };
         })),
       ]);
       const updates = new Map(results.flatMap((order) => order ? [[order.id, order] as const] : []));
@@ -1175,6 +1188,7 @@ export function StoreProvider({ children, initialSiteConfig }: {
         rememberCheckoutOrder,
         clearCart,
         updateOrderStatus,
+        updateOrderNote,
         applyVerifiedPayment,
         addProduct,
         updateProduct,
