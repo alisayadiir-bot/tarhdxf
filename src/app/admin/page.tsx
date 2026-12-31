@@ -311,7 +311,7 @@ export default function AdminPanelPage() {
     paymentSettings.supabaseAnonKey || ""
   );
   const [smsWebhookSecret, setSmsWebhookSecret] = useState(
-    paymentSettings.smsWebhookSecret || "tarh-sms-2026-secret"
+    paymentSettings.smsWebhookSecret || ""
   );
   const [dbTestMsg, setDbTestMsg] = useState<string | null>(null);
 
@@ -334,7 +334,7 @@ export default function AdminPanelPage() {
     setGatewaySandbox(paymentSettings.gatewaySandbox !== false);
     setSupabaseUrl(paymentSettings.supabaseUrl || "");
     setSupabaseAnonKey(paymentSettings.supabaseAnonKey || "");
-    setSmsWebhookSecret(paymentSettings.smsWebhookSecret || "tarh-sms-2026-secret");
+    setSmsWebhookSecret(paymentSettings.smsWebhookSecret || "");
   }, [paymentSettings]);
 
   const notify = (msg: string) => {

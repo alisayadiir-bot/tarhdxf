@@ -886,43 +886,8 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
       )}
       <div className="mb-5 text-center text-xs"><Link href="/advertise/" className="font-bold text-[var(--dk-secondary)] underline underline-offset-4">درخواست تبلیغات</Link></div>
 
-      {/* SEO GUIDE & FAQ SECTION (Boosts Google rankings for "طرح DXF", "فایل برش لیزر", "طرح CNC") */}
+      {/* SEO GUIDE SECTION */}
       <section className="rounded-2xl border border-[var(--dk-border)] bg-white p-6 sm:p-8 shadow-sm space-y-6">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "FAQPage",
-              mainEntity: [
-                {
-                  "@type": "Question",
-                  name: "فایل‌های طرح DXF در tarhdxf با چه نرم‌افزارها و دستگاه‌هایی سازگارند؟",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "فرمت‌های هر طرح در صفحه محصول درج شده‌اند. سازگاری فایل به نسخه نرم‌افزار و تنظیمات دستگاه شما بستگی دارد؛ پیش از تولید، فایل را در محیط کارگاهی بررسی کنید.",
-                  },
-                },
-                {
-                  "@type": "Question",
-                  name: "آیا خطوط فایل‌های برش لیزر کاملاً بسته (Cut-Ready) هستند؟",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "وضعیت آماده‌برش بودن هر محصول در صفحه همان محصول مشخص است. پیش از استفاده نهایی، مسیرها و مقیاس را در نرم‌افزار کارگاهی بررسی کنید.",
-                  },
-                },
-                {
-                  "@type": "Question",
-                  name: "نحوه خرید و دانلود آنی طرح‌های DXF به چه صورت است؟",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "روی «دانلود رایگان» بزنید تا فایل بدون ثبت‌نام دانلود شود. برای طرح‌های پولی، لینک دانلود پس از تأیید پرداخت در پنل مشتری فعال می‌شود.",
-                  },
-                },
-              ],
-            }),
-          }}
-        />
         <div className="space-y-2">
           <h2 className="text-lg sm:text-xl font-black text-[var(--dk-text)]">
             مرجع تخصصی خرید و دانلود طرح DXF و فایل آماده برش لیزر و CNC

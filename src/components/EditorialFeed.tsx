@@ -12,7 +12,7 @@ export default function EditorialFeed({ posts, destination }: { posts: BlogPost[
       <p className="text-sm leading-7 text-slate-600">{post.excerpt}</p>
       {post.richContent?.length ? <RichContent blocks={post.richContent} /> : post.sections.map((s, i) => <div key={i}><h4 className="font-bold">{s.heading}</h4>{s.paragraphs.map((p, n) => <p key={n} className="text-sm leading-7">{p}</p>)}</div>)}
       <ContentMediaView media={post.media} />
-      {post.destinations?.some((d) => d === "blog" || d === "academy") && <Link className="text-sm font-bold text-cyan-800" href={post.destinations.includes("blog") ? `/blog/${post.slug}/` : `/pages/%D8%A7%D9%85%D9%88%D8%B2%D8%B4coreldraw/#${post.slug}`}>مشاهده مطلب</Link>}
+      {post.destinations?.some((d) => d === "blog" || d === "academy") && <Link className="text-sm font-bold text-cyan-800" prefetch={false} href={post.destinations.includes("blog") ? `/blog/${post.slug}/` : `/category/training-courses/`}>مشاهده مطلب</Link>}
     </article>)}</div>
   </section>;
 }

@@ -133,7 +133,7 @@ export default function SmsEngineTab({
           className="rounded-xl border border-white/10 bg-black/50 p-3 font-[family-name:var(--font-mono)] text-[11px] text-amber-200 whitespace-pre-wrap"
         >{`{
   "text": "%msg%",
-  "secret": "${smsWebhookSecret}"
+  "secret": "${smsWebhookSecret || "<YOUR_SMS_WEBHOOK_SECRET>"}"
 }`}</div>
 
         {smsLogs.length > 0 && (

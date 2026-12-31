@@ -1660,7 +1660,7 @@ export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
   gatewaySandbox: true,
   supabaseUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co",
   supabaseAnonKey: "sb_publishable_T6F0sZFzjpl_FqF1V0AMaA_qJmINNYs",
-  smsWebhookSecret: "tarh-sms-2026-secret",
+  smsWebhookSecret: "",
 };
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {

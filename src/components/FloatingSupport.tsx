@@ -69,19 +69,13 @@ export default function FloatingSupport() {
           aria-label="پشتیبانی سریع tarhdxf"
           className="w-72 rounded-2xl border border-[#e0e0e2] bg-white shadow-2xl overflow-hidden"
         >
-          <div className="flex items-center justify-between bg-[#ef394e] px-4 py-3 text-white">
-            <div className="flex items-center gap-2">
-              <Headphones className="h-4 w-4" />
-              <div>
-                <p className="text-xs font-black">پشتیبانی سریع {siteConfig.brandName}</p>
-                <p className="text-[10px] text-white/85">پاسخ‌گویی در ساعات کاری</p>
-              </div>
-            </div>
+          <div className="relative flex items-center justify-center bg-[#ef394e] px-4 py-3 text-white">
+            <p className="text-xs font-black text-center">پشتیبانی سریع</p>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="بستن پنجره پشتیبانی"
-              className="rounded-lg p-1 hover:bg-white/15 transition cursor-pointer"
+              className="absolute left-3 rounded-lg p-1 hover:bg-white/15 transition cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -180,7 +174,7 @@ export default function FloatingSupport() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-label="باز کردن ویجت پشتیبانی"
+        aria-label={open ? "بستن ویجت پشتیبانی" : "باز کردن ویجت پشتیبانی"}
         className={`inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#ef394e] text-white shadow-lg shadow-[#ef394e]/30 transition hover:bg-[#d91e36] ${pathname === "/" ? "px-4 md:w-12 md:px-0" : "w-12"}`}
       >
         {open ? <X className="h-5 w-5" /> : <Headphones className="h-5 w-5" />}

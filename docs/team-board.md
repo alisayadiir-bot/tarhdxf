@@ -103,3 +103,15 @@ Windows Chrome SQL Editor reached through Computer Use. Read-only preflight on t
 - Added `src/components/admin/FramedPreviewComposer.tsx` and wired it into both Add Product and Edit Product in `src/app/admin/page.tsx`: live black-and-red `/product-frame.webp` preview with dynamic format ribbon, `contain`/`cover` fit toggle, Zoom/Width/Height/X/Y sliders, default-locked aspect ratio with distortion warning, window-fitted WebP upload (avoiding double-framing on the live site), and full `800×800` framed WebP download for social sharing.
 - Removed `decoding="async"` in `src/components/ProductArtwork.tsx` so scrolled product previews paint promptly.
 - Local archive consolidation (strictly local, zero live catalog changes): merged `پیش‌نمایش-نامطمئن`, `نیازمند-تطبیق-یا-ویرایش`, and unique `سازه ها` items into `D:\tarhdxf_products\بازبینی-واردات\مرتب-شده\` (`2,753` entries in `mapping.json`, 8 duplicates skipped, 0 copy errors), and removed the two merged source folders.
+
+## P0/P1 audit fixes & support UI tweak
+- `FloatingSupport.tsx`: centered red header with only «پشتیبانی سریع» visible (brand name, icon, subtitle hidden) and dynamic open/close `aria-label`.
+- Removed hardcoded `"tarh-sms-2026-secret"` default from client bundle (`src/data/mockData.ts`, `src/app/admin/page.tsx`, `src/components/admin/SmsEngineTab.tsx`).
+- Removed invisible `FAQPage` JSON-LD from `src/components/StorefrontHome.tsx` (visible `/faq/` keeps real `FAQPage` schema).
+- Neutralized Excel CSV formula injection (`= + - @ \t \r`) in `src/components/admin/AccountingTab.tsx`.
+- Added `.replace(/</g, "\\u003c")` to JSON-LD in `src/app/custom-design/page.tsx` and `src/app/faq/page.tsx`.
+- Fixed 404 prefetch to `/pages/اموزشcoreldraw/` in `src/components/EditorialFeed.tsx` (now links to `/category/training-courses/` with `prefetch={false}`).
+- Restored `decoding="async"` in `src/components/ProductArtwork.tsx`.
+- Removed unused temp file `head-torob.tmp.json` (left `scripts/stage-batch-0810.mjs` untouched).
+- Created `supabase/lock-sync-payment-fn.sql` (`search_path = ''` + `revoke all` from `public, anon, authenticated`) — pending execution on Supabase.
+- Local verification passed: `npx tsc --noEmit` (exit 0), `npm run build` (636/636 pages), `check-free-export.mjs` passed, `check-seo-export.mjs out` returned `{ urls: 623, products: 567, images: 567, issues: 0 }`.

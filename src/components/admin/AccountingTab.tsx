@@ -77,7 +77,10 @@ export default function AccountingTab({
       return acc;
     }, {});
 
-  const csvCell = (val: string) => `"${val.replace(/"/g, '""')}"`;
+  const csvCell = (val: string) => {
+    const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
 
   const exportCsv = () => {
     const header = ["شناسه", "نوع", "دسته‌بندی", "شرح", "مبلغ (تومان)", "تاریخ", "روش پرداخت"];

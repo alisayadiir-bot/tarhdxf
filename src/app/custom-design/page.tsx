@@ -64,7 +64,7 @@ export default function CustomDesignPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <nav aria-label="مسیر صفحه" className="flex items-center gap-2 text-xs text-[#62666d]">
         <Link href="/" className="hover:text-[#ef394e]">فروشگاه tarhdxf</Link>
         <span>/</span>
