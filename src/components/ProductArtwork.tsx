@@ -17,7 +17,7 @@ export default function ProductArtwork({ product, alt, priority }: Props) {
         {product.previewImage ? (
           <img src={product.previewImage} alt={alt || productImageAlt(product)}
             width={800} height={530} loading={priority ? "eager" : "lazy"}
-            fetchPriority={priority ? "high" : undefined} decoding="async" />
+            fetchPriority={priority ? "high" : undefined} />
         ) : <DxfSvgThumb pattern={product.pattern} />}
       </span>
       <span className={styles.ribbon} dir="ltr">

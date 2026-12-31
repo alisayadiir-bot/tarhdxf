@@ -39,6 +39,7 @@ import CustomRequestsTab from "@/components/admin/CustomRequestsTab";
 import CouponsTab from "@/components/admin/CouponsTab";
 import AccountingTab from "@/components/admin/AccountingTab";
 import SmsEngineTab from "@/components/admin/SmsEngineTab";
+import FramedPreviewComposer from "@/components/admin/FramedPreviewComposer";
 import { isArchivedOrderFlag, isTestOrderFlag } from "@/components/admin/orderUtils";
 import { getAdminClient } from "@/lib/adminAuth";
 import { getCatalogNavigation } from "@/lib/siteNavigation";
@@ -1066,6 +1067,14 @@ export default function AdminPanelPage() {
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
                 dir="ltr"
               />
+              <FramedPreviewComposer
+                initialUrl={newPreviewImage}
+                formats={newFormats}
+                cutReady={false}
+                busy={uploadingNewImg}
+                onUploadFile={(file) => handleUploadAsset(file, "img", setUploadingNewImg, setNewPreviewImage)}
+                onNotify={notify}
+              />
             </div>
             <details className="admin-product-details">
               <summary>نمونه عمومی اختیاری</summary>
@@ -1653,6 +1662,23 @@ export default function AdminPanelPage() {
                     setEditingProduct({ ...editingProduct, previewImage: e.target.value })
                   }
                   className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white"
+                />
+                <FramedPreviewComposer
+                  key={editingProduct.id}
+                  initialUrl={editingProduct.previewImage}
+                  formats={editingProduct.formats}
+                  code={editingProduct.id}
+                  cutReady={editingProduct.cutReady}
+                  busy={uploadingEditImg}
+                  onUploadFile={(file) =>
+                    handleUploadAsset(
+                      file,
+                      `img-${editingProduct.id}`,
+                      setUploadingEditImg,
+                      (url) => setEditingProduct((prev) => (prev ? { ...prev, previewImage: url } : null))
+                    )
+                  }
+                  onNotify={notify}
                 />
               </div>
               <div className="sm:col-span-2 space-y-1.5">
