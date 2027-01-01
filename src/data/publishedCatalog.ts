@@ -64,7 +64,7 @@ async function loadPublishedProducts(): Promise<DxfProduct[]> {
       const rows = await response.json() as { id: string; data: DxfProduct }[];
       if (!Array.isArray(rows)) throw new Error("Unexpected catalog response");
       for (const { id, data } of rows) {
-        if (!(PUBLISHED_PRODUCT_IDS.has(id) || /^dxf-\d+$/.test(id) || /^tdxf-\d{4}$/.test(id))) continue;
+        if (!(PUBLISHED_PRODUCT_IDS.has(id) || /^dxf-\d+$/.test(id) || /^tdxf-\d{4,5}$/.test(id))) continue;
         if (!data || data.id !== id || !/^[a-z0-9][a-z0-9-]*$/.test(data.slug) ||
             typeof data.title !== "string" || typeof data.category !== "string" ||
             typeof data.description !== "string" || !Number.isFinite(data.price) ||
