@@ -36,6 +36,7 @@ import {
 import { BLOG_POSTS } from "@/data/blogPosts";
 import { mergeLearningPosts, LEARNING_POSTS } from "@/data/learningPosts";
 import { matchSmsToOrder, normalizeDigits, SmsMatchResult } from "@/lib/smsParser";
+import { recordStorefrontStep } from "@/lib/storefrontFunnel";
 import {
   deleteRowFromSupabase,
   getSupabaseConfig,
@@ -450,6 +451,9 @@ export function StoreProvider({ children, initialSiteConfig }: {
 
   const addToCart = (product: DxfProduct) => {
     if (isFreeProduct(product)) return;
+    if (!isAdminAuthenticated && !cart.some((item) => item.product.id === product.id)) {
+      void recordStorefrontStep(paymentSettings, "add");
+    }
     setCart((prev) => {
       const exists = prev.find((i) => i.product.id === product.id);
       if (exists) return prev;

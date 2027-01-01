@@ -111,7 +111,9 @@ export default function CategoryLandingClient({
 
       {featuredProducts && featuredProducts.length > 0 && (
         <nav aria-labelledby="category-featured-products" className="space-y-3 rounded-2xl border border-[var(--dk-border)] bg-white p-4">
-          <h2 id="category-featured-products" className="text-sm font-extrabold text-[var(--dk-text)]">طرح‌های منتخب درب</h2>
+          <h2 id="category-featured-products" className="text-sm font-extrabold text-[var(--dk-text)]">
+            طرح‌های منتخب {category.slug === "doors-gates" ? "درب" : category.name}
+          </h2>
           <ul className="flex flex-wrap gap-2">
             {featuredProducts.map(({ slug, title }) => (
               <li key={slug}>

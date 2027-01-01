@@ -15,6 +15,7 @@ import {
   upsertOrderToSupabase,
 } from "@/lib/db";
 import { normalizeDigits } from "@/lib/smsParser";
+import { recordStorefrontStep } from "@/lib/storefrontFunnel";
 import { PaymentMethodType } from "@/types";
 import {
   X,
@@ -35,6 +36,7 @@ export default function CartDrawer() {
     coupons,
     paymentSettings,
     currentUser,
+    isAdminAuthenticated,
     isCartOpen,
     setIsCartOpen,
     removeFromCart,
@@ -132,6 +134,7 @@ export default function CartDrawer() {
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0 || isRedirecting) return;
+    if (!isAdminAuthenticated) void recordStorefrontStep(paymentSettings, "start");
     const normalizedPhone = sanitizeMobile(customerPhone);
     const normalizedTracking = normalizeDigits(trackingCode).trim();
     const normalizedCardLast4 = normalizeDigits(cardLast4).trim();
@@ -176,6 +179,9 @@ export default function CartDrawer() {
           return;
         }
         const order = result.data.order;
+        if (!isAdminAuthenticated) {
+          void recordStorefrontStep(paymentSettings, "order", { id: order.id, token: result.data.accessToken });
+        }
         saveCheckoutToken(order.id, result.data.accessToken);
         rememberCheckoutOrder(order);
         clearCart();

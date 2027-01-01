@@ -32,6 +32,7 @@ import AdCampaignManager from "@/components/admin/AdCampaignManager";
 import CustomerCrm from "@/components/admin/CustomerCrm";
 import DatabaseBackupCard from "@/components/admin/DatabaseBackupCard";
 import MembershipPriceSettings from "@/components/admin/MembershipPriceSettings";
+import StorefrontFunnel from "@/components/admin/StorefrontFunnel";
 import StlPreviewField from "@/components/admin/StlPreviewField";
 import ZahedanManager from "@/components/admin/ZahedanManager";
 import CorelCourseManager from "@/components/admin/CorelCourseManager";
@@ -804,6 +805,7 @@ export default function AdminPanelPage() {
 
       {activeTab === "dashboard" && (
         <section className="admin-dashboard space-y-5" aria-label="نمای کلی مدیریت فروشگاه">
+          <StorefrontFunnel paymentSettings={paymentSettings} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-black text-white">دسترسی سریع</h2>
             <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-700"

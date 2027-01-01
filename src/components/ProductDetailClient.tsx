@@ -10,6 +10,7 @@ import { formatToman, useStore } from "@/lib/store";
 import { downloadSampleDxf } from "@/lib/dxfGenerator";
 import { productImageAlt } from "@/lib/productImageAlt";
 import { getCategoryHref } from "@/lib/siteNavigation";
+import { recordStorefrontStep } from "@/lib/storefrontFunnel";
 import ProductArtwork from "./ProductArtwork";
 import DxfSvgThumb from "@/components/DxfSvgThumb";
 import StlPreview from "@/components/StlPreview";
@@ -50,6 +51,7 @@ export default function ProductDetailClient({ product, related }: Props) {
     productReviews,
     addProductReview,
     paymentSettings,
+    isAdminAuthenticated,
     currentUser,
     siteConfig,
   } = useStore();
@@ -95,6 +97,10 @@ export default function ProductDetailClient({ product, related }: Props) {
   const liveProduct = catalogLoaded
     ? products.find((p) => p.id === product.id || p.slug === product.slug) ?? product
     : product;
+  const isFree = isFreeProduct(liveProduct);
+  useEffect(() => {
+    if (!isFree && !isAdminAuthenticated) void recordStorefrontStep(paymentSettings, "view");
+  }, [isFree, isAdminAuthenticated, liveProduct.id, paymentSettings]);
   const liveRelated = catalogLoaded ? related.map(
     (item) => products.find((p) => p.id === item.id) ?? item
   ) : related;
@@ -441,6 +447,7 @@ export default function ProductDetailClient({ product, related }: Props) {
             <button
               type="button"
               onClick={handleAdd}
+              aria-describedby="product-payment-note"
               className="inline-flex items-center gap-2 rounded-xl bg-[var(--dk-red)] px-6 py-3 text-sm font-extrabold text-white hover:bg-[var(--dk-red-dark)] transition cursor-pointer"
             >
               {added ? (
@@ -451,10 +458,13 @@ export default function ProductDetailClient({ product, related }: Props) {
               ) : (
                 <>
                   <ShoppingCart className="h-4 w-4" />
-                  خرید و دانلود آنی {liveProduct.formats.join(" / ")}
+                  افزودن به سبد خرید
                 </>
               )}
             </button>
+            <p id="product-payment-note" className="basis-full text-xs leading-6 text-[var(--dk-muted)]">
+              دانلود پس از تأیید پرداخت از پنل کاربری انجام می‌شود. در پرداخت کارت‌به‌کارت، تأیید فیش با مدیر فروشگاه است.
+            </p>
           </div>
           )}
         </div>
