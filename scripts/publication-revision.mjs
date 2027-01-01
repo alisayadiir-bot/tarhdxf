@@ -48,8 +48,7 @@ async function main() {
   const posts = await rows("blog_posts", { select: "slug,data", order: "slug.asc" });
   const content = {
     settings: settings.map((r) => ({ id: r.id, data: r.id === "site_config" ? pick(r.data, siteFields) : r.data })),
-    products: products.filter((r) => /^(dxf-\d+|tdxf-\d{4,5}|laser-(ghab|panel|gol)-\d+)$/.test(r.id))
-      .map((r) => ({ id: r.id, data: pick(r.data, productFields) })),
+    products: products.map((r) => ({ id: r.id, data: pick(r.data, productFields) })),
     posts,
   };
   const revision = createHash("sha256").update(JSON.stringify(stable(content))).digest("hex");
@@ -69,9 +68,7 @@ async function main() {
     await writeFile("public/torob-products.json", JSON.stringify({ products: listings }));
     // Public slim catalog used by the client storefront when the live sync stalls.
     // Kept in sync here (prebuild) instead of writing files during page render.
-    const slimProducts = products
-      .filter((r) => /^(dxf-\d+|tdxf-\d{4,5}|laser-(ghab|panel|gol)-\d+)$/.test(r.id))
-      .map((r) => pick(r.data, productFields));
+    const slimProducts = products.map((r) => pick(r.data, productFields));
     await writeFile("public/catalog-slim.json", JSON.stringify(slimProducts));
     await writeFile("public/publication-revision.json", JSON.stringify({ revision }) + "\n");
     const candidates = products.filter((p) => /^(dxf-\d+|tdxf-\d{4,5})$/.test(p.id) &&
