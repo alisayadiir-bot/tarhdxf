@@ -4,6 +4,8 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import CustomerMembership from "@/components/CustomerMembership";
+import FreeDownloadAuthCard from "@/components/FreeDownloadAuthCard";
+import { readPendingFreeDownload } from "@/lib/freeDownloadFlow";
 import { formatToman, useStore } from "@/lib/store";
 import { useMembership, checkoutPrice } from "@/lib/membership";
 import { isFreeProduct } from "@/lib/freeProducts";
@@ -132,6 +134,48 @@ function CustomerPanelInner() {
   const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
   const plan = useMembership(paymentSettings);
   const accountId = plan?.accountId;
+  const intentParam = searchParams.get("intent");
+  const freeProductParam = searchParams.get("product");
+  const isFreeDownloadIntent = intentParam === "free-download";
+  const [freeAuthDismissed, setFreeAuthDismissed] = useState(false);
+  const [hasPendingFree, setHasPendingFree] = useState(false);
+  const [sessionEmail, setSessionEmail] = useState<string | null>(null);
+  const emailAccount = sessionEmail || plan?.email || null;
+  const showFreeDownloadAuth =
+    !freeAuthDismissed && (isFreeDownloadIntent || Boolean(freeProductParam) || hasPendingFree);
+
+  useEffect(() => {
+    setFreeAuthDismissed(false);
+    setHasPendingFree(Boolean(readPendingFreeDownload()));
+  }, [intentParam, freeProductParam]);
+
+  useEffect(() => {
+    const cfg = getSupabaseConfig(paymentSettings);
+    if (!cfg) {
+      setSessionEmail(null);
+      return;
+    }
+    const client = getCustomerClient(cfg);
+    let active = true;
+    void client.auth.getSession().then(({ data: { session } }) => {
+      if (active) setSessionEmail(session?.user?.email ?? null);
+    });
+    const {
+      data: { subscription },
+    } = client.auth.onAuthStateChange((_event, session) => {
+      if (active) setSessionEmail(session?.user?.email ?? null);
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [paymentSettings]);
+
+  useEffect(() => {
+    if (!isFreeDownloadIntent || typeof window === "undefined") return;
+    const el = document.getElementById("login");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [isFreeDownloadIntent, freeProductParam]);
   type RemoteOrder = StoreOrder & { accessToken: string; orderKind: string };
   const [history, setHistory] = useState<{ owner: string; orders: RemoteOrder[] }>();
   const [historyVersion, setHistoryVersion] = useState(0);
@@ -555,7 +599,15 @@ function CustomerPanelInner() {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 my-6">
       <div className="rounded-3xl border border-[#e0e0e2] bg-white text-[#0c0c0c] p-5 sm:p-8 shadow-sm space-y-6">
-        <CustomerMembership paidOrders={paidOrders} />
+        <FreeDownloadAuthCard
+          emailAccount={emailAccount}
+          productIdParam={freeProductParam}
+          isFreeDownloadIntent={isFreeDownloadIntent && !freeAuthDismissed}
+          onDismiss={() => {
+            setFreeAuthDismissed(true);
+            setHasPendingFree(false);
+          }}
+        />
         {gatewayBanner && (
           <div
             className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border p-4 text-xs sm:text-sm font-semibold ${
@@ -695,6 +747,7 @@ function CustomerPanelInner() {
         </div>
 
         {/* User Login / Account Card */}
+        <div id={showFreeDownloadAuth ? undefined : "login"} className="scroll-mt-24">
         {currentUser ? (
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-3.5">
             <div className="flex items-center gap-3">
@@ -840,6 +893,11 @@ function CustomerPanelInner() {
               </p>
             )}
           </div>
+        )}
+        </div>
+
+        {!(isFreeDownloadIntent && !freeAuthDismissed && !emailAccount) && (
+          <CustomerMembership paidOrders={paidOrders} />
         )}
 
         {activeTab === "overview" && (
