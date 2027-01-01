@@ -12,6 +12,10 @@ export default async function CategoryPageContent({ category, page = 1 }: { cate
   const { items, count } = categoryPages(await getPublishedProducts(), category.name);
   if (!Number.isInteger(page) || page < 1 || page > count) notFound();
   const current = items.slice((page - 1) * CATEGORY_PAGE_SIZE, page * CATEGORY_PAGE_SIZE);
+  const featuredProducts = page === 1 ? category.featuredProductSlugs?.flatMap((slug) => {
+    const product = items.find((item) => item.slug === slug);
+    return product ? [{ slug, title: product.title }] : [];
+  }) : undefined;
   const url = "https://tarhdxf.ir" + categoryPageHref(category.slug, page);
   const jsonLd = {
     "@context": "https://schema.org",
@@ -44,6 +48,7 @@ export default async function CategoryPageContent({ category, page = 1 }: { cate
     {category.slug === "3d-printing-stl" && page === 1 && <StlCategoryIntro />}
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}/>
     <div id={category.slug === "3d-printing-stl" ? "stl-products" : undefined}><CategoryLandingClient category={category} initialProducts={current} totalCount={items.length} pageNumber={page}
+      featuredProducts={featuredProducts}
       availableFormats={[...new Set(items.flatMap(p => p.formats))].sort()}
       availableMachines={[...new Set(items.flatMap(p => p.machines))]} /></div>
     {category.slug === "3d-printing-stl" && page === 1 && <StlCategoryGuide />}

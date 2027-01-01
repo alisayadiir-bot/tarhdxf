@@ -22,6 +22,7 @@ import {
 interface Props {
   category: CategorySeoInfo;
   initialProducts: DxfProduct[];
+  featuredProducts?: Pick<DxfProduct, "slug" | "title">[];
   totalCount: number;
   pageNumber: number;
   availableFormats: string[];
@@ -31,6 +32,7 @@ interface Props {
 export default function CategoryLandingClient({
   category,
   initialProducts,
+  featuredProducts,
   totalCount,
   pageNumber,
   availableFormats,
@@ -106,6 +108,21 @@ export default function CategoryLandingClient({
           </p>
         </div>
       </header>
+
+      {featuredProducts && featuredProducts.length > 0 && (
+        <nav aria-labelledby="category-featured-products" className="space-y-3 rounded-2xl border border-[var(--dk-border)] bg-white p-4">
+          <h2 id="category-featured-products" className="text-sm font-extrabold text-[var(--dk-text)]">طرح‌های منتخب درب</h2>
+          <ul className="flex flex-wrap gap-2">
+            {featuredProducts.map(({ slug, title }) => (
+              <li key={slug}>
+                <Link href={`/product/${slug}/`} className="block rounded-lg bg-[var(--dk-bg)] px-3 py-2 text-sm text-[var(--dk-text)] hover:text-[var(--dk-red)]">
+                  {title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
 
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--dk-border)] bg-white px-4 py-3 shadow-sm">
