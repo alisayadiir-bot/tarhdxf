@@ -10,8 +10,7 @@ alter table checkout_private.membership_pricing
 
 -- Legacy columns (single_price / member_price) are kept for backward compatibility only.
 update checkout_private.membership_pricing
-  set plan_price = 1000000,
-      single_price = greatest(single_price, 100000),
+  set single_price = greatest(single_price, 100000),
       member_price = greatest(500, least(member_price, 50000)),
       member_discount_percent = 50,
       plan_days = 30

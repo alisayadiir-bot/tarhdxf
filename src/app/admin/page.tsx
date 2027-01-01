@@ -31,6 +31,7 @@ import AdRequestManager from "@/components/admin/AdRequestManager";
 import AdCampaignManager from "@/components/admin/AdCampaignManager";
 import CustomerCrm from "@/components/admin/CustomerCrm";
 import DatabaseBackupCard from "@/components/admin/DatabaseBackupCard";
+import MembershipPriceSettings from "@/components/admin/MembershipPriceSettings";
 import StlPreviewField from "@/components/admin/StlPreviewField";
 import ZahedanManager from "@/components/admin/ZahedanManager";
 import CorelCourseManager from "@/components/admin/CorelCourseManager";
@@ -2737,6 +2738,7 @@ export default function AdminPanelPage() {
 
           {/* Backup & Torob Integration Boxes */}
           <div className="lg:col-span-5 space-y-5 h-fit">
+            <MembershipPriceSettings paymentSettings={paymentSettings} planPrice={plan?.planPrice} />
             <DatabaseBackupCard />
 
             <div className="rounded-2xl border border-cyan-500/30 bg-[#0b0e15] p-6 space-y-4">

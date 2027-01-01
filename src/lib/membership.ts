@@ -48,12 +48,14 @@ export function useMembership(settings: PaymentSettings) {
     });
     window.addEventListener("focus", refresh);
     window.addEventListener("membership-paid", refresh);
+    window.addEventListener("membership-pricing-changed", refresh);
     return () => {
       stopped = true;
       clearTimeout(timer);
       subscription.unsubscribe();
       window.removeEventListener("focus", refresh);
       window.removeEventListener("membership-paid", refresh);
+      window.removeEventListener("membership-pricing-changed", refresh);
     };
   }, [client]);
   return plan;

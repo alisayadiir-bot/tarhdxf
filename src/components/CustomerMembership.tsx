@@ -201,7 +201,7 @@ export default function CustomerMembership({ paidOrders }: { paidOrders?: StoreO
           )}
         </div>
         <span className="rounded-full bg-rose-700 px-3 py-1 text-xs font-bold text-white">
-          {plan ? `${formatToman(plan.planPrice)} / ${planDaysFa} روز` : "۱٬۰۰۰٬۰۰۰ تومان / ۳۰ روز"}
+          {plan ? `${formatToman(plan.planPrice)} / ${planDaysFa} روز` : "قیمت در حال بارگیری است"}
         </span>
       </div>
 

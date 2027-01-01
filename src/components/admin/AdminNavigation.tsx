@@ -28,7 +28,7 @@ export const sections = {
   seo: { label: "سئو و موتورهای خرید", icon: Search, keywords: "ترب دیجی کالا گوگل سرچ کنسول SEO" },
   "visual-builder": { label: "صفحه‌ساز بصری", icon: PanelsTopLeft, keywords: "ویجت چیدمان" },
   appearance: { label: "قالب، هدر و فوتر", icon: Palette, keywords: "ظاهر رنگ لوگو" },
-  settings: { label: "تنظیمات و داده‌ها", icon: Database, keywords: "پشتیبان دیتابیس سوپابیس" },
+  settings: { label: "تنظیمات و داده‌ها", icon: Database, keywords: "پشتیبان دیتابیس سوپابیس قیمت اشتراک" },
 };
 
 export type AdminTab = keyof typeof sections;

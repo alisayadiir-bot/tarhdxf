@@ -8,6 +8,8 @@ import { Download } from "lucide-react";
 import { usePublicCatalog } from "@/lib/usePublicCatalog";
 import { isFreeProduct } from "@/lib/freeProducts";
 import { createProductSearch } from "@/lib/productSearch";
+import { formatToman, useStore } from "@/lib/store";
+import { membershipDiscountPercent, useMembership } from "@/lib/membership";
 import type { DxfProduct } from "@/types";
 
 const PAGE_SIZE = 24;
@@ -17,6 +19,8 @@ export default function FreeProductCatalog({ initialProducts, total }: {
   total: number;
 }) {
   const { catalog, complete, failed } = usePublicCatalog(initialProducts);
+  const { paymentSettings } = useStore();
+  const plan = useMembership(paymentSettings);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [format, setFormat] = useState("");
@@ -39,7 +43,8 @@ export default function FreeProductCatalog({ initialProducts, total }: {
         {count.toLocaleString("fa-IR")} طرح رایگان برای برش لیزر و CNC
       </h1>
       <p className="mt-2 max-w-3xl text-xs sm:text-sm text-emerald-50/90 leading-7">
-        پیش‌نمایش هر طرح را ببینید و پس از ثبت‌نام یا ورود با ایمیل، فایل را رایگان دانلود کنید. با اشتراک ۳۰روزه (۱٬۰۰۰٬۰۰۰ تومان)، همهٔ طرح‌های پولی با ۵۰٪ تخفیف (نصف قیمت) در دسترس هستند.
+        پیش‌نمایش هر طرح را ببینید و پس از ثبت‌نام یا ورود با ایمیل، فایل را رایگان دانلود کنید.
+        {plan && ` با اشتراک ${(plan.planDays ?? 30).toLocaleString("fa-IR")}روزه (${formatToman(plan.planPrice)})، طرح‌های مشمول را با ${membershipDiscountPercent(plan).toLocaleString("fa-IR")}٪ تخفیف بخرید.`}
       </p>
     </section>
     <section aria-label="جست‌وجو در طرح‌های رایگان" className="grid grid-cols-2 items-center gap-3 sm:grid-cols-[2fr_1fr_1fr]">
