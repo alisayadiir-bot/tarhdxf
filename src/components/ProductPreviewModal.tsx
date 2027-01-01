@@ -3,7 +3,7 @@
 import { useMembership, memberPrice } from "@/lib/membership";
 import { isFreeProduct, productDescription } from "@/lib/freeProducts";
 import FreeDownload from "./FreeDownload";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { DxfProduct } from "@/types";
 import { formatToman, useStore } from "@/lib/store";
@@ -27,11 +27,9 @@ export default function ProductPreviewModal({ product: selected, onClose }: Prop
   const { addToCart, paymentSettings, products, catalogLoaded } = useStore();
   const product = selected && catalogLoaded ? products.find(p => p.id === selected.id) ?? selected : selected;
   const plan = useMembership(paymentSettings);
-  const [license, setLicense] = useState<"personal" | "commercial">("personal");
 
   useEffect(() => {
     if (!product) return;
-    setLicense("personal");
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -48,9 +46,7 @@ export default function ProductPreviewModal({ product: selected, onClose }: Prop
   if (!product) return null;
 
   const subscriptionPrice = memberPrice(product, plan);
-  const finalPrice = Math.round(
-    product.price * (license === "commercial" ? 1.8 : 1)
-  );
+  const finalPrice = product.price;
 
   return (
     <div
@@ -152,41 +148,11 @@ export default function ProductPreviewModal({ product: selected, onClose }: Prop
               </div>
             </div>
 
-            {!isFreeProduct(product) && (
-
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setLicense("personal")}
-                  className={`rounded-xl border p-2.5 text-right transition cursor-pointer ${
-                    license === "personal"
-                      ? "border-[#ef394e] bg-[#ef394e]/5 text-[#0c0c0c]"
-                      : "border-[#e0e0e2] bg-white text-[#62666d]"
-                  }`}
-                >
-                  <div className="font-bold">لایسنس شخصی / تک‌کارگاه</div>
-                  <div className="text-[11px] text-[#81858b]">استفاده در یک کارگاه (فایل دانلودی آماده برش)</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLicense("commercial")}
-                  className={`rounded-xl border p-2.5 text-right transition cursor-pointer ${
-                    license === "commercial"
-                      ? "border-[#ef394e] bg-[#ef394e]/5 text-[#0c0c0c]"
-                      : "border-[#e0e0e2] bg-white text-[#62666d]"
-                  }`}
-                >
-                  <div className="font-bold">لایسنس تجاری و تولید انبوه (۱.۸×)</div>
-                  <div className="text-[11px] text-[#81858b]">مجوز تولید انبوه و فروش محصول نهایی</div>
-                </button>
-              </div>
-            )}
-
             {/* Price & CTA */}
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#f0f0f1] pt-4">
               {isFreeProduct(product) ? <FreeDownload id={product.id} /> : (
               <div>
-                {product.originalPrice && license === "personal" && (
+                {product.originalPrice && (
                   <span className="block text-xs text-[#a1a3a8] line-through tabular-nums">
                     {formatToman(product.originalPrice)}
                   </span>
@@ -194,7 +160,7 @@ export default function ProductPreviewModal({ product: selected, onClose }: Prop
                 <span className="text-2xl font-black text-[#0c0c0c] tabular-nums">
                   {formatToman(finalPrice)}
                 </span>
-                {license === "personal" && subscriptionPrice !== product.price && (
+                {subscriptionPrice !== product.price && (
                   <span className="block text-sm font-bold text-emerald-700 tabular-nums">
                     قیمت فعلی {formatToman(subscriptionPrice)}
                   </span>
@@ -213,7 +179,7 @@ export default function ProductPreviewModal({ product: selected, onClose }: Prop
                 {!isFreeProduct(product) && <button
                   type="button"
                   onClick={() => {
-                    addToCart(product, license);
+                    addToCart(product);
                     onClose();
                   }}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#ef394e] px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-[#d91e36] transition cursor-pointer"

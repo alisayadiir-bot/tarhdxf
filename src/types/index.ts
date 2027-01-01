@@ -50,7 +50,6 @@ export interface DxfProduct {
 
 export interface CartItem {
   product: DxfProduct;
-  license: "personal" | "commercial";
 }
 
 export type CustomOrderStatus =

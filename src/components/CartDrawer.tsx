@@ -38,7 +38,6 @@ export default function CartDrawer() {
     isCartOpen,
     setIsCartOpen,
     removeFromCart,
-    updateLicense,
     checkoutCardToCard,
     rememberCheckoutOrder,
     clearCart,
@@ -91,10 +90,7 @@ export default function CartDrawer() {
 
   if (!isCartOpen) return null;
 
-  const subtotal = cart.reduce((sum, item) => {
-    const mult = item.license === "commercial" ? 1.8 : 1;
-    return sum + Math.round((memberPrice(item.product, plan)) * mult);
-  }, 0);
+  const subtotal = cart.reduce((sum, item) => sum + Math.round(memberPrice(item.product, plan)), 0);
 
   const total =
     appliedPercent > 0
@@ -155,7 +151,7 @@ export default function CartDrawer() {
           ? (await getCustomerClient(cfg).auth.getSession()).data.session : null;
         const result = await createServerCheckout(cfg, {
           customerAccessToken: session?.access_token,
-          items: cart.map(({ product, license }) => ({ productId: product.id, license })),
+          items: cart.map(({ product }) => ({ productId: product.id, license: "personal" })),
           coupon: appliedCoupon,
           customerName: customerName.trim(),
           customerPhone: normalizedPhone,
@@ -367,9 +363,7 @@ export default function CartDrawer() {
             <>
               <div className="space-y-3">
                 {cart.map((item) => {
-                  const itemPrice = Math.round(
-                    (memberPrice(item.product, plan)) * (item.license === "commercial" ? 1.8 : 1)
-                  );
+                  const itemPrice = Math.round(memberPrice(item.product, plan));
                   return (
                     <div
                       key={item.product.id}
@@ -390,31 +384,6 @@ export default function CartDrawer() {
                           className="rounded-lg p-1.5 text-[#81858b] hover:bg-rose-50 hover:text-[#ef394e] transition"
                         >
                           <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <button
-                          type="button"
-                          onClick={() => updateLicense(item.product.id, "personal")}
-                          className={`rounded-lg border px-2.5 py-1.5 font-semibold transition cursor-pointer ${
-                            item.license === "personal"
-                              ? "border-[#ef394e] bg-[#ef394e]/5 text-[#ef394e]"
-                              : "border-[#e0e0e2] text-[#62666d]"
-                          }`}
-                        >
-                          لایسنس شخصی / تک‌کارگاه
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => updateLicense(item.product.id, "commercial")}
-                          className={`rounded-lg border px-2.5 py-1.5 font-semibold transition cursor-pointer ${
-                            item.license === "commercial"
-                              ? "border-[#ef394e] bg-[#ef394e]/5 text-[#ef394e]"
-                              : "border-[#e0e0e2] text-[#62666d]"
-                          }`}
-                        >
-                          لایسنس تجاری و تولید انبوه (۱.۸×)
                         </button>
                       </div>
 

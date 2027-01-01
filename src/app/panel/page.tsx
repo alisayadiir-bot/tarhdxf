@@ -289,7 +289,7 @@ function CustomerPanelInner() {
           }
           if (paidOrder && !alreadyPaidLocally && !res.alreadyPaid) {
             for (const item of cartRef.current) {
-              if (paidOrder.items.some(line => line.productId === item.product.id && line.license === item.license)) {
+              if (paidOrder.items.some(line => line.productId === item.product.id)) {
                 removeFromCart(item.product.id);
               }
             }
@@ -1185,7 +1185,7 @@ function CustomerPanelInner() {
                           <p className="text-sm font-extrabold text-[#0c0c0c] line-clamp-2 leading-6">{file.title}</p>
                         )}
                         <p className="text-[11px] text-[#62666d]">
-                          لایسنس: {file.license === "commercial" ? "تجاری کارگاهی" : "شخصی"} · خرید: {file.createdAt}
+                          خرید: {file.createdAt}
                         </p>
                       </div>
                       <button
@@ -1333,12 +1333,6 @@ function CustomerPanelInner() {
                               <p className="text-sm font-bold text-[#0c0c0c] truncate">
                                 {item.title}
                               </p>
-                              <p className="text-xs text-[#62666d]">
-                                لایسنس:{" "}
-                                {item.license === "commercial"
-                                  ? "تجاری کارگاهی"
-                                  : "شخصی"}
-                              </p>
                             </div>
                           </div>
 
@@ -1434,7 +1428,7 @@ function CustomerPanelInner() {
                         {isFreeProduct(product) ? <FreeDownload id={product.id} /> : <button
                           type="button"
                           onClick={() => {
-                            addToCart(product, "personal");
+                            addToCart(product);
                             setIsCartOpen(true);
                           }}
                           className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold text-white hover:opacity-90 transition cursor-pointer"

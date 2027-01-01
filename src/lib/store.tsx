@@ -111,9 +111,8 @@ interface StoreContextValue {
   logoutUser: () => void;
   loginAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   logoutAdmin: () => void;
-  addToCart: (product: DxfProduct, license?: "personal" | "commercial") => void;
+  addToCart: (product: DxfProduct) => void;
   removeFromCart: (productId: string) => void;
-  updateLicense: (productId: string, license: "personal" | "commercial") => void;
   checkoutCardToCard: (payload: CardCheckoutPayload, options?: { preserveCart?: boolean }) => StoreOrder;
   rememberCheckoutOrder: (order: StoreOrder) => void;
   clearCart: () => void;
@@ -287,7 +286,9 @@ export function StoreProvider({ children, initialSiteConfig }: {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.products)) setProducts(addMissingSiteProducts(parsed.products));
-        if (Array.isArray(parsed.cart)) setCart(parsed.cart);
+        if (Array.isArray(parsed.cart)) {
+          setCart(parsed.cart.map(({ product }: CartItem) => ({ product })));
+        }
         if (Array.isArray(parsed.orders)) setOrders(parsed.orders);
         if (Array.isArray(parsed.customRequests))
           setCustomRequests(parsed.customRequests);
@@ -447,15 +448,12 @@ export function StoreProvider({ children, initialSiteConfig }: {
     return () => { active = false; subscription.unsubscribe(); clearInterval(interval); };
   }, [hydrated, paymentSettings.supabaseUrl, paymentSettings.supabaseAnonKey]);
 
-  const addToCart = (
-    product: DxfProduct,
-    license: "personal" | "commercial" = "personal"
-  ) => {
+  const addToCart = (product: DxfProduct) => {
     if (isFreeProduct(product)) return;
     setCart((prev) => {
       const exists = prev.find((i) => i.product.id === product.id);
       if (exists) return prev;
-      return [...prev, { product, license }];
+      return [...prev, { product }];
     });
   };
 
@@ -463,23 +461,11 @@ export function StoreProvider({ children, initialSiteConfig }: {
     setCart((prev) => prev.filter((i) => i.product.id !== productId));
   };
 
-  const updateLicense = (
-    productId: string,
-    license: "personal" | "commercial"
-  ) => {
-    setCart((prev) =>
-      prev.map((i) => (i.product.id === productId ? { ...i, license } : i))
-    );
-  };
-
   const checkoutCardToCard = (
     payload: CardCheckoutPayload,
     options: { preserveCart?: boolean } = {}
   ): StoreOrder => {
-    const subtotal = cart.reduce((sum, item) => {
-      const mult = item.license === "commercial" ? 1.8 : 1;
-      return sum + Math.round(item.product.price * mult);
-    }, 0);
+    const subtotal = cart.reduce((sum, item) => sum + Math.round(item.product.price), 0);
     const pct = payload.discountPercent || 0;
     const total = pct > 0 ? Math.round(subtotal * (1 - pct / 100)) : subtotal;
 
@@ -497,10 +483,8 @@ export function StoreProvider({ children, initialSiteConfig }: {
       items: cart.map((c) => ({
         productId: c.product.id,
         title: c.product.title,
-        price: Math.round(
-          c.product.price * (c.license === "commercial" ? 1.8 : 1)
-        ),
-        license: c.license,
+        price: Math.round(c.product.price),
+        license: "personal",
         pattern: c.product.pattern,
       })),
       total,
@@ -1183,7 +1167,6 @@ export function StoreProvider({ children, initialSiteConfig }: {
         logoutAdmin,
         addToCart,
         removeFromCart,
-        updateLicense,
         checkoutCardToCard,
         rememberCheckoutOrder,
         clearCart,

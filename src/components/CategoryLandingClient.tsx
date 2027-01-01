@@ -64,7 +64,7 @@ export default function CategoryLandingClient({
       });
   }, [products, catalogLoaded, plan, productReviews, initialProducts, category.name, sortBy]);
   const handleQuickBuy = (product: DxfProduct) => {
-    addToCart(product, "personal");
+    addToCart(product);
     setAddedId(product.id);
     setTimeout(() => {
       setAddedId((prev) => (prev === product.id ? null : prev));

@@ -3,16 +3,16 @@ import Link from "next/link";
 import { FileText, ShieldCheck, RefreshCw, Scale, Lock } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "قوانین و مقررات، لایسنس و حریم خصوصی",
+  title: "قوانین و مقررات و حریم خصوصی",
   description:
-    "شرایط استفاده از فروشگاه tarhdxf، خرید و دانلود محصولات دیجیتال، قوانین لایسنس شخصی و تجاری و سیاست حریم خصوصی کاربران.",
+    "شرایط استفاده از فروشگاه tarhdxf، خرید و دانلود محصولات دیجیتال، شرایط استفاده از فایل‌ها و سیاست حریم خصوصی کاربران.",
   alternates: {
     canonical: "https://tarhdxf.ir/terms/",
   },
   openGraph: {
     title: "قوانین و مقررات | tarhdxf",
     description:
-      "قوانین خرید فایل‌های دیجیتال DXF، محدودیت‌های لایسنس و حفظ حریم خصوصی.",
+      "قوانین خرید فایل‌های دیجیتال DXF، محدودیت‌های توزیع فایل و حفظ حریم خصوصی.",
     url: "https://tarhdxf.ir/terms/",
     type: "website",
   },
@@ -39,11 +39,9 @@ const SECTIONS = [
   },
   {
     icon: Scale,
-    title: "۳. قوانین لایسنس شخصی و تجاری",
+    title: "۳. شرایط استفاده از فایل‌ها",
     items: [
-      "لایسنس شخصی صرفاً برای اجرای محدود و غیرانبوه توسط خریدار در کارگاه یا پروژه شخصی صادر می‌شود.",
-      "لایسنس تجاری به کارگاه اجازه می‌دهد محصول فیزیکی برش‌خورده از روی فایل را به‌صورت تجاری تولید و به مشتریان خود بفروشد.",
-      "در هر دو نوع لایسنس، فروش مجدد، واگذاری رایگان، آپلود در کانال‌ها و سایت‌های دیگر یا توزیع فایل خام DXF/DWG/CDR/SVG اکیداً ممنوع است.",
+      "فروش مجدد، واگذاری رایگان، آپلود در کانال‌ها و سایت‌های دیگر یا توزیع فایل خام DXF/DWG/CDR/SVG اکیداً ممنوع است.",
     ],
   },
   {
@@ -67,11 +65,11 @@ export default function TermsPage() {
           قوانین و حقوق مصرف‌کننده
         </span>
         <h1 className="mt-3 text-2xl sm:text-3xl font-black leading-snug">
-          قوانین و مقررات، لایسنس و حریم خصوصی
+          قوانین و مقررات و حریم خصوصی
         </h1>
         <p className="mt-2 max-w-2xl text-xs sm:text-sm text-gray-300 leading-7">
           برای شفافیت کامل میان فروشگاه tarhdxf و کارگاه‌های همکار، ضوابط خرید فایل‌های دیجیتال،
-          شرایط استفاده و لایسنس‌ها در ادامه آمده است.
+          شرایط خرید و استفاده از فایل‌ها در ادامه آمده است.
         </p>
       </section>
 
@@ -100,7 +98,7 @@ export default function TermsPage() {
       {/* Footer note */}
       <section className="rounded-2xl border border-[#e0e0e2] bg-white p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#62666d]">
         <p>
-          در صورت بروز هرگونه ابهام درباره قوانین یا لایسنس، پیش از خرید با پشتیبانی تماس بگیرید.
+          در صورت بروز هرگونه ابهام درباره شرایط استفاده، پیش از خرید با پشتیبانی تماس بگیرید.
         </p>
         <div className="flex gap-2 shrink-0">
           <Link

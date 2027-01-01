@@ -54,7 +54,6 @@ export default function ProductDetailClient({ product, related }: Props) {
     siteConfig,
   } = useStore();
 
-  const [license, setLicense] = useState<"personal" | "commercial">("personal");
   const [added, setAdded] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -112,12 +111,10 @@ export default function ProductDetailClient({ product, related }: Props) {
 
   const plan = useMembership(paymentSettings);
   const subscriptionPrice = memberPrice(liveProduct, plan);
-  const finalPrice = Math.round(
-    liveProduct.price * (license === "commercial" ? 1.8 : 1)
-  );
+  const finalPrice = liveProduct.price;
 
   const handleAdd = () => {
-    addToCart(liveProduct, license);
+    addToCart(liveProduct);
     setAdded(true);
     setIsCartOpen(true);
     setTimeout(() => setAdded(false), 1800);
@@ -272,7 +269,7 @@ export default function ProductDetailClient({ product, related }: Props) {
             </div>
           </div>
           {!isFreeProduct(liveProduct) && <a href="#purchase-options" className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--dk-red)] px-4 text-sm font-bold text-white lg:hidden">
-            انتخاب لایسنس و مشاهده قیمت
+            مشاهده قیمت و خرید
           </a>}
         </div>
 
@@ -408,56 +405,12 @@ export default function ProductDetailClient({ product, related }: Props) {
               </button>}
             </div>
 
-            {/* License selector */}
-            {!isFreeProduct(liveProduct) && (
-              <div id="purchase-options" className="scroll-mt-40 space-y-2">
-                <span className="text-xs font-bold text-[var(--dk-text)]">
-                  انتخاب نوع لایسنس:
-                </span>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    aria-pressed={license === "personal"}
-                    onClick={() => setLicense("personal")}
-                    className={`rounded-xl border p-3 text-right transition cursor-pointer ${
-                      license === "personal"
-                        ? "border-[var(--dk-red)] bg-[var(--dk-red)]/5"
-                        : "border-[var(--dk-border)] hover:border-[var(--dk-red)]/40"
-                    }`}
-                  >
-                    <p className="text-xs font-bold text-[var(--dk-text)]">
-                      لایسنس شخصی / تک‌کارگاه
-                    </p>
-                    <p className="text-[10px] text-[var(--dk-muted)] mt-0.5">
-                      استفاده در یک کارگاه (فایل دانلودی آماده برش)
-                    </p>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={license === "commercial"}
-                    onClick={() => setLicense("commercial")}
-                    className={`rounded-xl border p-3 text-right transition cursor-pointer ${
-                      license === "commercial"
-                        ? "border-[var(--dk-red)] bg-[var(--dk-red)]/5"
-                        : "border-[var(--dk-border)] hover:border-[var(--dk-red)]/40"
-                    }`}
-                  >
-                    <p className="text-xs font-bold text-[var(--dk-text)]">
-                      لایسنس تجاری و تولید انبوه (۱.۸×)
-                    </p>
-                    <p className="text-[10px] text-[var(--dk-muted)] mt-0.5">
-                      مجوز تولید انبوه و فروش محصول نهایی
-                    </p>
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
 
           {!isFreeProduct(liveProduct) && (
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--dk-soft)] pt-4">
+          <div id="purchase-options" className="scroll-mt-40 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--dk-soft)] pt-4">
             <div>
-              {liveProduct.originalPrice && license === "personal" && (
+              {liveProduct.originalPrice && (
                 <span className="block text-xs text-[#a1a3a8] line-through tabular-nums">
                   {formatToman(liveProduct.originalPrice)}
                 </span>
@@ -465,7 +418,7 @@ export default function ProductDetailClient({ product, related }: Props) {
               <span className="text-2xl font-black text-[var(--dk-text)] tabular-nums">
                 {formatToman(finalPrice)}
               </span>
-              {license === "personal" && subscriptionPrice !== liveProduct.price && <span className="block text-sm font-bold text-emerald-700">قیمت فعلی {formatToman(subscriptionPrice)}</span>}
+              {subscriptionPrice !== liveProduct.price && <span className="block text-sm font-bold text-emerald-700">قیمت فعلی {formatToman(subscriptionPrice)}</span>}
             </div>
 
             <button

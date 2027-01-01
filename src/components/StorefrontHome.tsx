@@ -152,7 +152,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
   const activeSlide = heroSlides[heroSlide] ?? products[0];
 
   const handleQuickBuy = (product: DxfProduct) => {
-    addToCart(product, "personal");
+    addToCart(product);
     setAddedId(product.id);
     setTimeout(() => {
       setAddedId((prev) => (prev === product.id ? null : prev));
