@@ -33,13 +33,13 @@ export default function FreeProductCatalog({ initialProducts, total }: {
   return <>
     <section className="rounded-3xl bg-gradient-to-l from-[#064e3b] via-[#047857] to-[#065f46] p-7 sm:p-10 text-white shadow-sm">
       <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold">
-        <Download className="h-3.5 w-3.5" /> دانلود آنی • بدون نیاز به ثبت‌نام
+        <Download className="h-3.5 w-3.5" /> مخصوص اعضای ثبت‌نام‌شده • عضویت رایگان
       </span>
       <h1 className="mt-3 text-2xl sm:text-3xl font-black leading-snug">
         {count.toLocaleString("fa-IR")} طرح رایگان برای برش لیزر و CNC
       </h1>
       <p className="mt-2 max-w-3xl text-xs sm:text-sm text-emerald-50/90 leading-7">
-        پیش‌نمایش هر طرح را ببینید و فایل آن را دانلود کنید. فرمت فایل کنار هر طرح درج شده است.
+        پیش‌نمایش هر طرح را ببینید و پس از ثبت‌نام یا ورود با ایمیل، فایل را رایگان دانلود کنید. با اشتراک ۳۰روزه (۱٬۰۰۰٬۰۰۰ تومان)، همهٔ طرح‌های پولی با ۵۰٪ تخفیف (نصف قیمت) در دسترس هستند.
       </p>
     </section>
     <section aria-label="جست‌وجو در طرح‌های رایگان" className="grid grid-cols-2 items-center gap-3 sm:grid-cols-[2fr_1fr_1fr]">

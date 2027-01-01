@@ -7,7 +7,7 @@ import { getPublishedProducts } from "@/data/publishedCatalog";
 import { isFreeProduct } from "@/lib/freeProducts";
 
 const freeTitle = "دانلود رایگان طرح CNC و فایل برش لیزر DXF و CDR";
-const freeDescription = "طرح‌های رایگان برش لیزر و سی‌ان‌سی را بر اساس دسته و فرمت فیلتر کنید. پیش‌نمایش هر طرح را ببینید و فایل را بدون ثبت‌نام دانلود کنید.";
+const freeDescription = "طرح‌های رایگان برش لیزر و سی‌ان‌سی را بر اساس دسته و فرمت فیلتر کنید. پیش‌نمایش هر طرح را ببینید و پس از ثبت‌نام و ورود با ایمیل، فایل را رایگان دانلود کنید.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const preview = (await getPublishedProducts()).find(p => isFreeProduct(p) && p.previewImage);

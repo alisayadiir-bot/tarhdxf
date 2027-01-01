@@ -72,13 +72,7 @@ export default function DatabaseBackupCard() {
           cardNumber: paymentSettings.cardNumber,
           cardHolder: paymentSettings.cardHolder,
           bankName: paymentSettings.bankName,
-          snappPayEnabled: paymentSettings.snappPayEnabled,
-          digipayEnabled: paymentSettings.digipayEnabled,
-          zarinpalEnabled: paymentSettings.zarinpalEnabled,
           bitpayEnabled: paymentSettings.bitpayEnabled,
-          zibalEnabled: paymentSettings.zibalEnabled,
-          paypingEnabled: paymentSettings.paypingEnabled,
-          gatewaySandbox: paymentSettings.gatewaySandbox,
         };
 
     const payload = {

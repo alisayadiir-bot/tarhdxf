@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { createServerCheckout, getSupabaseConfig, requestBitpayPayment, saveCheckoutToken } from "@/lib/db";
 import { getCustomerClient, membershipEnabled } from "@/lib/customerAuth";
-import { useMembership } from "@/lib/membership";
+import { useMembership, membershipDiscountPercent } from "@/lib/membership";
 import { formatToman, useStore } from "@/lib/store";
 import { normalizeDigits } from "@/lib/smsParser";
 import type { StoreOrder } from "@/types";
@@ -16,12 +16,13 @@ function sanitizeMobile(value: string): string {
   return digits.slice(0, 11);
 }
 
-function formatRemaining(expiresAt: string, nowMs: number) {
+function formatRemaining(expiresAt: string, nowMs: number, planDays = 30) {
   const diffMs = Math.max(0, Date.parse(expiresAt) - nowMs);
   const totalHours = Math.floor(diffMs / 3_600_000);
   const days = Math.floor(totalHours / 24);
   const hours = totalHours % 24;
-  const percent = Math.min(100, Math.max(4, Math.round((diffMs / (30 * 86_400_000)) * 100)));
+  const totalMs = Math.max(1, planDays) * 86_400_000;
+  const percent = Math.min(100, Math.max(4, Math.round((diffMs / totalMs) * 100)));
   const label =
     days > 0
       ? `${days.toLocaleString("fa-IR")} روز${hours > 0 ? ` و ${hours.toLocaleString("fa-IR")} ساعت` : ""}`
@@ -74,28 +75,29 @@ export default function CustomerMembership({ paidOrders }: { paidOrders?: StoreO
   }, [account]);
 
   const effectiveOrders = paidOrders ?? orders.filter((o) => o.status === "paid");
-  const discountPerDesign = plan ? Math.max(0, plan.singlePrice - plan.memberPrice) : 50_000;
+  const discountPercent = membershipDiscountPercent(plan);
 
   const savingsStats = useMemo(() => {
-    if (!plan || discountPerDesign <= 0) return { discountedItems: 0, totalSaved: 0 };
+    if (!plan || discountPercent <= 0) return { discountedItems: 0, totalSaved: 0 };
     let discountedItems = 0;
+    let totalSaved = 0;
     for (const order of effectiveOrders) {
       for (const item of order.items) {
-        if (item.price > 0 && item.price <= plan.memberPrice) {
+        if (item.listPrice && item.listPrice > item.price && item.price > 0) {
           discountedItems += 1;
+          totalSaved += item.listPrice - item.price;
         }
       }
     }
-    return {
-      discountedItems,
-      totalSaved: discountedItems * discountPerDesign,
-    };
-  }, [effectiveOrders, plan, discountPerDesign]);
+    return { discountedItems, totalSaved };
+  }, [effectiveOrders, plan, discountPercent]);
 
   if (!client || !cfg) return null;
 
+  const planDays = plan?.planDays && plan.planDays > 0 ? plan.planDays : 30;
+  const planDaysFa = planDays.toLocaleString("fa-IR");
   const isActive = Boolean(plan?.expiresAt && Date.parse(plan.expiresAt) > nowMs);
-  const remaining = isActive && plan?.expiresAt ? formatRemaining(plan.expiresAt, nowMs) : null;
+  const remaining = isActive && plan?.expiresAt ? formatRemaining(plan.expiresAt, nowMs, planDays) : null;
   const isExpiringSoon = Boolean(remaining && remaining.days <= 5);
 
   const effectiveName = (hasCompleteProfile && !editingBuyer ? profileName : name).trim();
@@ -163,8 +165,8 @@ export default function CustomerMembership({ paidOrders }: { paidOrders?: StoreO
 
   if (plan?.eligibleCount === 0) return (
     <section id="membership" className="scroll-mt-24 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm leading-7 text-emerald-950">
-      <h2 className="font-black">دانلود بدون اشتراک</h2>
-      <p>فعلاً طرحی با تخفیف اشتراک وجود ندارد و خرید و تمدید اشتراک متوقف است.</p>
+      <h2 className="font-black">وضعیت اشتراک ویژه</h2>
+      <p>در حال حاضر طرح مشمول تخفیف اشتراک در کاتالوگ ثبت نشده است؛ برای دانلود طرح‌های رایگان با ایمیل وارد حساب کاربری شوید.</p>
       {isActive && plan.expiresAt && <p>اعتبار اشتراک فعلی شما تا {new Date(plan.expiresAt).toLocaleDateString("fa-IR")} است.</p>}
       <Link className="mt-2 inline-block font-bold underline" href="/free/">مشاهدهٔ طرح‌های رایگان</Link>
     </section>
@@ -177,12 +179,12 @@ export default function CustomerMembership({ paidOrders }: { paidOrders?: StoreO
           ? "border-emerald-200 bg-gradient-to-br from-emerald-50/80 via-white to-emerald-50/40"
           : "border-rose-200 bg-rose-50/80"
       }`}
-      aria-label="مدیریت و خرید اشتراک ۳۰روزه"
+      aria-label={`مدیریت و خرید اشتراک ${planDaysFa}روزه`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-extrabold text-[#111827]">
-            {isActive ? "مدیریت اشتراک ویژه ۳۰روزه" : "خرید اشتراک ویژه ۳۰روزه"}
+            {isActive ? `مدیریت اشتراک ویژه ${planDaysFa}روزه` : `خرید اشتراک ویژه ${planDaysFa}روزه`}
           </h2>
           {isActive ? (
             <span
@@ -199,7 +201,7 @@ export default function CustomerMembership({ paidOrders }: { paidOrders?: StoreO
           )}
         </div>
         <span className="rounded-full bg-rose-700 px-3 py-1 text-xs font-bold text-white">
-          {plan ? `${formatToman(plan.planPrice)} / ماه` : "۵۰,۰۰۰ تومان / ماه"}
+          {plan ? `${formatToman(plan.planPrice)} / ${planDaysFa} روز` : "۱٬۰۰۰٬۰۰۰ تومان / ۳۰ روز"}
         </span>
       </div>
 
@@ -207,12 +209,12 @@ export default function CustomerMembership({ paidOrders }: { paidOrders?: StoreO
         <div className="rounded-xl border border-black/10 bg-white p-3.5">
           <p className="text-[11px] font-semibold text-[#62666d]">تخفیف هر خرید</p>
           <p className="mt-1 text-base font-black text-rose-700">
-            {formatToman(discountPerDesign)} کاهش در هر طرح
+            {discountPercent.toLocaleString("fa-IR")}٪ تخفیف روی هر طرح
           </p>
           <p className="mt-1 text-xs text-[#62666d]">
             {plan
-              ? `به‌جای ${formatToman(plan.singlePrice)} ← ${formatToman(plan.memberPrice)} (${plan.eligibleCount.toLocaleString("fa-IR")} طرح مشمول)`
-              : "نصف قیمت برای طرح‌های مشمول"}
+              ? `قیمت هر طرح برای اعضای فعال ${discountPercent.toLocaleString("fa-IR")}٪ کمتر محاسبه می‌شود (${plan.eligibleCount.toLocaleString("fa-IR")} طرح مشمول)`
+              : "قیمت اعضا روی همهٔ طرح‌های غیررایگان اعمال می‌شود"}
           </p>
         </div>
 
@@ -235,7 +237,7 @@ export default function CustomerMembership({ paidOrders }: { paidOrders?: StoreO
             <>
               <p className="mt-1 text-base font-black text-[#111827]">۰ روز (غیرفعال)</p>
               <p className="mt-1 text-xs text-[#62666d]">
-                بلافاصله پس از پرداخت، ۳۰ روز کامل فعال می‌شود.
+                بلافاصله پس از پرداخت، {planDaysFa} روز کامل فعال می‌شود.
               </p>
             </>
           )}
@@ -251,14 +253,14 @@ export default function CustomerMembership({ paidOrders }: { paidOrders?: StoreO
                 {formatToman(savingsStats.totalSaved)}
               </p>
               <p className="mt-1 text-xs text-[#62666d]">
-                از {savingsStats.discountedItems.toLocaleString("fa-IR")} طرح خریداری‌شده با قیمت اشتراک
+                از {savingsStats.discountedItems.toLocaleString("fa-IR")} طرح خریداری‌شده با تخفیف اشتراک
               </p>
             </>
           ) : (
             <>
               <p className="mt-1 text-base font-black text-[#111827]">با اولین خرید جبران می‌شود</p>
               <p className="mt-1 text-xs text-[#62666d]">
-                با خرید ۱ طرح، {formatToman(discountPerDesign)} تخفیف می‌گیرید و از طرح دوم سود خالص است.
+                هر خرید با اشتراک {discountPercent.toLocaleString("fa-IR")}٪ ارزان‌تر می‌شود؛ با چند خرید، هزینهٔ اشتراک جبران می‌شود.
               </p>
             </>
           )}
@@ -373,8 +375,8 @@ export default function CustomerMembership({ paidOrders }: { paidOrders?: StoreO
             ? "در حال اتصال به درگاه…"
             : account
               ? isActive
-                ? "تمدید ۳۰روزه با بیت‌پی (اضافه به اعتبار فعلی)"
-                : "پرداخت و فعال‌سازی آنی ۳۰روزه (بیت‌پی)"
+                ? `تمدید ${planDaysFa}روزه با بیت‌پی (اضافه به اعتبار فعلی)`
+                : `پرداخت و فعال‌سازی آنی ${planDaysFa}روزه (بیت‌پی)`
               : sent
                 ? "ارسال مجدد لینک تایید"
                 : "تایید ایمیل و ادامه"}

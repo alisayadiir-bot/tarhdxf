@@ -1,15 +1,19 @@
 begin;
 
 -- Install after checkout-server-foundation.sql. The legacy checkout stays callable.
+-- Per-product pricing + percentage membership discount live in checkout-pricing-v2.sql
+-- (run that file after this one; it replaces the pricing functions below).
 create table if not exists checkout_private.membership_pricing (
   singleton boolean primary key default true check (singleton),
   single_price integer not null default 100000 check (single_price >= 500),
-  plan_price integer not null default 50000 check (plan_price >= 500),
-  member_price integer not null default 50000 check (member_price >= 500 and member_price < single_price)
+  plan_price integer not null default 1000000 check (plan_price >= 500),
+  member_price integer not null default 50000 check (member_price >= 500 and member_price < single_price),
+  member_discount_percent integer not null default 50 check (member_discount_percent between 0 and 95),
+  plan_days integer not null default 30 check (plan_days between 1 and 365)
 );
 insert into checkout_private.membership_pricing (singleton, single_price, member_price, plan_price)
-values (true, 100000, 50000, 50000)
-on conflict (singleton) do update set single_price=excluded.single_price, member_price=excluded.member_price, plan_price=excluded.plan_price;
+values (true, 100000, 50000, 1000000)
+on conflict (singleton) do nothing;
 
 create table if not exists checkout_private.memberships (
   account_id uuid primary key references auth.users(id) on delete cascade,

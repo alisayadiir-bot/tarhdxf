@@ -1,6 +1,6 @@
 "use client";
 
-import { useMembership, memberPrice } from "@/lib/membership";
+import { useMembership, memberPrice, checkoutPrice, isMembershipActive, membershipDiscountPercent } from "@/lib/membership";
 import { isFreeProduct, productDescription } from "@/lib/freeProducts";
 import FreeDownload from "./FreeDownload";
 import React, { useEffect, useState } from "react";
@@ -110,8 +110,16 @@ export default function ProductDetailClient({ product, related }: Props) {
       : null;
 
   const plan = useMembership(paymentSettings);
-  const subscriptionPrice = memberPrice(liveProduct, plan);
-  const finalPrice = liveProduct.price;
+  const isMemberActive = isMembershipActive(plan);
+  const memberPercent = membershipDiscountPercent(plan);
+  const finalPrice = Math.round(checkoutPrice(liveProduct, plan));
+  const membershipPreview = !isFreeProduct(liveProduct)
+    && !isMemberActive
+    && liveProduct.pricingTier !== "manual"
+    && memberPercent > 0
+    && memberPrice(liveProduct, plan) < liveProduct.price
+    ? memberPrice(liveProduct, plan)
+    : null;
 
   const handleAdd = () => {
     addToCart(liveProduct);
@@ -303,7 +311,7 @@ export default function ProductDetailClient({ product, related }: Props) {
 
             {isFreeProduct(liveProduct) && <div id="purchase-options" className="scroll-mt-40 space-y-2">
               <FreeDownload id={liveProduct.id} />
-              <p className="text-center text-xs text-emerald-800">دانلود فایل اصلی بدون ثبت‌نام</p>
+              <p className="text-center text-xs text-emerald-800">دانلود رایگان پس از ثبت‌نام یا ورود با ایمیل</p>
             </div>}
 
             <p className="text-xs sm:text-sm text-[var(--dk-secondary)] leading-7">
@@ -410,15 +418,24 @@ export default function ProductDetailClient({ product, related }: Props) {
           {!isFreeProduct(liveProduct) && (
           <div id="purchase-options" className="scroll-mt-40 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--dk-soft)] pt-4">
             <div>
-              {liveProduct.originalPrice && (
+              {((isMemberActive && (liveProduct.originalPrice || liveProduct.price > finalPrice)) || (!isMemberActive && liveProduct.originalPrice)) && (
                 <span className="block text-xs text-[#a1a3a8] line-through tabular-nums">
-                  {formatToman(liveProduct.originalPrice)}
+                  {formatToman(isMemberActive ? (liveProduct.originalPrice || liveProduct.price) : liveProduct.originalPrice!)}
                 </span>
               )}
               <span className="text-2xl font-black text-[var(--dk-text)] tabular-nums">
                 {formatToman(finalPrice)}
               </span>
-              {subscriptionPrice !== liveProduct.price && <span className="block text-sm font-bold text-emerald-700">قیمت فعلی {formatToman(subscriptionPrice)}</span>}
+              {isMemberActive && finalPrice < liveProduct.price && (
+                <span className="block text-xs font-bold text-emerald-700">
+                  قیمت اشتراک فعال ({memberPercent.toLocaleString("fa-IR")}٪ تخفیف)
+                </span>
+              )}
+              {membershipPreview && (
+                <span className="block text-sm font-bold text-emerald-700 tabular-nums">
+                  با اشتراک {memberPercent.toLocaleString("fa-IR")}٪ کمتر: {formatToman(membershipPreview)}
+                </span>
+              )}
             </div>
 
             <button

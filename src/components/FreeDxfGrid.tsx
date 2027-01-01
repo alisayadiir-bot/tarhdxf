@@ -103,7 +103,7 @@ export default function FreeDxfGrid() {
               <div className="relative">
                 <DxfSvgThumb pattern={sample.pattern} />
                 <span className="absolute top-2.5 right-2.5 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
-                  رایگان • بدون ورود
+                  رایگان • عضویت
                 </span>
               </div>
 

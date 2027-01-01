@@ -454,6 +454,30 @@ export async function deleteRowFromSupabase(
   return res.ok;
 }
 
+async function fetchAllProductsFromSupabase(
+  cfg: SupabaseConfig,
+  includeAdminData: boolean
+): Promise<{ ok: boolean; data: { id: string; data: DxfProduct }[] | null }> {
+  const table = includeAdminData ? "products" : "products_public";
+  const pageSize = 500;
+  const allRows: { id: string; data: DxfProduct }[] = [];
+  const maxOffset = 100000;
+  for (let offset = 0; offset < maxOffset; offset += pageSize) {
+    const res = await supabaseFetch<{ id: string; data: DxfProduct }[]>(
+      cfg,
+      `${table}?select=id,data&order=id.asc&limit=${pageSize}&offset=${offset}`,
+      { method: "GET" }
+    );
+    if (!res.ok || !Array.isArray(res.data)) {
+      return allRows.length > 0 ? { ok: true, data: allRows } : { ok: false, data: null };
+    }
+    if (res.data.length === 0) break;
+    allRows.push(...res.data);
+    if (res.data.length < pageSize) break;
+  }
+  return { ok: true, data: allRows };
+}
+
 export async function pullStoreSnapshotFromSupabase(
   cfg: SupabaseConfig,
   options?: { includeAdminData?: boolean }
@@ -462,11 +486,7 @@ export async function pullStoreSnapshotFromSupabase(
   const emptyResult = Promise.resolve({ ok: false, data: null });
   const [productsRes, couponsRes, adsRes, accRes, reqRes, settingsRes, blogRes] =
     await Promise.all([
-      supabaseFetch<{ id: string; data: DxfProduct }[]>(
-        cfg,
-        includeAdminData ? "products?select=id,data" : "products_public?select=id,data",
-        { method: "GET" }
-      ),
+      fetchAllProductsFromSupabase(cfg, includeAdminData),
       supabaseFetch<Coupon[]>(
         cfg,
         "coupons?select=code,percent,active",
@@ -680,51 +700,6 @@ async function callEdgeFunction<T>(
       error: err instanceof Error ? err.message : "خطا در ارتباط با سرور",
     };
   }
-}
-
-export async function requestZarinpalPayment(
-  cfg: SupabaseConfig,
-  payload: { orderId: string; callbackUrl: string }
-): Promise<{ ok: boolean; paymentUrl?: string; authority?: string; error?: string }> {
-  const res = await callEdgeFunction<{ ok?: boolean; paymentUrl?: string; authority?: string }>(
-    cfg,
-    "zarinpal-payment",
-    { action: "request", orderId: payload.orderId, callbackUrl: payload.callbackUrl }
-  );
-  if (!res.ok || !res.data?.ok || !res.data?.paymentUrl) {
-    return {
-      ok: false,
-      error: res.error || `HTTP ${res.status}: خطا در اتصال به درگاه زرین‌پال`,
-    };
-  }
-  return {
-    ok: true,
-    paymentUrl: String(res.data.paymentUrl),
-    authority: res.data.authority ? String(res.data.authority) : undefined,
-  };
-}
-
-export async function verifyZarinpalPayment(
-  cfg: SupabaseConfig,
-  payload: { orderId: string; authority: string }
-): Promise<{ ok: boolean; paid?: boolean; refId?: string | number | null; error?: string }> {
-  const res = await callEdgeFunction<{ ok?: boolean; paid?: boolean; refId?: string | number | null }>(
-    cfg,
-    "zarinpal-payment",
-    { action: "verify", orderId: payload.orderId, authority: payload.authority }
-  );
-  if (!res.ok || !res.data?.ok || !res.data?.paid) {
-    return {
-      ok: false,
-      paid: false,
-      error: res.error || `HTTP ${res.status}: تایید پرداخت ناموفق بود`,
-    };
-  }
-  return {
-    ok: true,
-    paid: true,
-    refId: res.data.refId ?? null,
-  };
 }
 
 export const serverCheckoutEnabled = process.env.NEXT_PUBLIC_SERVER_CHECKOUT === "true";

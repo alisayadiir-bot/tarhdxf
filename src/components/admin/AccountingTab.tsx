@@ -281,9 +281,6 @@ export default function AccountingTab({
               [
                 ["کارت‌به‌کارت", "card_to_card"],
                 ["بیت‌پی", "bitpay"],
-                ["زرین‌پال", "zarinpal"],
-                ["اسنپ‌پی", "snapp_pay"],
-                ["دیجی‌پی", "digipay"],
               ] as const
             ).map(([label, method]) => (
               <div key={method} className="flex justify-between gap-2">

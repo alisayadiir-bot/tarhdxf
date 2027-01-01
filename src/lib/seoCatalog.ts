@@ -14,7 +14,7 @@ export function catalogProductMetadata(product: DxfProduct) {
   return {
     title: freeCopy(saved.title) ? saved.title : `دانلود رایگان ${title}${formats ? ` | ${formats}` : ""}`,
     description: freeCopy(saved.description) ? saved.description :
-      `${title} از دستهٔ ${product.category} را رایگان و بدون ثبت‌نام دانلود کنید. پیش‌نمایش، فرمت فایل و سازگاری آن را با دستگاه خود بررسی کنید.`,
+      `${title} از دستهٔ ${product.category} را پس از ثبت‌نام رایگان دانلود کنید. پیش‌نمایش، فرمت فایل و سازگاری آن را با دستگاه خود بررسی کنید.`,
   };
 }
 

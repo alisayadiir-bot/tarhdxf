@@ -1,6 +1,6 @@
 "use client";
 
-import { useMembership, memberPrice } from "@/lib/membership";
+import { useMembership, memberPrice, checkoutPrice, isMembershipActive } from "@/lib/membership";
 import { isFreeProduct } from "@/lib/freeProducts";
 import FreeDownload from "./FreeDownload";
 import React, { useMemo, useState } from "react";
@@ -50,7 +50,7 @@ export default function CategoryLandingClient({
     if (catalogLoaded) {
       for (const product of products) if (source.has(product.id)) source.set(product.id, product);
     }
-    const price = (p: DxfProduct) => isFreeProduct(p) ? 0 : memberPrice(p, plan);
+    const price = (p: DxfProduct) => isFreeProduct(p) ? 0 : checkoutPrice(p, plan);
     return [...source.values()]
       .filter((p) => p.category === category.name)
       .sort((a, b) => {
@@ -140,7 +140,10 @@ export default function CategoryLandingClient({
       {/* Products Grid */}
       <div className="catalog-grid grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         {categoryProducts.map((product) => {
+          const memberActive = isMembershipActive(plan);
           const subscriptionPrice = memberPrice(product, plan);
+          const currentPrice = memberActive ? checkoutPrice(product, plan) : product.price;
+          const memberPreview = !memberActive && !isFreeProduct(product) && product.pricingTier !== "manual" && subscriptionPrice < product.price ? subscriptionPrice : null;
           const discountPct =
             !isFreeProduct(product) && product.originalPrice && product.originalPrice > product.price
               ? Math.round(
@@ -211,17 +214,18 @@ export default function CategoryLandingClient({
               {isFreeProduct(product) ? <FreeDownload id={product.id} /> : (
                 <div className="catalog-card-footer mt-4 flex items-center justify-between border-t border-[var(--dk-soft)] pt-3">
                   <div>
-                    {product.originalPrice && (
+                    {((memberActive && (product.originalPrice || product.price > currentPrice)) || (!memberActive && product.originalPrice)) && (
                       <span className="block text-[11px] text-[#a1a3a8] line-through tabular-nums">
-                        {formatToman(product.originalPrice)}
+                        {formatToman(memberActive ? (product.originalPrice || product.price) : product.originalPrice!)}
                       </span>
                     )}
                     <span className="text-sm font-black text-[var(--dk-text)] tabular-nums">
-                      {formatToman(product.price)}
+                      {formatToman(currentPrice)}
                     </span>
-                    {subscriptionPrice !== product.price && (
+                    {memberActive && currentPrice < product.price && <span className="block text-[10px] font-bold text-emerald-700">قیمت اشتراک فعال</span>}
+                    {memberPreview && (
                       <span className="block text-xs font-bold text-emerald-700 tabular-nums">
-                        قیمت فعلی {formatToman(subscriptionPrice)}
+                        با اشتراک: {formatToman(memberPreview)}
                       </span>
                     )}
                   </div>

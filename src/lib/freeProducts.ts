@@ -9,7 +9,7 @@ export const LEGACY_FREE_FILES: Record<string, string> = {
 };
 
 export function isFreeProduct(product: Pick<DxfProduct, "id" | "isFree">) {
-  return product.isFree ?? Object.prototype.hasOwnProperty.call(LEGACY_FREE_FILES, product.id);
+  return product.isFree === true;
 }
 
 export function productDescription(product: DxfProduct) {

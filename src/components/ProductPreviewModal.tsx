@@ -1,6 +1,6 @@
 "use client";
 
-import { useMembership, memberPrice } from "@/lib/membership";
+import { useMembership, memberPrice, checkoutPrice, isMembershipActive, membershipDiscountPercent } from "@/lib/membership";
 import { isFreeProduct, productDescription } from "@/lib/freeProducts";
 import FreeDownload from "./FreeDownload";
 import React, { useEffect } from "react";
@@ -45,8 +45,11 @@ export default function ProductPreviewModal({ product: selected, onClose }: Prop
 
   if (!product) return null;
 
+  const memberActive = isMembershipActive(plan);
+  const memberPercent = membershipDiscountPercent(plan);
   const subscriptionPrice = memberPrice(product, plan);
-  const finalPrice = product.price;
+  const finalPrice = Math.round(checkoutPrice(product, plan));
+  const memberPreview = !memberActive && !isFreeProduct(product) && product.pricingTier !== "manual" && subscriptionPrice < product.price ? subscriptionPrice : null;
 
   return (
     <div
@@ -152,17 +155,22 @@ export default function ProductPreviewModal({ product: selected, onClose }: Prop
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#f0f0f1] pt-4">
               {isFreeProduct(product) ? <FreeDownload id={product.id} /> : (
               <div>
-                {product.originalPrice && (
+                {((memberActive && (product.originalPrice || product.price > finalPrice)) || (!memberActive && product.originalPrice)) && (
                   <span className="block text-xs text-[#a1a3a8] line-through tabular-nums">
-                    {formatToman(product.originalPrice)}
+                    {formatToman(memberActive ? (product.originalPrice || product.price) : product.originalPrice!)}
                   </span>
                 )}
                 <span className="text-2xl font-black text-[#0c0c0c] tabular-nums">
                   {formatToman(finalPrice)}
                 </span>
-                {subscriptionPrice !== product.price && (
+                {memberActive && finalPrice < product.price && (
+                  <span className="block text-xs font-bold text-emerald-700">
+                    قیمت اشتراک فعال ({memberPercent.toLocaleString("fa-IR")}٪ تخفیف)
+                  </span>
+                )}
+                {memberPreview && (
                   <span className="block text-sm font-bold text-emerald-700 tabular-nums">
-                    قیمت فعلی {formatToman(subscriptionPrice)}
+                    با اشتراک: {formatToman(memberPreview)}
                   </span>
                 )}
               </div>

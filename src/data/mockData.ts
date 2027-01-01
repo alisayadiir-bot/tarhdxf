@@ -1647,17 +1647,7 @@ export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
   cardNumber: "5022-2915-0487-5012",
   cardHolder: "علی صیاد",
   bankName: "بانک پاسارگاد",
-  snappPayEnabled: false,
-  snappPayMerchantId: "",
-  digipayEnabled: false,
-  digipayMerchantId: "",
-  zarinpalEnabled: false,
-  zarinpalMerchantId: "",
-  zibalEnabled: false,
-  zibalMerchant: "",
-  paypingEnabled: false,
-  paypingToken: "",
-  gatewaySandbox: true,
+  bitpayEnabled: true,
   supabaseUrl: "https://jzzpbmciaqbpqvhvhvzj.supabase.co",
   supabaseAnonKey: "sb_publishable_T6F0sZFzjpl_FqF1V0AMaA_qJmINNYs",
   smsWebhookSecret: "",
@@ -1714,7 +1704,6 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
 
 export const INITIAL_COUPONS: Coupon[] = [
   { code: "TARH10", percent: 10, active: true },
-  { code: "WORKSHOP20", percent: 20, active: true },
 ];
 
 export const INITIAL_ORDERS: StoreOrder[] = [];

@@ -11,9 +11,7 @@ const samples = {
   "laser-panel-001": "panel-001",
   "laser-panel-002": "panel-002",
 };
-for (const [id, name] of Object.entries(samples)) {
-  const product = products.find(p => p.id === id);
-  if (product && (product.isFree ?? true)) continue;
+for (const name of Object.values(samples)) {
   await unlink(`out/free-files/${name}.zip`).catch(error => {
     if (error.code !== "ENOENT") throw error;
   });

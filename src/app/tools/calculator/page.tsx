@@ -64,7 +64,7 @@ export default function CalculatorPage() {
               فایل آماده برش نیاز دارید؟
             </h3>
             <p className="text-xs leading-6 text-[#62666d]">
-              ۶ طرح DXF رایگان را بدون ورود دانلود کنید یا کاتالوگ فروشگاه را ببینید.
+              طرح‌های DXF رایگان را پس از ثبت‌نام دانلود کنید یا کاتالوگ فروشگاه را ببینید.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

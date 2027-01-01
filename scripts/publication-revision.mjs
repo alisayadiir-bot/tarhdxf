@@ -6,9 +6,9 @@ const base = "https://jzzpbmciaqbpqvhvhvzj.supabase.co";
 const key = "sb_publishable_T6F0sZFzjpl_FqF1V0AMaA_qJmINNYs";
 const mode = process.argv[2];
 const productFields = [
-  "id", "title", "slug", "category", "price", "originalPrice", "dimensions",
+  "id", "title", "slug", "category", "price", "originalPrice", "competitivePrice", "dimensions",
   "recommendedThickness", "formats", "machines", "pattern", "defaultMaterial",
-  "featured", "cutReady", "isFree", "pricingTier", "previewImage", "previewStlUrl", "catalogName", "tags", "seoTitle",
+  "downloads", "rating", "featured", "cutReady", "isFree", "pricingTier", "previewImage", "previewStlUrl", "catalogName", "tags", "seoTitle",
   "seoDescription", "description", "createdAt",
 ];
 const siteFields = [
@@ -67,6 +67,12 @@ async function main() {
       image_url: p.previewImage?.startsWith("http") ? p.previewImage : baseUrl + (p.previewImage || "/previews/new-001.jpg"),
     }));
     await writeFile("public/torob-products.json", JSON.stringify({ products: listings }));
+    // Public slim catalog used by the client storefront when the live sync stalls.
+    // Kept in sync here (prebuild) instead of writing files during page render.
+    const slimProducts = products
+      .filter((r) => /^(dxf-\d+|tdxf-\d{4,5}|laser-(ghab|panel|gol)-\d+)$/.test(r.id))
+      .map((r) => pick(r.data, productFields));
+    await writeFile("public/catalog-slim.json", JSON.stringify(slimProducts));
     await writeFile("public/publication-revision.json", JSON.stringify({ revision }) + "\n");
     const candidates = products.filter((p) => /^(dxf-\d+|tdxf-\d{4,5})$/.test(p.id) &&
       typeof p.data?.previewImage === "string");

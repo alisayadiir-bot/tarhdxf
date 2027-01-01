@@ -1,6 +1,6 @@
 "use client";
 
-import { useMembership, memberPrice } from "@/lib/membership";
+import { useMembership, memberPrice, checkoutPrice, isMembershipActive, membershipDiscountPercent } from "@/lib/membership";
 import { isFreeProduct } from "@/lib/freeProducts";
 import { usePublicCatalog } from "@/lib/usePublicCatalog";
 import FreeDownload from "./FreeDownload";
@@ -190,7 +190,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
 
   const filteredProducts = useMemo(() => {
     const matchesSearch = createProductSearch(searchQuery);
-    const displayPrice = (p: DxfProduct) => isFreeProduct(p) ? 0 : memberPrice(p, plan);
+    const displayPrice = (p: DxfProduct) => isFreeProduct(p) ? 0 : checkoutPrice(p, plan);
     const categoryNames = getCategoryNames(categories, selectedCategory);
     return products
       .filter((p) => {
@@ -395,10 +395,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
           <div className="space-y-3">
             <h2 id="membership-offer-title" className="text-xl font-black sm:text-2xl">تخفیف خرید طرح‌های مشمول اشتراک</h2>
             <p className="text-sm leading-7 text-slate-200">
-              اشتراک ۳۰روزه {formatToman(plan.planPrice)} است.
-              {plan.eligibleCount >= 2 && 2 * (plan.singlePrice - plan.memberPrice) > plan.planPrice && (
-                <> با خرید دو طرح عادی، {formatToman(2 * (plan.singlePrice - plan.memberPrice) - plan.planPrice)} کمتر می‌پردازی.</>
-              )}
+              اشتراک {(plan.planDays ?? 30).toLocaleString("fa-IR")}روزه {formatToman(plan.planPrice)} است و همهٔ {plan.eligibleCount.toLocaleString("fa-IR")} طرح پولی را با {membershipDiscountPercent(plan).toLocaleString("fa-IR")}٪ تخفیف (نصف قیمت) می‌خرید.
             </p>
             <div className="flex flex-wrap gap-2">
               <a href="/panel/#membership" className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-800">خرید اشتراک</a>
@@ -406,8 +403,8 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
             </div>
           </div>
           <dl className="grid grid-cols-2 gap-3 text-center">
-            <div className="rounded-xl bg-white/10 p-3"><dt className="text-xs text-slate-200">خرید تکی طرح عادی</dt><dd className="mt-1 text-sm font-bold">{formatToman(plan.singlePrice)}</dd></div>
-            <div className="rounded-xl bg-white/10 p-3"><dt className="text-xs text-slate-200">هر طرح با اشتراک فعال</dt><dd className="mt-1 text-sm font-bold text-emerald-300">{formatToman(plan.memberPrice)}</dd></div>
+            <div className="rounded-xl bg-white/10 p-3"><dt className="text-xs text-slate-200">هزینهٔ اشتراک {(plan.planDays ?? 30).toLocaleString("fa-IR")}روزه</dt><dd className="mt-1 text-sm font-bold">{formatToman(plan.planPrice)}</dd></div>
+            <div className="rounded-xl bg-white/10 p-3"><dt className="text-xs text-slate-200">تخفیف اعضای فعال</dt><dd className="mt-1 text-sm font-bold text-emerald-300">{membershipDiscountPercent(plan).toLocaleString("fa-IR")}٪ روی هر طرح</dd></div>
           </dl>
         </section>
       )}
@@ -690,7 +687,10 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
             <>
             <div className="catalog-grid grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
               {visibleProducts.map((product) => {
+                const memberActive = isMembershipActive(plan);
                 const subscriptionPrice = memberPrice(product, plan);
+                const currentPrice = memberActive ? checkoutPrice(product, plan) : product.price;
+                const memberPreview = !memberActive && !isFreeProduct(product) && product.pricingTier !== "manual" && subscriptionPrice < product.price ? subscriptionPrice : null;
                 const isWishlisted = wishlistIds.includes(product.id);
                 const discountPct =
                   !isFreeProduct(product) && product.originalPrice && product.originalPrice > product.price
@@ -796,15 +796,16 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
                     {isFreeProduct(product) ? <FreeDownload id={product.id} /> : (
                       <div className="catalog-card-footer mt-4 flex items-center justify-between border-t border-[var(--dk-soft)] pt-3">
                         <div>
-                          {product.originalPrice && (
+                          {((memberActive && (product.originalPrice || product.price > currentPrice)) || (!memberActive && product.originalPrice)) && (
                             <span className="block text-[11px] text-[#a1a3a8] line-through tabular-nums">
-                              {formatToman(product.originalPrice)}
+                              {formatToman(memberActive ? (product.originalPrice || product.price) : product.originalPrice!)}
                             </span>
                           )}
                           <span className="text-sm font-black text-[var(--dk-text)] tabular-nums">
-                            {formatToman(product.price)}
+                            {formatToman(currentPrice)}
                           </span>
-                          {subscriptionPrice !== product.price && <span className="block text-xs font-bold text-emerald-700">قیمت فعلی {formatToman(subscriptionPrice)}</span>}
+                          {memberActive && currentPrice < product.price && <span className="block text-[10px] font-bold text-emerald-700">قیمت اشتراک فعال</span>}
+                          {memberPreview && <span className="block text-xs font-bold text-emerald-700 tabular-nums">با اشتراک: {formatToman(memberPreview)}</span>}
                         </div>
 
                         <button
@@ -927,7 +928,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
               دانلود فایل طرح
             </h3>
             <p className="leading-6 text-[var(--dk-muted)]">
-              روی «دانلود رایگان» بزنید تا فایل بدون ثبت‌نام دانلود شود. برای طرح‌های پولی، لینک دانلود پس از تأیید پرداخت در پنل مشتری فعال می‌شود.
+              برای دانلود طرح‌های رایگان، ابتدا با ایمیل ثبت‌نام یا وارد حساب کاربری شوید. برای طرح‌های پولی، خرید تکی یا خرید اشتراک ۳۰روزه (۵۰٪ تخفیف) در دسترس است و لینک دانلود پس از تأیید پرداخت در پنل مشتری فعال می‌شود.
             </p>
           </div>
         </div>

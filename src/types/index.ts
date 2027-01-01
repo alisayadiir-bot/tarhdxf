@@ -78,7 +78,7 @@ export interface CustomDesignRequest {
 }
 
 export type OrderStatus = "pending_verification" | "paid" | "rejected";
-export type PaymentMethodType = "card_to_card" | "zarinpal" | "bitpay" | "snapp_pay" | "digipay";
+export type PaymentMethodType = "card_to_card" | "bitpay";
 
 export interface StoreOrder {
   isTest?: boolean;
@@ -87,10 +87,13 @@ export interface StoreOrder {
   userId?: string;
   customerName: string;
   customerPhone: string;
+  orderKind?: "products" | "membership";
   items: {
     productId: string;
     title: string;
     price: number;
+    /** Pre-discount price before membership savings. */
+    listPrice?: number;
     license: "personal" | "commercial";
     pattern: ShapePattern;
   }[];
@@ -122,19 +125,8 @@ export interface PaymentSettings {
   cardNumber: string;
   cardHolder: string;
   bankName: string;
-  snappPayEnabled: boolean;
-  snappPayMerchantId?: string;
-  digipayEnabled: boolean;
-  digipayMerchantId?: string;
-  zarinpalEnabled?: boolean;
-  zarinpalMerchantId?: string;
   bitpayEnabled?: boolean;
   bitpayApiKey?: string;
-  zibalEnabled?: boolean;
-  zibalMerchant?: string;
-  paypingEnabled?: boolean;
-  paypingToken?: string;
-  gatewaySandbox?: boolean;
   supabaseUrl?: string;
   supabaseAnonKey?: string;
   smsWebhookSecret?: string;

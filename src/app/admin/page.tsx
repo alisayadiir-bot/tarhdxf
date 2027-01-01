@@ -98,9 +98,9 @@ function SaleModeField({ value, onChange, plan, course }: {
       </select>
     </label>
     <p aria-live="polite" className="leading-5 text-cyan-200">
-      {value === "free" ? "فایل اصلی بدون پرداخت و ثبت‌نام قابل دانلود می‌شود."
-        : value === "manual" ? "همهٔ مشتریان با قیمت انتخابی شما خرید می‌کنند."
-        : plan ? `تکی ${formatToman(plan.singlePrice)}، با اشتراک فعال ${formatToman(plan.memberPrice)}`
+      {value === "free" ? "فایل اصلی فقط برای کاربران ثبت‌نام‌شده و واردشده به حساب بدون پرداخت قابل دانلود می‌شود."
+        : value === "manual" ? "قیمت اختصاصی همین طرح؛ اعضای اشتراک از تخفیف اشتراک بهره‌مند نمی‌شوند."
+        : plan ? `قیمت اختصاصی همین طرح؛ اعضای اشتراک فعال ${plan.memberDiscountPercent.toLocaleString("fa-IR")}٪ تخفیف می‌گیرند.`
         : "تعرفهٔ اشتراک از سرور دریافت نشد."}
     </p>
   </div>;
@@ -268,34 +268,11 @@ export default function AdminPanelPage() {
   const [cardNumber, setCardNumber] = useState(paymentSettings.cardNumber);
   const [cardHolder, setCardHolder] = useState(paymentSettings.cardHolder);
   const [bankName, setBankName] = useState(paymentSettings.bankName);
-  const [snappPayEnabled, setSnappPayEnabled] = useState(paymentSettings.snappPayEnabled);
-  const [snappPayMerchantId, setSnappPayMerchantId] = useState(
-    paymentSettings.snappPayMerchantId || ""
-  );
-  const [digipayEnabled, setDigipayEnabled] = useState(paymentSettings.digipayEnabled);
-  const [digipayMerchantId, setDigipayMerchantId] = useState(
-    paymentSettings.digipayMerchantId || ""
-  );
-  const [zarinpalEnabled, setZarinpalEnabled] = useState(
-    Boolean(paymentSettings.zarinpalEnabled)
-  );
-  const [zarinpalMerchantId, setZarinpalMerchantId] = useState(
-    paymentSettings.zarinpalMerchantId || ""
-  );
   const [bitpayEnabled, setBitpayEnabled] = useState(
     Boolean(paymentSettings.bitpayEnabled)
   );
   const [bitpayApiKey, setBitpayApiKey] = useState(
     paymentSettings.bitpayApiKey || ""
-  );
-  const [zibalEnabled, setZibalEnabled] = useState(Boolean(paymentSettings.zibalEnabled));
-  const [zibalMerchant, setZibalMerchant] = useState(paymentSettings.zibalMerchant || "");
-  const [paypingEnabled, setPaypingEnabled] = useState(
-    Boolean(paymentSettings.paypingEnabled)
-  );
-  const [paypingToken, setPaypingToken] = useState(paymentSettings.paypingToken || "");
-  const [gatewaySandbox, setGatewaySandbox] = useState(
-    paymentSettings.gatewaySandbox !== false
   );
   // Custom Pages CMS State
   const [pageTitle, setPageTitle] = useState("");
@@ -319,19 +296,8 @@ export default function AdminPanelPage() {
     setCardNumber(paymentSettings.cardNumber);
     setCardHolder(paymentSettings.cardHolder);
     setBankName(paymentSettings.bankName);
-    setSnappPayEnabled(paymentSettings.snappPayEnabled);
-    setSnappPayMerchantId(paymentSettings.snappPayMerchantId || "");
-    setDigipayEnabled(paymentSettings.digipayEnabled);
-    setDigipayMerchantId(paymentSettings.digipayMerchantId || "");
-    setZarinpalEnabled(Boolean(paymentSettings.zarinpalEnabled));
-    setZarinpalMerchantId(paymentSettings.zarinpalMerchantId || "");
     setBitpayEnabled(Boolean(paymentSettings.bitpayEnabled));
     setBitpayApiKey(paymentSettings.bitpayApiKey || "");
-    setZibalEnabled(Boolean(paymentSettings.zibalEnabled));
-    setZibalMerchant(paymentSettings.zibalMerchant || "");
-    setPaypingEnabled(Boolean(paymentSettings.paypingEnabled));
-    setPaypingToken(paymentSettings.paypingToken || "");
-    setGatewaySandbox(paymentSettings.gatewaySandbox !== false);
     setSupabaseUrl(paymentSettings.supabaseUrl || "");
     setSupabaseAnonKey(paymentSettings.supabaseAnonKey || "");
     setSmsWebhookSecret(paymentSettings.smsWebhookSecret || "");
@@ -623,7 +589,7 @@ export default function AdminPanelPage() {
     if (savingNewProduct || uploadingNewImg || uploadingNewDxf || uploadingNewPrivate) return;
     if (!newTitle.trim()) { notify("عنوان محصول را وارد کنید."); return; }
     if (!newCategory || !productCategories.includes(newCategory)) { notify("دستهٔ محصول را انتخاب کنید."); return; }
-    const price = newMode === "free" ? 0 : newMode === "standard" ? plan?.singlePrice : Number(newPrice);
+    const price = newMode === "free" ? 0 : Number(newPrice);
     if (price == null || !Number.isSafeInteger(price) || (newMode !== "free" && price <= 0)) {
       notify("قیمت فروش باید به تومان، صحیح و بیشتر از صفر باشد.");
       return;
@@ -642,7 +608,7 @@ export default function AdminPanelPage() {
       previewStlUrl: newPreviewStlUrl.trim() || undefined,
       dxfFileUrl: newDxfFileUrl.trim() || undefined,
       price,
-      originalPrice: newMode === "manual" && newOriginalPrice ? Number(newOriginalPrice) : undefined,
+      originalPrice: newMode !== "free" && newOriginalPrice ? Number(newOriginalPrice) : undefined,
       dimensions: newDimensions,
       recommendedThickness: newThickness,
       formats: newFormats.length ? newFormats : ["DXF"],
@@ -979,7 +945,7 @@ export default function AdminPanelPage() {
             </select>
             </label>
             <SaleModeField value={newMode} onChange={setNewMode} plan={plan} course={newCategory === "دوره آموزشی"} />
-            {newMode === "manual" && <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {newMode !== "free" && <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <label className="space-y-1 text-xs text-gray-300"><span>قیمت فروش (تومان)</span>
               <input
                 type="number"
@@ -1351,7 +1317,7 @@ export default function AdminPanelPage() {
                   </div>
 
                   <div className="admin-product-actions flex flex-wrap items-center gap-2">
-                    {saleMode(p) === "manual" ? <label className="admin-price-field">
+                    {saleMode(p) !== "free" ? <label className="admin-price-field">
                       <span>قیمت (تومان)</span>
                       <input
                       key={p.price}
@@ -1518,9 +1484,9 @@ export default function AdminPanelPage() {
                   setEditingProduct({ ...editingProduct, isFree: mode === "free",
                     pricingTier: mode === "free" ? editingProduct.pricingTier : mode });
                 }} />
-              {saleMode(editingProduct) === "manual" && <>
+              {saleMode(editingProduct) !== "free" && <>
               <div>
-                <label className="block text-[11px] text-gray-400 mb-1">قیمت فروش (تومان)</label>
+                <label className="block text-[11px] text-gray-400 mb-1">قیمت فروش (تومان) — قیمت اختصاصی همین طرح</label>
                 <input
                   type="number" min={1} step={1} aria-label="قیمت فروش به تومان"
                   value={editingProduct.price}
@@ -1941,11 +1907,7 @@ export default function AdminPanelPage() {
                     setEditSaveError("برای تغییر روش عرضه، فایل اصلی را در بخش فایل خصوصی بارگذاری کنید.");
                     return;
                   }
-                  if (changed && mode === "standard" && !plan) {
-                    setEditSaveError("تعرفه هنوز دریافت نشده است. دوباره تلاش کنید.");
-                    return;
-                  }
-                  const price = mode === "standard" && plan ? plan.singlePrice : editingProduct.price;
+                  const price = mode === "free" ? 0 : editingProduct.price;
                   if (!Number.isSafeInteger(price) || price < 0 || (mode !== "free" && price === 0)) {
                     setEditSaveError("برای فروش، قیمت صحیح و بیشتر از صفر به تومان وارد کنید.");
                     return;
@@ -1957,8 +1919,8 @@ export default function AdminPanelPage() {
                     slug: editingProduct.slug,
                     tags: editingProduct.tags,
                     price,
-                    pricingTier: editingProduct.pricingTier ?? "standard",
-                    originalPrice: changed && mode === "standard" ? undefined : editingProduct.originalPrice,
+                    pricingTier: mode === "manual" ? "manual" : "standard",
+                    originalPrice: editingProduct.originalPrice,
                     category: editingProduct.category,
                     catalogName: editingProduct.catalogName,
                     dimensions: editingProduct.dimensions,
@@ -2612,19 +2574,8 @@ export default function AdminPanelPage() {
                 cardNumber,
                 cardHolder,
                 bankName,
-                snappPayEnabled,
-                snappPayMerchantId,
-                digipayEnabled,
-                digipayMerchantId,
-                zarinpalEnabled,
-                zarinpalMerchantId,
                 bitpayEnabled,
                 bitpayApiKey,
-                zibalEnabled,
-                zibalMerchant,
-                paypingEnabled,
-                paypingToken,
-                gatewaySandbox,
                 supabaseUrl,
                 supabaseAnonKey,
                 smsWebhookSecret,
@@ -2634,7 +2585,7 @@ export default function AdminPanelPage() {
             className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#0b0e15] p-6 space-y-4"
           >
             <h2 className="text-base font-bold text-white">
-              تنظیمات درگاه‌های پرداخت (کارت‌به‌کارت، اسنپ‌پی و دیجی‌پی)
+              تنظیمات پرداخت (کارت‌به‌کارت و درگاه آنلاین بیت‌پی)
             </h2>
             <div>
               <label className="block text-xs text-gray-400 mb-1">شماره کارت / حساب جهت واریز</label>
@@ -2670,68 +2621,16 @@ export default function AdminPanelPage() {
               </div>
             </div>
 
-            <div className="border-t border-white/10 pt-4 space-y-3">
-              <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
-                <span>فعال‌سازی پرداخت اقساطی اسنپ‌پی (SnappPay)</span>
-                <input
-                  type="checkbox"
-                  checked={snappPayEnabled}
-                  onChange={(e) => setSnappPayEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-amber-500"
-                />
-              </label>
-              <input
-                type="text"
-                dir="ltr"
-                value={snappPayMerchantId}
-                onChange={(e) => setSnappPayMerchantId(e.target.value)}
-                placeholder="SnappPay Merchant ID / Client ID (پس از دریافت از پنل پذیرندگان)"
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs text-white"
-              />
-            </div>
-
-            <div className="border-t border-white/10 pt-4 space-y-3">
-              <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
-                <span>فعال‌سازی پرداخت اعتباری دیجی‌پی (DigiPay)</span>
-                <input
-                  type="checkbox"
-                  checked={digipayEnabled}
-                  onChange={(e) => setDigipayEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-amber-500"
-                />
-              </label>
-              <input
-                type="text"
-                dir="ltr"
-                value={digipayMerchantId}
-                onChange={(e) => setDigipayMerchantId(e.target.value)}
-                placeholder="DigiPay Merchant / API Key (پس از دریافت از دیجی‌پی)"
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs text-white"
-              />
-            </div>
-
-            <div className="border-t border-white/10 pt-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-black text-emerald-300">
-                  درگاه‌های پرداخت اینترنتی شتابی (معادل افزونه ووکامرس)
-                </h3>
-                <label className="flex items-center gap-1.5 text-[11px] text-gray-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={gatewaySandbox}
-                    onChange={(e) => setGatewaySandbox(e.target.checked)}
-                    className="accent-amber-500"
-                  />
-                  حالت تست (Sandbox)
-                </label>
-              </div>
+            <div className="border-t border-white/10 pt-4 space-y-2">
+              <h3 className="text-xs font-black text-emerald-300">
+                درگاه پرداخت آنلاین
+              </h3>
               <p className="text-[11px] text-gray-400 leading-6">
-                به‌دلیل اینکه سایت با Next.js است (نه وردپرس)، افزونه زیپ وردپرس نصب نمی‌شود؛ اما همین تنظیمات دقیقاً جایگزین افزونه‌های درگاه پرداخت است. هرگاه اینماد و مرچنت‌کد را گرفتید، فقط کد را اینجا وارد و ذخیره کنید.
+                پرداخت آنلاین از طریق درگاه بیت‌پی (شاپرک) انجام می‌شود. برای فعال‌سازی، کلید API را وارد کرده و گزینهٔ زیر را روشن نگه دارید.
               </p>
-
               <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
                 <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
-                  <span>درگاه بیت‌پی (BitPay)</span>
+                  <span>فعال‌سازی درگاه بیت‌پی (BitPay)</span>
                   <input
                     type="checkbox"
                     checked={bitpayEnabled}
@@ -2740,51 +2639,12 @@ export default function AdminPanelPage() {
                   />
                 </label>
                 <input
-                  type="text"
-                  dir="ltr"
-                  value={bitpayApiKey}
-                  onChange={(e) => setBitpayApiKey(e.target.value)}
-                  placeholder="BitPay API Key (52-char)"
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
-                />
-              </div>
-
-              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
-                <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
-                  <span>درگاه زیبال (Zibal)</span>
-                  <input
-                    type="checkbox"
-                    checked={zibalEnabled}
-                    onChange={(e) => setZibalEnabled(e.target.checked)}
-                    className="h-4 w-4 accent-amber-500"
-                  />
-                </label>
-                <input
-                  type="text"
-                  dir="ltr"
-                  value={zibalMerchant}
-                  onChange={(e) => setZibalMerchant(e.target.value)}
-                  placeholder="Zibal Merchant Code"
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
-                />
-              </div>
-
-              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
-                <label className="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
-                  <span>درگاه پی‌پینگ (PayPing)</span>
-                  <input
-                    type="checkbox"
-                    checked={paypingEnabled}
-                    onChange={(e) => setPaypingEnabled(e.target.checked)}
-                    className="h-4 w-4 accent-amber-500"
-                  />
-                </label>
-                <input
                   type="password"
                   dir="ltr"
-                  value={paypingToken}
-                  onChange={(e) => setPaypingToken(e.target.value)}
-                  placeholder="PayPing Bearer API Token"
+                  autoComplete="off"
+                  value={bitpayApiKey}
+                  onChange={(e) => setBitpayApiKey(e.target.value)}
+                  placeholder="BitPay API Key"
                   className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white font-[family-name:var(--font-mono)]"
                 />
               </div>

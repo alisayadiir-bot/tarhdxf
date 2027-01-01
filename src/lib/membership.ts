@@ -6,12 +6,12 @@ import { getCustomerClient, membershipEnabled } from "./customerAuth";
 import { getSupabaseConfig } from "./db";
 import { isFreeProduct } from "./freeProducts";
 
-interface Membership {
+export interface Membership {
   accountId: string | null;
   email: string;
   planPrice: number;
-  singlePrice: number;
-  memberPrice: number;
+  planDays?: number;
+  memberDiscountPercent: number;
   expiresAt: string | null;
   eligibleCount: number;
 }
@@ -59,8 +59,29 @@ export function useMembership(settings: PaymentSettings) {
   return plan;
 }
 
-export function memberPrice(product: DxfProduct, plan?: Membership) {
+export function isMembershipActive(plan?: Membership | null): boolean {
+  return Boolean(plan?.expiresAt && Date.parse(plan.expiresAt) > Date.now());
+}
+
+export function membershipDiscountPercent(plan?: Membership | null): number {
+  const pct = Number(plan?.memberDiscountPercent);
+  return Number.isFinite(pct) ? Math.min(90, Math.max(0, Math.round(pct))) : 0;
+}
+
+/** Price shown for members (preview even when the visitor is not a member yet). */
+export function memberPrice(product: DxfProduct, plan?: Membership | null): number {
   if (!plan || product.pricingTier === "manual" || isFreeProduct(product)) return product.price;
-  return plan.expiresAt && Date.parse(plan.expiresAt) > Date.now()
-    ? plan.memberPrice : plan.singlePrice;
+  const pct = membershipDiscountPercent(plan);
+  if (pct <= 0) return product.price;
+  return Math.round(product.price * (100 - pct) / 100);
+}
+
+/** Price actually charged in the cart / checkout (discount only while membership is active). */
+export function checkoutPrice(product: DxfProduct, plan?: Membership | null): number {
+  if (!isMembershipActive(plan)) return isFreeProduct(product) ? 0 : product.price;
+  return memberPrice(product, plan);
+}
+
+export function licensePrice(price: number, license: "personal" | "commercial"): number {
+  return Math.round(price * (license === "commercial" ? 1.8 : 1));
 }

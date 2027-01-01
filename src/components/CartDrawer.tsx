@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { getCustomerClient, membershipEnabled } from "@/lib/customerAuth";
-import { useMembership, memberPrice } from "@/lib/membership";
+import { useMembership, checkoutPrice, isMembershipActive, membershipDiscountPercent } from "@/lib/membership";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useStore, formatToman } from "@/lib/store";
@@ -90,14 +90,26 @@ export default function CartDrawer() {
 
   if (!isCartOpen) return null;
 
-  const subtotal = cart.reduce((sum, item) => sum + Math.round(memberPrice(item.product, plan)), 0);
+  const memberActive = isMembershipActive(plan);
+  const memberDiscountPct = membershipDiscountPercent(plan);
+  const hasMemberDiscount = memberActive && memberDiscountPct > 0 && cart.some(
+    (item) => item.product.pricingTier !== "manual" && checkoutPrice(item.product, plan) < item.product.price
+  );
+  const subtotal = cart.reduce((sum, item) => sum + Math.round(checkoutPrice(item.product, plan)), 0);
+  const effectiveCouponPercent = hasMemberDiscount ? 0 : appliedPercent;
 
   const total =
-    appliedPercent > 0
-      ? Math.round(subtotal * (1 - appliedPercent / 100))
+    effectiveCouponPercent > 0
+      ? Math.round(subtotal * (1 - effectiveCouponPercent / 100))
       : subtotal;
 
   const applyCoupon = () => {
+    if (hasMemberDiscount) {
+      setAppliedPercent(0);
+      setAppliedCoupon("");
+      setCouponError("کد تخفیف با تخفیف اشتراک ویژه قابل ترکیب نیست.");
+      return;
+    }
     const clean = coupon.trim().toUpperCase();
     const found = coupons.find((c) => c.code === clean && c.active);
     if (found) {
@@ -152,7 +164,7 @@ export default function CartDrawer() {
         const result = await createServerCheckout(cfg, {
           customerAccessToken: session?.access_token,
           items: cart.map(({ product }) => ({ productId: product.id, license: "personal" })),
-          coupon: appliedCoupon,
+          coupon: hasMemberDiscount ? "" : appliedCoupon,
           customerName: customerName.trim(),
           customerPhone: normalizedPhone,
           paymentMethod,
@@ -166,13 +178,19 @@ export default function CartDrawer() {
         const order = result.data.order;
         saveCheckoutToken(order.id, result.data.accessToken);
         rememberCheckoutOrder(order);
+        clearCart();
+        setAppliedCoupon("");
+        setAppliedPercent(0);
+        setCoupon("");
+        setTrackingCode("");
+        setCardLast4("");
         if (paymentMethod === "bitpay") {
           if (order.total !== total && !window.confirm(
             `مبلغ قطعی سفارش ${formatToman(order.total)} است. به درگاه بیت‌پی برویم؟`
           )) {
             setCompletedOrderId(order.id);
             setCompletionType(paymentMethod);
-            setPaymentFailure("سفارش ثبت شد و پرداخت انجام نشد.");
+            setPaymentFailure("سفارش ثبت شد و پرداخت انجام نشد. می‌توانید آن را در پنل مشتری مشاهده کنید.");
             return;
           }
           const callbackUrl = `${window.location.origin}/panel?gateway=bitpay&orderId=${encodeURIComponent(order.id)}`;
@@ -186,12 +204,6 @@ export default function CartDrawer() {
           window.location.assign(payment.paymentUrl);
           return;
         }
-        clearCart();
-        setAppliedCoupon("");
-        setAppliedPercent(0);
-        setCoupon("");
-        setTrackingCode("");
-        setCardLast4("");
         setCompletedOrderId(order.id);
         setCompletionType(paymentMethod);
         setPaymentFailure("");
@@ -212,14 +224,8 @@ export default function CartDrawer() {
           ? normalizedTracking
           : `${paymentMethod.toUpperCase()}-${Date.now().toString().slice(-5)}`,
       cardLast4:
-        paymentMethod === "card_to_card"
-          ? normalizedCardLast4
-          : paymentMethod === "zarinpal"
-            ? "ZPAL"
-            : paymentMethod === "bitpay"
-              ? "BPAY"
-              : "BNPL",
-      discountPercent: appliedPercent,
+        paymentMethod === "card_to_card" ? normalizedCardLast4 : "BPAY",
+      discountPercent: effectiveCouponPercent,
     }, { preserveCart: isOnlinePayment });
     setAppliedPercent(0);
     setCoupon("");
@@ -363,7 +369,7 @@ export default function CartDrawer() {
             <>
               <div className="space-y-3">
                 {cart.map((item) => {
-                  const itemPrice = Math.round(memberPrice(item.product, plan));
+                  const itemPrice = Math.round(checkoutPrice(item.product, plan));
                   return (
                     <div
                       key={item.product.id}
@@ -400,7 +406,7 @@ export default function CartDrawer() {
 
               {membershipEnabled && plan && plan.eligibleCount > 0 && cart.some(item => item.product.pricingTier !== "manual") && (!plan.expiresAt || Date.parse(plan.expiresAt) <= Date.now()) && (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-950 flex items-center justify-between gap-2">
-                  <span>با اشتراک ۳۰روزه، هر طرح مشمول را ۵۰٪ ارزان‌تر بخرید.</span>
+                  <span>با اشتراک {(plan.planDays ?? 30).toLocaleString("fa-IR")}روزه، هر طرح مشمول را {membershipDiscountPercent(plan).toLocaleString("fa-IR")}٪ ارزان‌تر بخرید.</span>
                   <Link
                     href="/panel/#membership"
                     onClick={() => setIsCartOpen(false)}
@@ -442,32 +448,6 @@ export default function CartDrawer() {
                   >
                     کارت‌به‌کارت
                   </button>
-                  {paymentSettings.snappPayEnabled && (
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod("snapp_pay")}
-                      className={`rounded-xl border px-2 py-2 font-bold transition cursor-pointer ${
-                        paymentMethod === "snapp_pay"
-                          ? "border-blue-600 bg-blue-50 text-blue-700"
-                          : "border-[#e0e0e2] text-[#62666d]"
-                      }`}
-                    >
-                      اسنپ‌پی (۴ قسط)
-                    </button>
-                  )}
-                  {paymentSettings.digipayEnabled && (
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod("digipay")}
-                      className={`rounded-xl border px-2 py-2 font-bold transition cursor-pointer ${
-                        paymentMethod === "digipay"
-                          ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-                          : "border-[#e0e0e2] text-[#62666d]"
-                      }`}
-                    >
-                      دیجی‌پی اعتباری
-                    </button>
-                  )}
                 </div>
               </div>
 
@@ -497,36 +477,11 @@ export default function CartDrawer() {
                     به نام: <strong className="text-[#0c0c0c]">{paymentSettings.cardHolder}</strong>
                   </p>
                 </div>
-              ) : paymentMethod === "zarinpal" || paymentMethod === "bitpay" ? (
+              ) : (
                 <div className="rounded-2xl border border-amber-300 bg-amber-50/80 p-4 space-y-2 text-xs text-amber-950">
-                  <p className="font-bold">
-                    {paymentMethod === "bitpay"
-                      ? "پرداخت آنلاین امن با درگاه بیت‌پی (شاپرک)"
-                      : "پرداخت آنلاین امن با زرین‌پال (شاپرک)"}
-                  </p>
+                  <p className="font-bold">پرداخت آنلاین امن با درگاه بیت‌پی (شاپرک)</p>
                   <p className="text-[11px] text-amber-900/80 leading-6">
                     پس از کلیک روی دکمه پرداخت، به صفحه امن درگاه منتقل می‌شوید و بلافاصله پس از پرداخت موفق، لینک دانلود فایل‌ها در پنل کاربری به صورت خودکار فعال می‌شود.
-                  </p>
-                </div>
-              ) : (
-                <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 space-y-2 text-xs text-blue-950">
-                  <p className="font-bold">
-                    {paymentMethod === "snapp_pay"
-                      ? "پرداخت اقساطی اسنپ‌پی (۴ قسط بدون کارمزد)"
-                      : "پرداخت اعتباری و اقساطی دیجی‌پی"}
-                  </p>
-                  <p>
-                    هر قسط حدود:{" "}
-                    <strong className="text-blue-700 tabular-nums">
-                      {formatToman(Math.round(total / 4))}
-                    </strong>
-                  </p>
-                  <p className="text-[11px] text-blue-800/80 leading-5">
-                    {(paymentMethod === "snapp_pay"
-                      ? paymentSettings.snappPayMerchantId
-                      : paymentSettings.digipayMerchantId)
-                      ? "درگاه اعتباری متصل است؛ پس از ثبت سفارش به درگاه هدایت می‌شوید."
-                      : "سفارش اعتباری شما ثبت می‌شود تا پس از اتصال کد پذیرنده (Merchant ID) در پنل مدیریت یا هماهنگی پرداخت شود."}
                   </p>
                 </div>
               )}
@@ -585,29 +540,35 @@ export default function CartDrawer() {
               </div>
             )}
 
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Tag className="absolute right-3 top-2.5 h-3.5 w-3.5 text-[#81858b]" />
-                <input
-                  type="text"
-                  value={coupon}
-                  onChange={(e) => setCoupon(e.target.value)}
-                  placeholder="کد تخفیف (مثلاً TARH10)"
-                  className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] pr-8 pl-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:outline-none"
-                />
+            {hasMemberDiscount ? (
+              <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-900">
+                تخفیف اشتراک ویژه ({memberDiscountPct.toLocaleString("fa-IR")}٪) روی سفارش اعمال شده است و با کد تخفیف ترکیب نمی‌شود.
+              </p>
+            ) : (
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Tag className="absolute right-3 top-2.5 h-3.5 w-3.5 text-[#81858b]" />
+                  <input
+                    type="text"
+                    value={coupon}
+                    onChange={(e) => setCoupon(e.target.value)}
+                    placeholder="کد تخفیف (مثلاً TARH10)"
+                    className="w-full rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] pr-8 pl-3 py-2 text-xs text-[#0c0c0c] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={applyCoupon}
+                  className="rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3.5 text-xs font-bold text-[#0c0c0c] hover:bg-[#e0e0e2] transition cursor-pointer"
+                >
+                  اعمال
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={applyCoupon}
-                className="rounded-xl border border-[#e0e0e2] bg-[#f5f5f7] px-3.5 text-xs font-bold text-[#0c0c0c] hover:bg-[#e0e0e2] transition cursor-pointer"
-              >
-                اعمال
-              </button>
-            </div>
+            )}
 
-            {appliedPercent > 0 && (
+            {effectiveCouponPercent > 0 && (
               <p className="text-xs font-semibold text-emerald-600">
-                تخفیف {appliedPercent.toLocaleString("fa-IR")}٪ با موفقیت اعمال شد!
+                تخفیف {effectiveCouponPercent.toLocaleString("fa-IR")}٪ با موفقیت اعمال شد!
               </p>
             )}
             {couponError && <p className="text-xs text-[#ef394e]">{couponError}</p>}
@@ -626,11 +587,9 @@ export default function CartDrawer() {
               <CreditCard className="h-4 w-4" />
               {isRedirecting
                 ? "در حال انتقال به درگاه پرداخت..."
-                : paymentMethod === "zarinpal"
-                  ? "پرداخت آنلاین با زرین‌پال"
-                  : paymentMethod === "bitpay"
-                    ? "پرداخت آنلاین با بیت‌پی"
-                    : "ثبت فیش و ارسال برای تایید مدیر"}
+                : paymentMethod === "bitpay"
+                  ? "پرداخت آنلاین با بیت‌پی"
+                  : "ثبت فیش و ارسال برای تایید مدیر"}
             </button>
           </form>
         )}

@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import CustomerMembership from "@/components/CustomerMembership";
 import { formatToman, useStore } from "@/lib/store";
-import { useMembership, memberPrice } from "@/lib/membership";
+import { useMembership, checkoutPrice } from "@/lib/membership";
 import { isFreeProduct } from "@/lib/freeProducts";
 import FreeDownload from "@/components/FreeDownload";
 import { getCustomerClient } from "@/lib/customerAuth";
-import { getCheckoutToken, saveCheckoutToken, readServerCheckout, requestBitpayPayment, getSignedDxfDownloadUrl, getSupabaseConfig, verifyBitpayPayment, verifyZarinpalPayment } from "@/lib/db";
+import { getCheckoutToken, saveCheckoutToken, readServerCheckout, requestBitpayPayment, getSignedDxfDownloadUrl, getSupabaseConfig, verifyBitpayPayment } from "@/lib/db";
 import { normalizeDigits } from "@/lib/smsParser";
 import { getLoyaltyStatus, LOYALTY_TIERS } from "@/lib/loyalty";
 import { CustomOrderStatus, MachineType, OrderStatus, StoreOrder } from "@/types";
@@ -223,12 +223,12 @@ function CustomerPanelInner() {
 
   useEffect(() => {
     const gateway = searchParams.get("gateway");
-    if (gateway !== "zarinpal" && gateway !== "bitpay") return;
+    if (gateway !== "bitpay") return;
 
     const orderId = searchParams.get("orderId") || "";
     const cfg = getSupabaseConfig(paymentSettings);
 
-    if (gateway === "bitpay") {
+    {
       const transId = searchParams.get("trans_id") || "";
       const idGet = searchParams.get("id_get") || "";
       const key = `bitpay:${orderId}:${transId}:${idGet}`;
@@ -314,63 +314,7 @@ function CustomerPanelInner() {
           });
         }
       });
-      return;
     }
-
-    const authority = searchParams.get("Authority") || "";
-    const status = searchParams.get("Status") || "";
-    const key = `zarinpal:${orderId}:${authority}:${status}`;
-    if (verifiedAuthority === key) return;
-
-    if (status !== "OK") {
-      setVerifiedAuthority(key);
-      setGatewayBanner({
-        type: "error",
-        orderId,
-        message: "پرداخت در درگاه زرین‌پال لغو شد یا ناموفق بود.",
-      });
-      return;
-    }
-
-    if (!cfg || !orderId || !authority) {
-      setGatewayBanner({
-        type: "error",
-        orderId,
-        message: "اطلاعات بازگشت از درگاه کامل نیست یا اتصال Supabase فعال نیست.",
-      });
-      return;
-    }
-
-    setVerifiedAuthority(key);
-
-    setGatewayBanner({
-      type: "verifying",
-      orderId,
-      message: "در حال تایید پرداخت از طریق زرین‌پال...",
-    });
-
-    void verifyZarinpalPayment(cfg, { orderId, authority }).then(async (res) => {
-      if (res.ok && res.paid) {
-        const paidOrder = ordersRef.current.find((order) => order.id === orderId);
-        applyVerifiedPayment(orderId, res.refId);
-        await refreshOrdersFromSupabase();
-        setGatewayBanner({
-          type: "success",
-          orderId,
-          refId: res.refId,
-          message: "پرداخت شما با موفقیت تایید شد و لینک دانلود فایل‌ها فعال است.",
-        });
-        if (paidOrder?.items.length === 1) {
-          await downloadPurchasedFile(orderId, paidOrder.items[0].productId, paidOrder);
-        }
-      } else {
-        setGatewayBanner({
-          type: "error",
-          orderId,
-          message: res.error || "تایید پرداخت ناموفق بود.",
-        });
-      }
-    });
   }, [searchParams, paymentSettings, verifiedAuthority, refreshOrdersFromSupabase, applyVerifiedPayment]);
 
   useEffect(() => {
@@ -1253,11 +1197,11 @@ function CustomerPanelInner() {
                         <span className="text-[#62666d]">
                           روش پرداخت: {order.paymentMethod === "bitpay"
                             ? "بیت‌پی"
-                            : order.paymentMethod === "zarinpal"
-                              ? "زرین‌پال"
-                              : order.paymentMethod === "card_to_card"
-                                ? "کارت‌به‌کارت"
-                                : order.paymentMethod}{" "}
+                            : order.paymentMethod === "card_to_card"
+                              ? "کارت‌به‌کارت"
+                              : String(order.paymentMethod) === "zarinpal"
+                                ? "درگاه آنلاین قدیمی (آرشیو)"
+                                : String(order.paymentMethod)}{" "}
                           {order.trackingCode && <>• کد پیگیری: {" "}
                           <strong className="text-[#0c0c0c] font-[family-name:var(--font-mono)]">
                             {order.trackingCode}
@@ -1422,7 +1366,7 @@ function CustomerPanelInner() {
 
                     <div className="space-y-2 border-t border-[#f0f0f1] pt-3">
                       <p className="text-sm font-black text-[#0c0c0c] tabular-nums">
-                        {isFreeProduct(product) ? "رایگان" : formatToman(memberPrice(product, plan))}
+                        {isFreeProduct(product) ? "رایگان" : formatToman(checkoutPrice(product, plan))}
                       </p>
                       <div className="flex items-center gap-2">
                         {isFreeProduct(product) ? <FreeDownload id={product.id} /> : <button

@@ -21,13 +21,7 @@ begin
     'cardNumber', new.data -> 'cardNumber',
     'cardHolder', new.data -> 'cardHolder',
     'bankName', new.data -> 'bankName',
-    'snappPayEnabled', coalesce(new.data -> 'snappPayEnabled', 'false'::jsonb),
-    'digipayEnabled', coalesce(new.data -> 'digipayEnabled', 'false'::jsonb),
-    'zarinpalEnabled', coalesce(new.data -> 'zarinpalEnabled', 'false'::jsonb),
-    'bitpayEnabled', coalesce(new.data -> 'bitpayEnabled', 'false'::jsonb),
-    'zibalEnabled', coalesce(new.data -> 'zibalEnabled', 'false'::jsonb),
-    'paypingEnabled', coalesce(new.data -> 'paypingEnabled', 'false'::jsonb),
-    'gatewaySandbox', coalesce(new.data -> 'gatewaySandbox', 'true'::jsonb)
+    'bitpayEnabled', coalesce(new.data -> 'bitpayEnabled', 'false'::jsonb)
   ));
 
   insert into public.settings (id, data)
@@ -54,13 +48,7 @@ select
     'cardNumber', data -> 'cardNumber',
     'cardHolder', data -> 'cardHolder',
     'bankName', data -> 'bankName',
-    'snappPayEnabled', coalesce(data -> 'snappPayEnabled', 'false'::jsonb),
-    'digipayEnabled', coalesce(data -> 'digipayEnabled', 'false'::jsonb),
-    'zarinpalEnabled', coalesce(data -> 'zarinpalEnabled', 'false'::jsonb),
-    'bitpayEnabled', coalesce(data -> 'bitpayEnabled', 'false'::jsonb),
-    'zibalEnabled', coalesce(data -> 'zibalEnabled', 'false'::jsonb),
-    'paypingEnabled', coalesce(data -> 'paypingEnabled', 'false'::jsonb),
-    'gatewaySandbox', coalesce(data -> 'gatewaySandbox', 'true'::jsonb)
+    'bitpayEnabled', coalesce(data -> 'bitpayEnabled', 'false'::jsonb)
   ))
 from public.settings
 where id = 'global'
