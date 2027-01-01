@@ -48,7 +48,7 @@ async function main() {
   const posts = await rows("blog_posts", { select: "slug,data", order: "slug.asc" });
   const content = {
     settings: settings.map((r) => ({ id: r.id, data: r.id === "site_config" ? pick(r.data, siteFields) : r.data })),
-    products: products.filter((r) => /^(dxf-\d+|tdxf-\d{4}|laser-(ghab|panel|gol)-\d+)$/.test(r.id))
+    products: products.filter((r) => /^(dxf-\d+|tdxf-\d{4,5}|laser-(ghab|panel|gol)-\d+)$/.test(r.id))
       .map((r) => ({ id: r.id, data: pick(r.data, productFields) })),
     posts,
   };
@@ -68,7 +68,7 @@ async function main() {
     }));
     await writeFile("public/torob-products.json", JSON.stringify({ products: listings }));
     await writeFile("public/publication-revision.json", JSON.stringify({ revision }) + "\n");
-    const candidates = products.filter((p) => /^(dxf-\d+|tdxf-\d{4})$/.test(p.id) &&
+    const candidates = products.filter((p) => /^(dxf-\d+|tdxf-\d{4,5})$/.test(p.id) &&
       typeof p.data?.previewImage === "string");
     const slides = [...candidates.filter((p) => p.data.featured), ...candidates.filter((p) => !p.data.featured)].slice(0, 4);
     await mkdir("public/hero-previews", { recursive: true });

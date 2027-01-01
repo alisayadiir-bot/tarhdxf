@@ -8,6 +8,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 
 const FINAL_ROOT = "D:/TARHDXF_FINAL";
 const MANIFEST_PATH = path.join(FINAL_ROOT, "master-manifest.json");
@@ -33,14 +34,19 @@ const LIVE_CATEGORY_MAP = {
 };
 
 function parseArgs(argv) {
-  const args = { category: "", limit: 50, apply: false, price: 100000 };
+  const args = { category: "", limit: 50, apply: false, price: 100000, overrides: "" };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--category") args.category = argv[++i] || "";
     else if (argv[i] === "--limit") args.limit = Math.max(1, Number(argv[++i]) || 50);
     else if (argv[i] === "--price") args.price = Math.max(1000, Number(argv[++i]) || 100000);
+    else if (argv[i] === "--overrides") args.overrides = argv[++i] || "";
     else if (argv[i] === "--apply") args.apply = true;
   }
   return args;
+}
+
+function previewHash(filePath) {
+  return createHash("sha256").update(fs.readFileSync(filePath)).digest("hex").slice(0, 12);
 }
 
 function loadState() {
@@ -134,10 +140,34 @@ async function main() {
     }
   }
 
+  // Pre-compute preview hashes across the manifest to block blank/duplicate placeholder previews
+  const previewCounts = new Map();
+  for (const m of manifest) {
+    if (!m.cleanPreview) continue;
+    const p = path.join(FINAL_ROOT, m.cleanPreview);
+    if (!fs.existsSync(p)) continue;
+    const h = previewHash(p);
+    previewCounts.set(h, (previewCounts.get(h) || 0) + 1);
+  }
+
+  const overrideMap = new Map();
+  if (args.overrides && fs.existsSync(args.overrides)) {
+    const raw = JSON.parse(fs.readFileSync(args.overrides, "utf8"));
+    for (const row of Array.isArray(raw) ? raw : Object.values(raw)) {
+      if (row && row.id) overrideMap.set(String(row.id).toUpperCase(), row);
+    }
+  }
+
+  let blockedBadPreview = 0;
   const candidates = manifest.filter((m) => {
     if (m.category !== args.category) return false;
     if (!m.cleanPreview || !m.framedPreview) return false;
     if (state.uploaded[m.sha256]) return false;
+    const p = path.join(FINAL_ROOT, m.cleanPreview);
+    if (!fs.existsSync(p) || (previewCounts.get(previewHash(p)) || 0) > 1) {
+      blockedBadPreview++;
+      return false;
+    }
     const orig = (m.originalPath || "").toLowerCase();
     if ([...liveIds].some((id) => id.length >= 6 && orig.includes(id))) return false;
     return true;
@@ -155,6 +185,8 @@ async function main() {
     categoryFolder: args.category,
     liveCategory: catMeta.category,
     liveProductsChecked: liveIds.size,
+    blockedDuplicateOrBlankPreviews: blockedBadPreview,
+    overridesLoaded: overrideMap.size,
     remainingCandidates: candidates.length,
     batchCount: batch.length,
     estimatedUploadMB: +(totalBytes / 1048576).toFixed(2),
@@ -175,12 +207,15 @@ async function main() {
       await uploadStorage("dxf-files", pubImgPath, path.join(FINAL_ROOT, m.cleanPreview), "image/webp");
       await uploadStorage("dxf-private", privPath, path.join(FINAL_ROOT, m.file), mimeForExt(ext));
       const previewUrl = `${SUPABASE_URL}/storage/v1/object/public/dxf-files/${pubImgPath}`;
+      const ov = overrideMap.get(m.id.toUpperCase()) || {};
+      const title = ov.title || m.title;
+      const categoryName = ov.category || catMeta.category;
       const productData = {
         id,
         slug: id,
-        title: m.title,
-        category: catMeta.category,
-        catalogName: m.title.split("|")[0].trim(),
+        title,
+        category: categoryName,
+        catalogName: title.split("|")[0].trim(),
         price: args.price,
         pricingTier: "standard",
         isFree: false,
@@ -189,16 +224,16 @@ async function main() {
         recommendedThickness: "متناسب با متریال و تنظیمات دستگاه",
         formats: [m.format],
         machines: catMeta.machines,
-        pattern: catMeta.pattern,
+        pattern: ov.pattern || catMeta.pattern,
         defaultMaterial: "blackIron",
         downloads: 0,
         rating: 0,
-        tags: [args.category.replace(/-/g, " "), m.format, "طرح برش لیزر"],
+        tags: Array.isArray(ov.tags) && ov.tags.length ? ov.tags : [args.category.replace(/-/g, " "), m.format, "طرح برش لیزر"],
         previewImage: previewUrl,
         privateFilePath: privPath,
-        seoTitle: `${m.title} | tarhdxf`,
-        seoDescription: `${m.title} — پیش‌نمایش، فرمت و مشخصات فایل را پیش از خرید و برش بررسی کنید.`,
-        description: `${m.title}. این طرح از مجموعهٔ یکپارچه tarhdxf آماده شده است؛ پیش از اجرای نهایی، مقیاس و مسیرهای برش را در نرم‌افزار کارگاهی کنترل کنید.`,
+        seoTitle: ov.seoTitle || `${title} | tarhdxf`,
+        seoDescription: ov.seoDescription || `${title} — پیش‌نمایش، فرمت و مشخصات فایل را پیش از خرید و برش بررسی کنید.`,
+        description: ov.description || `${title}. این طرح از مجموعهٔ یکپارچه tarhdxf آماده شده است؛ پیش از اجرای نهایی، مقیاس و مسیرهای برش را در نرم‌افزار کارگاهی کنترل کنید.`,
         createdAt: new Date().toISOString(),
       };
       await upsertProduct({ id, data: productData });

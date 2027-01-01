@@ -182,7 +182,7 @@ function addMissingSiteProducts(products: DxfProduct[]): DxfProduct[] {
     (product) =>
       NEW_SITE_PRODUCT_IDS.has(product.id) ||
       /^dxf-\d+$/.test(product.id) ||
-      /^tdxf-\d{4}$/.test(product.id)
+      /^tdxf-\d{4,5}$/.test(product.id)
   );
   const existingIds = new Set(keptProducts.map((product) => product.id));
   return [

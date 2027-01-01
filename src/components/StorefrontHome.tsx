@@ -145,7 +145,7 @@ function HomePageInner({ initialProducts, heroPreviews, initialCat, initialQuery
   );
 
   const heroSlides = useMemo(() => {
-    const current = products.filter((p) => /^(dxf-\d+|tdxf-\d{4})$/.test(p.id) && p.previewImage);
+    const current = products.filter((p) => /^(dxf-\d+|tdxf-\d{4,5})$/.test(p.id) && p.previewImage);
     const featured = current.filter((p) => p.featured);
     return [...featured, ...current.filter((p) => !p.featured)].slice(0, 4);
   }, [products]);
